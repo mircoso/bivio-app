@@ -11,9 +11,14 @@ const inStories = (modules: Record<string, unknown>) =>
 
 export function townCatalogue(): WholeCatalogue {
   return loadCatalogue(
-    inStories(import.meta.glob('../../e2e/books/*/story.json', { eager: true, import: 'default' })),
     inStories(
-      import.meta.glob('../../e2e/books/*/locales/*.json', { eager: true, import: 'default' }),
+      import.meta.glob('../../e2e/books/town-walk/story.json', { eager: true, import: 'default' }),
+    ),
+    inStories(
+      import.meta.glob('../../e2e/books/town-walk/locales/*.json', {
+        eager: true,
+        import: 'default',
+      }),
     ),
     { '/stories/town-walk/images/town.svg': 'assets/img/town.svg' },
   );

@@ -293,4 +293,17 @@ describe('new versions of the app', () => {
 
     expect(reload).toHaveBeenCalledTimes(1);
   });
+
+  // The worker in charge cannot make way while a request of its own is still unanswered.
+  it('has the worker in charge give up its requests before the new one takes its place', async () => {
+    const { container, registration, updates } = await start();
+    const inCharge = container.controller as Worker;
+    const worker = registration.find();
+    registration.wait(worker);
+
+    await updates.apply();
+
+    expect(inCharge.messages).toEqual([{ type: 'RELEASE' }]);
+    expect(worker.messages).toEqual([{ type: 'SKIP_WAITING' }]);
+  });
 });

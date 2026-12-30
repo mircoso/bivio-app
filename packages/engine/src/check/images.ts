@@ -11,6 +11,14 @@ export const IMAGE_EXTENSIONS: readonly string[] = ['svg', 'png', 'jpg', 'jpeg',
 /** Every picture is kept on the device to be seen offline, so each one has to be light. */
 export const MAX_IMAGE_BYTES = 200 * 1024;
 
+/** And all of a book's together: past this it is a warning. */
+export const MAX_TOTAL_IMAGE_BYTES = 6 * 1024 * 1024;
+
+export interface PictureSize {
+  width: number;
+  height: number;
+}
+
 /** Each declared file once, with the first place that declares it. */
 function declared(story: Story): Map<string, string> {
   const files = new Map<string, string>();
@@ -56,6 +64,13 @@ export function imageFindings(
     if (!wanted.has(file) && !file.toLowerCase().endsWith('.md')) {
       findings.push(finding('unused-image', file, { file }));
     }
+  }
+  const total = Object.entries(files)
+    .filter(([file]) => !file.toLowerCase().endsWith('.md'))
+    .reduce((sum, [, size]) => sum + size, 0);
+  if (total > MAX_TOTAL_IMAGE_BYTES) {
+    const details = { size: String(total), max: String(MAX_TOTAL_IMAGE_BYTES) };
+    findings.push(finding('heavy-pictures', 'images', details));
   }
   return findings;
 }

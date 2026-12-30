@@ -4,11 +4,12 @@
  */
 import { fillPlaceholders, type Locale, type Story } from '@bivio/engine';
 import { matchLanguage } from '../i18n/match';
+import type { About } from './about';
 import type { Book } from './catalogue';
 
 export interface Listing {
   id: string;
-  story: Pick<Story, 'baseLanguage' | 'titleKey' | 'descriptionKey' | 'cover'>;
+  story: Pick<Story, 'baseLanguage' | 'titleKey' | 'descriptionKey' | 'cover'> & About;
   /** At least the texts of what the list shows. */
   locales: ReadonlyMap<string, Locale>;
   /** The base language of the story first, then the others in alphabetical order. */

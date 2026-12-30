@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { choice, choices, ending } from '../testing/story';
 import { parseStory } from '../parse';
 import type { CheckFinding } from './findings';
-import { checkStory, MAX_IMAGE_BYTES } from './index';
+import { checkStory, MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES } from './index';
 
 type Json = Record<string, unknown>;
 
@@ -214,5 +214,21 @@ describe('the files of the pictures', () => {
     const findings = check(story, { it: { ...texts, ...alts }, files: {} });
 
     expect(findings.map((found) => found.code)).toContain('missing-image');
+  });
+});
+
+describe('the weight of a book', () => {
+  const half = MAX_TOTAL_IMAGE_BYTES / 2;
+  const weigh = (cover: number, one: number) =>
+    summary(
+      check(illustrated(), {
+        it: { ...texts, ...alts },
+        files: { 'images/cover.svg': cover, 'images/one.png': one, 'images/README.md': 1000 },
+      }),
+    ).filter(([code]) => code === 'heavy-pictures');
+
+  it('is told when its pictures together pass the measure, notes left out', () => {
+    expect(weigh(half, half)).toEqual([]);
+    expect(weigh(half, half + 1)).toEqual([['heavy-pictures', 'warning', 'images', undefined]]);
   });
 });

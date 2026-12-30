@@ -1,0 +1,23 @@
+{
+  "title": "Tilla e la ghianda",
+  "description": "Una scoiattola cerca la merenda.",
+  "cover.alt": "Una scoiattola con la coda rossa.",
+  "meadow.alt": "Un prato con una grande foglia.",
+  "leaf.alt": "Una ghianda sotto la foglia.",
+  "pond.alt": "Uno stagno con un pesce.",
+  "item.acorn": "Ghianda",
+  "ending.home": "A casa",
+  "ending.friend": "Un nuovo amico",
+  "meadow.text": "Tilla è nel prato. Ha fame.",
+  "meadow.leaf": "Guarda sotto la foglia",
+  "meadow.pond": "Vai allo stagno",
+  "leaf.text": "Sotto la foglia c’è una ghianda!",
+  "pond.text": "Nello stagno nuota un pesce.",
+  "pond.give": "Regala la ghianda al pesce",
+  "pond.locked": "Ti serve una ghianda.",
+  "pond.home": "Torna a casa",
+  "friend.text": "Il pesce fa un salto. Ora siete amici.",
+  "home.text": "Tilla torna a casa e fa un sonnellino.",
+  "pond.sign": "Firma sul sasso",
+  "sign.text": "Come ti chiami?"
+}

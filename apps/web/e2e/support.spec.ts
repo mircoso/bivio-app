@@ -125,7 +125,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       await page.goto('./');
       await expectAccessible(page, 'library');
-      await page.getByRole('combobox').click();
+      await page.locator('.language').getByRole('combobox').click();
       await expect(page.getByRole('listbox')).toBeInViewport({ ratio: 1 });
       await expectAccessible(page, 'list of languages');
       await page.keyboard.press('Escape');
@@ -154,7 +154,7 @@ test.describe('the list of languages', () => {
     page,
   }) => {
     await page.goto('./');
-    const control = page.getByRole('combobox');
+    const control = page.locator('.language').getByRole('combobox');
     await tabTo(page, control);
 
     await page.keyboard.press('Enter');
@@ -166,7 +166,7 @@ test.describe('the list of languages', () => {
     const chosen = await control.innerText();
     const lang = await page.locator('html').getAttribute('lang');
     await page.reload();
-    await expect(page.getByRole('combobox')).toHaveText(chosen);
+    await expect(page.locator('.language').getByRole('combobox')).toHaveText(chosen);
     await expect(page.locator('html')).toHaveAttribute('lang', lang as string);
   });
 });

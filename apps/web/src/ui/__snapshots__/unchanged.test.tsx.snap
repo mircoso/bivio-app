@@ -1,0 +1,153 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a book that asks for nothing > is read on a page as it was 1`] = `
+"<div class="screen reader">
+<header class="bar">
+<a href="#/">Libreria</a>
+<div class="language">
+<span id="ID-label">Lingua</span>
+<div class="choice">
+<button type="button" role="combobox" aria-labelledby="ID-label" aria-expanded="false" aria-controls="ID-list">
+<svg class="flag" viewBox="0 0 3 2" aria-hidden="true">
+<path d="M0 0h1v2h-1z" fill="#009246">
+</path>
+<path d="M1 0h1v2h-1z" fill="#ffffff">
+</path>
+<path d="M2 0h1v2h-1z" fill="#ce2b37">
+</path>
+</svg>
+<span lang="it">Italiano</span>
+</button>
+<ul id="ID-list" role="listbox" aria-labelledby="ID-label" hidden="">
+<li id="ID-option-0" role="option" lang="en" aria-selected="false" data-active="false">
+<svg class="flag" viewBox="0 0 60 40" aria-hidden="true">
+<path d="M0 0h60v40h-60z" fill="#012169">
+</path>
+<path d="M0 0L60 40M60 0L0 40" fill="none" stroke="#ffffff" stroke-width="8">
+</path>
+<path d="M0 0L60 40M60 0L0 40" fill="none" stroke="#c8102e" stroke-width="3">
+</path>
+<path d="M30 0V40M0 20H60" fill="none" stroke="#ffffff" stroke-width="13">
+</path>
+<path d="M30 0V40M0 20H60" fill="none" stroke="#c8102e" stroke-width="8">
+</path>
+</svg>English</li>
+<li id="ID-option-1" role="option" lang="it" aria-selected="true" data-active="false">
+<svg class="flag" viewBox="0 0 3 2" aria-hidden="true">
+<path d="M0 0h1v2h-1z" fill="#009246">
+</path>
+<path d="M1 0h1v2h-1z" fill="#ffffff">
+</path>
+<path d="M2 0h1v2h-1z" fill="#ce2b37">
+</path>
+</svg>Italiano</li>
+</ul>
+</div>
+</div>
+</header>
+<main>
+<h1 tabindex="-1" lang="it" dir="ltr">Il libro di prova</h1>
+<div class="game">
+<div class="tools">
+<p class="clock">Giorno 1, <span lang="it" dir="ltr">Giorno</span>
+</p>
+<button type="button" class="quiet sheet-toggle" aria-expanded="false" aria-controls="ID">Scheda del personaggio</button>
+<button type="button" class="quiet" title="Scorciatoia: Alt e M" aria-keyshortcuts="Alt+M">Mappa</button>
+<button type="button" class="quiet">Salvataggi</button>
+<button type="button" class="quiet">Ricomincia</button>
+<p class="save-status">Salvata · TIME</p>
+</div>
+<aside id="ID" class="sheet" data-open="false" aria-label="Scheda del personaggio">
+<h2>Caratteristiche</h2>
+<dl>
+<div>
+<dt>
+<span lang="it" dir="ltr">Salute</span>
+</dt>
+<dd>6 su 10</dd>
+</div>
+<div>
+<dt>
+<span lang="it" dir="ltr">Destrezza</span>
+</dt>
+<dd>7</dd>
+</div>
+</dl>
+<h2>Hai con te</h2>
+<p>Ancora nulla.</p>
+</aside>
+<div class="story">
+<div role="status" class="report">
+</div>
+<article class="page" tabindex="-1" lang="it" dir="ltr" data-turned="true">
+<p>Ciao Ada, sei nell’atrio.</p>
+</article>
+<nav aria-label="Che cosa puoi fare">
+<ul class="fork">
+<li>
+<button type="button" class="way">
+<span lang="it" dir="ltr">Prendi la lampada</span>
+</button>
+</li>
+<li>
+<button type="button" class="way">
+<span lang="it" dir="ltr">Aspetta</span>
+</button>
+</li>
+<li>
+<button type="button" class="way">
+<span lang="it" dir="ltr">Canticchia</span>
+</button>
+</li>
+<li class="closed">
+<span class="visually-hidden">Chiusa: </span>
+<span class="way">
+<span lang="it" dir="ltr">Sfonda la porta</span>
+</span> <span class="why">Serve: <span lang="it" dir="ltr">Salute</span> almeno 9</span>
+</li>
+<li class="closed">
+<span class="visually-hidden">Chiusa: </span>
+<span class="way">
+<span lang="it" dir="ltr">Trova la chiave</span>
+</span> <span class="why">Per ora questa strada ti è chiusa.</span>
+</li>
+<li class="closed">
+<span class="visually-hidden">Chiusa: </span>
+<span class="way">
+<span lang="it" dir="ltr">Chiama nel pozzo</span>
+</span> <span class="why">
+<span lang="it" dir="ltr">Non sai che cosa gridare.</span>
+</span>
+</li>
+<li>
+<button type="button" class="way">
+<span lang="it" dir="ltr">Salta il fosso</span>
+</button>
+</li>
+<li>
+<button type="button" class="way">
+<span lang="it" dir="ltr">Tira a indovinare</span>
+</button>
+</li>
+<li>
+<button type="button" class="way">
+<span lang="it" dir="ltr">Affronta il cane</span>
+</button>
+</li>
+<li>
+<button type="button" class="way">
+<span lang="it" dir="ltr">Esci</span>
+</button>
+</li>
+<li>
+<button type="button" class="way">
+<span lang="it" dir="ltr">Scendi nel pozzo</span>
+</button>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</main>
+</div>"
+`;

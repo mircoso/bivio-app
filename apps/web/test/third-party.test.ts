@@ -1,12 +1,7 @@
 // @vitest-environment node
 // What the app carries of others' work is listed, with a licence that goes with the AGPL.
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { packageFolder, problems, renderNotices, type Notice } from '../build/notices';
+import { describe, expect, it } from 'vitest';
+import { packageFolder, problems, type Notice } from '../build/notices';
 
 const notice = (name: string, license = 'MIT', version = '1.0.0'): Notice => ({
   name,
@@ -52,48 +47,5 @@ describe('checking the notices', () => {
       '/w/node_modules/a/node_modules/@s/b',
     );
     expect(packageFolder('/w/packages/engine/src/index.ts')).toBeNull();
-  });
-});
-
-describe('the notices of the production build', { timeout: 120_000 }, () => {
-  const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-  let shipped: Notice[];
-  let listed: Notice[];
-
-  beforeAll(() => {
-    const folder = mkdtempSync(join(tmpdir(), 'bivio-shipped-'));
-    const file = join(folder, 'shipped.json');
-    try {
-      // A process of its own: the build must not be the one Vitest is configured for.
-      execFileSync(process.execPath, ['build/third-party.ts', '--out', file], {
-        cwd: fileURLToPath(new URL('..', import.meta.url)),
-        env: { ...process.env, NODE_ENV: 'production' },
-        stdio: 'pipe',
-      });
-      shipped = JSON.parse(readFileSync(file, 'utf8')) as Notice[];
-    } finally {
-      rmSync(folder, { recursive: true, force: true });
-    }
-    listed = JSON.parse(read('../src/about/third-party.json')) as Notice[];
-  }, 120_000);
-
-  it('name everything it carries, the service worker and the fonts included', () => {
-    expect(shipped.map(({ name }) => name)).toEqual(
-      expect.arrayContaining([
-        'react',
-        'zod',
-        'i18next',
-        'workbox-precaching',
-        '@fontsource-variable/literata',
-        '@fontsource/alegreya-sans',
-      ]),
-    );
-    expect(problems(shipped, listed)).toEqual([]);
-  });
-
-  it('have the full text of every licence, and are written out in the repository', () => {
-    expect(shipped.filter(({ text }) => text.trim() === '')).toEqual([]);
-    expect(listed).toEqual(shipped);
-    expect(read('../../../THIRD-PARTY-NOTICES.md')).toBe(renderNotices(listed));
   });
 });

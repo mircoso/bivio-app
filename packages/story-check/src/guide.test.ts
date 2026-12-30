@@ -94,6 +94,31 @@ describe('the author guide', () => {
   });
 });
 
+describe('the book for a beginning reader of the guide', () => {
+  const small = () => {
+    const story = example(`${folder}/story.json`) as unknown as Parts;
+    const fields = example('who-it-is-for.json') as unknown as Parts;
+    const sections = Object.fromEntries(
+      Object.entries(story.sections as Record<string, object>).map(([name, section]) => [
+        name,
+        { ...section, image: { src: 'images/coast.svg', altKey: 'coast.alt' } },
+      ]),
+    );
+    return { ...story, ...fields, sections };
+  };
+  const texts = () => ({
+    ...example(`${folder}/locales/en.json`),
+    'coast.alt': 'A rocky shore with a lighthouse.',
+  });
+
+  it('adds fields the checker accepts to the small book', () => {
+    const findings = errorsOf(small(), texts());
+
+    expect(findings.filter(({ level }) => level === 'error')).toEqual([]);
+    expect(small()).toMatchObject({ layout: 'picture', letters: 'capitals' });
+  });
+});
+
 describe('the map of the guide', () => {
   it('goes on the small book with nothing to report', () => {
     const story = example(`${folder}/story.json`) as unknown as Parts;

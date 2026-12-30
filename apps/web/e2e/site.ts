@@ -3,7 +3,7 @@
  * cannot do.
  */
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,13 @@ export interface Site {
    */
   lose: (file: string) => void;
   find: (file: string) => void;
+  /** Leaves the requests of a file unanswered, until `answer` for those that come after. */
+  stall: (file: string) => void;
+  answer: (file: string) => void;
+  /** Fails the requests left unanswered so far. */
+  refuse: () => void;
+  /** How many requests have been left unanswered. */
+  stalled: () => number;
   /** While down, every connection is cut as it is when there is no network. */
   down: (cut: boolean) => void;
   close: () => Promise<void>;
@@ -44,6 +51,9 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
   let root = folder;
   const lost = new Set<string>();
   let cut = false;
+  const held = new Set<string>();
+  let stalled = 0;
+  const waiting: ServerResponse[] = [];
   const server = createServer((request, response) => {
     if (cut) {
       request.socket.destroy();
@@ -53,6 +63,11 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
     const file = normalize(pathname.slice(base.length) || 'index.html');
     if (!pathname.startsWith(base) || file.startsWith('..')) {
       response.writeHead(404).end();
+      return;
+    }
+    if (held.has(file.replaceAll('\\', '/'))) {
+      stalled += 1;
+      waiting.push(response);
       return;
     }
     if (lost.has(file.replaceAll('\\', '/'))) {
@@ -77,6 +92,14 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
     },
     lose: (file) => void lost.add(file),
     find: (file) => void lost.delete(file),
+    stall: (file) => void held.add(file),
+    answer: (file) => void held.delete(file),
+    refuse: () => {
+      for (const response of waiting.splice(0)) {
+        response.writeHead(503).end();
+      }
+    },
+    stalled: () => stalled,
     down: (value) => {
       cut = value;
       if (value) {

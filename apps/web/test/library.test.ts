@@ -55,6 +55,37 @@ const packageOf = (library: ReturnType<typeof build>, id = 'sample') => {
 };
 
 describe('the library of a build', () => {
+  it('puts on the card what the library shows of a book, and keeps it apart from the story', () => {
+    const about = {
+      genres: ['mystery'],
+      audience: { minAge: 6 },
+      layout: 'picture',
+      letters: 'capitals',
+      readingMinutes: 30,
+    };
+    const scenes = Object.fromEntries(
+      Object.entries(story.sections).map(([id, section]) => [id, { ...section, image: scene }]),
+    );
+    const library = makeLibrary([
+      sample({ 'sample/story.json': { ...illustrated, sections: scenes, ...about } }),
+    ]);
+
+    expect(library.data.books[0]).toMatchObject(about);
+    const written = packageOf(library) as unknown as { about: unknown; story: object };
+    expect(written.about).toEqual(about);
+    // An app installed before these existed refuses a story with a key it does not know.
+    for (const key of Object.keys(about)) {
+      expect(written.story).not.toHaveProperty(key);
+    }
+  });
+
+  it('says nothing of them for a book that says nothing', () => {
+    const library = makeLibrary([sample()]);
+
+    expect(library.data.books[0]).not.toHaveProperty('genres');
+    expect(packageOf(library)).not.toHaveProperty('about');
+  });
+
   it('gives for each book only what the library shows', () => {
     const { data } = makeLibrary([sample()]);
 

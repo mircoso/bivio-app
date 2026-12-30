@@ -2,6 +2,7 @@
 import { stretchesOf } from '../places';
 import type { Condition, Story } from '../schema';
 import { finding, type CheckFinding } from './findings';
+import type { PictureSize } from './images';
 import { exitsOf } from './walk';
 
 /** Where a condition asks for a first visit, which is about a page and not about a map. */
@@ -73,6 +74,42 @@ export function mapFindings(story: Story): CheckFinding[] {
   return [...findings, ...ambiguousWays(story, placeOf, pairs)];
 }
 
+/**
+ * How far the proportions of the picture may be from those of the map before places are set
+ * visibly aside: more than a rounded measure.
+ */
+const PROPORTION_TOLERANCE = 0.01;
+
+/**
+ * The places are given in the measures of the map: the picture, drawn in its room, has to have the
+ * same proportions, whatever its own size.
+ */
+export function mapPictureFindings(
+  story: Story,
+  sizes: Readonly<Record<string, PictureSize | null>>,
+): CheckFinding[] {
+  const image = story.map?.image;
+  const size = image && Object.hasOwn(sizes, image.src) ? sizes[image.src] : undefined;
+  if (!image || size === undefined) {
+    return [];
+  }
+  if (size === null) {
+    return [finding('map-picture-unmeasured', 'map.image.src', { file: image.src })];
+  }
+  const ratio = (size.width / size.height) * (image.height / image.width);
+  return Math.abs(ratio - 1) > PROPORTION_TOLERANCE
+    ? [
+        finding('map-picture-proportions', 'map.image', {
+          file: image.src,
+          width: String(image.width),
+          height: String(image.height),
+          pictureWidth: String(size.width),
+          pictureHeight: String(size.height),
+        }),
+      ]
+    : [];
+}
+
 /** Pages shared by ways, through which the map could not tell which way the reader has gone. */
 function ambiguousWays(
   story: Story,
@@ -89,7 +126,9 @@ function ambiguousWays(
       const declared = [...from].some((a) =>
         [...to].some((b) => pairs.has([a, b].sort().join(' '))),
       );
-      return from.size > 1 && touching.size > 2 && declared;
+      // Entered from two places and leading to two, a page may have been turned back from at
+      // each: the same two ways in and out as if it had been crossed.
+      return from.size > 1 && (to.size > 1 || touching.size > 2) && declared;
     })
     .map(({ sections: among }) => {
       const first = sections.find((name) => among.includes(name)) as string;

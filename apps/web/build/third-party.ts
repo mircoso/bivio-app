@@ -1,7 +1,8 @@
 /**
  * Builds the app and lists what of others' work ends up in it: the modules of the bundle, those of
  * the service worker and the fonts. `npm run notices` writes the list into the repository;
- * `--out <file>` writes it elsewhere and leaves the repository alone.
+ * `--out <file>` writes it elsewhere and leaves the repository alone; `--keep <folder>` leaves the
+ * build there, so that whoever checks what is published needs no second one.
  */
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -111,8 +112,14 @@ async function noticeOf(folder: string): Promise<Notice> {
   return { name, version, license, source, text: await licenseText(folder) };
 }
 
+function argument(name: string): string | undefined {
+  const at = process.argv.indexOf(name);
+  return at < 0 ? undefined : process.argv[at + 1];
+}
+
 async function collect(): Promise<Notice[]> {
-  const output = await mkdtemp(join(tmpdir(), 'bivio-notices-'));
+  const keep = argument('--keep');
+  const output = keep ?? (await mkdtemp(join(tmpdir(), 'bivio-notices-')));
   const folders = new Set<string>();
   // What the reader gets: a production build, with the source maps of the worker to read.
   process.env.NODE_ENV = 'production';
@@ -131,16 +138,18 @@ async function collect(): Promise<Notice[]> {
     const notices = await Promise.all([...folders].map(noticeOf));
     return notices.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   } finally {
-    await rm(output, { recursive: true, force: true, maxRetries: 5 });
+    if (!keep) {
+      await rm(output, { recursive: true, force: true, maxRetries: 5 });
+    }
   }
 }
 
 const written = (notices: Notice[]) => `${JSON.stringify(notices, null, 2)}\n`;
 
 const notices = await collect();
-const out = process.argv.indexOf('--out');
-if (out >= 0) {
-  await writeFile(process.argv[out + 1] as string, written(notices));
+const out = argument('--out');
+if (out !== undefined) {
+  await writeFile(out, written(notices));
 } else {
   await writeFile(join(app, 'src/about/third-party.json'), written(notices));
   await writeFile(join(repository, 'THIRD-PARTY-NOTICES.md'), renderNotices(notices));

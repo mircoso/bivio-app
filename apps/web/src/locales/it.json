@@ -31,7 +31,13 @@
     "unavailable": "Questo libro non è ancora su questo dispositivo. Per aprirlo la prima volta serve la rete.",
     "retry": "Riprova",
     "kept": "Questo libro è su questo dispositivo: si legge anche senza rete.",
-    "notKept": "Non è stato possibile tenere tutto il libro su questo dispositivo. Senza rete potrebbe mancarne una parte."
+    "notKept": "Non è stato possibile tenere tutto il libro su questo dispositivo. Senza rete potrebbe mancarne una parte.",
+    "facts": "In breve",
+    "age": "Da {{age}} anni",
+    "minutes_one": "Circa {{count}} minuto",
+    "minutes_other": "Circa {{count}} minuti",
+    "hours_one": "Circa {{count}} ora",
+    "hours_other": "Circa {{count}} ore"
   },
   "confirm": {
     "title": "Ricominciare?",
@@ -272,5 +278,28 @@
     "invite": "bivio è gratuito e senza pubblicità. Se il libro ti è piaciuto, un caffè aiuta a portarlo avanti.",
     "later": "Non ora",
     "never": "Non mostrare più"
+  },
+  "genre": {
+    "fantasy": "Fantasy",
+    "fairy-tale": "Fiaba",
+    "adventure": "Avventura",
+    "mystery": "Mistero",
+    "magic-school": "Scuola di magia",
+    "everyday-life": "Vita quotidiana",
+    "science-fiction": "Fantascienza",
+    "historical": "Storico",
+    "humour": "Umoristico"
+  },
+  "filter": {
+    "genre": "Genere",
+    "allGenres": "Tutti i generi",
+    "age": "Età di chi legge",
+    "allAges": "Tutte le età",
+    "ageRange": "Da {{from}} a {{to}} anni",
+    "ageFrom": "Da {{from}} anni in su",
+    "count_one": "{{count}} libro",
+    "count_other": "{{count}} libri",
+    "none": "Nessun libro corrisponde a questi filtri.",
+    "reset": "Mostra tutti i libri"
   }
 }

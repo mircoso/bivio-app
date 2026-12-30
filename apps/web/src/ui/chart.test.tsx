@@ -101,14 +101,41 @@ describe('the geographic map', () => {
     await go('Centra su di me');
     expect(scrolled).toHaveBeenCalledWith({ block: 'center', inline: 'center' });
     expect(screen.getByRole('button', { name: 'Riduci' })).toHaveProperty('disabled', true);
+    scrolled.mockClear();
     await go('Ingrandisci');
     expect(canvas.style.inlineSize).toBe('150%');
+    // Zooming does not lose the reader: the map is moved back to them.
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    scrolled.mockClear();
+    await go('Riduci');
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    await go('Ingrandisci');
     await go('Ingrandisci', 'Ingrandisci');
     expect(screen.getByRole('button', { name: 'Ingrandisci' })).toHaveProperty('disabled', true);
     await go('Elenco');
 
     expect(within(panel()).queryByRole('img')).toBeNull();
     expect(items('Questa partita')).toEqual(['La piazza · sei qui']);
+  });
+
+  it('shows the name of the place of the reader before one that would cover it', async () => {
+    const { go } = await reading();
+    await go('Vai al forno');
+    // As if both names fell on the same spot of a small screen.
+    const measure = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ left: 0, top: 0, right: 40, bottom: 16 } as DOMRect);
+
+    const map = await openMap(go);
+
+    const names = [...map.querySelectorAll<HTMLElement>('.chart-name')];
+    expect(names.map((name) => [name.textContent, name.dataset.covered !== undefined])).toEqual([
+      ['La piazza', true],
+      ['Il forno', false],
+    ]);
+    // The list still has them all.
+    expect(items('Questa partita')).toEqual(['La piazza', 'Il forno · sei qui']);
+    measure.mockRestore();
   });
 
   it('opens and closes with its keys, like the other map', async () => {

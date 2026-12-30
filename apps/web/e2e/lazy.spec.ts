@@ -74,6 +74,10 @@ test.describe('a book', () => {
       await expect(page.getByRole('listitem').first()).toBeVisible();
       expect(await onDevice(page)).toEqual([]);
 
+      let failures = 0;
+      page.on('console', (message) => {
+        failures += message.text().includes('cannot be had now') ? 1 : 0;
+      });
       await cutOff(context, site);
       await page.goto(`${site.address}${TOWN}`);
 
@@ -82,6 +86,9 @@ test.describe('a book', () => {
       await page.setViewportSize({ width: 320, height: 700 });
       await expectAccessible(page, 'a book that cannot be had');
       await page.getByRole('button', { name: 'Riprova' }).click();
+      // The notice is there all along: the second request has failed only when the app says so.
+      // The other order, the network back before that, is the test below.
+      await expect.poll(() => failures).toBe(2);
       await expect(page.getByRole('alert')).toContainText(UNAVAILABLE);
 
       site.down(false);
@@ -90,6 +97,48 @@ test.describe('a book', () => {
       await expect(page.getByRole('button', { name: ui.it.start })).toBeVisible();
       await expect(page.getByRole('alert')).toHaveCount(0);
       await expect(page.getByText(KEPT)).toBeVisible();
+    });
+
+    // The network comes back while a request made without it has not failed yet.
+    test('is asked for again when the network returns before the last request has failed', async ({
+      page,
+    }) => {
+      await page.goto(site.address);
+      await keptForOffline(page);
+      const book = fileOf(BUILD, 'town-walk');
+      site.stall(book);
+      await page.goto(`${site.address}${TOWN}`);
+      await expect.poll(() => site.stalled()).toBeGreaterThan(0);
+
+      // Here the order is the test's: the network is back first, then the request fails.
+      site.answer(book);
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      site.refuse();
+
+      await expect(page.getByRole('button', { name: ui.it.start })).toBeVisible();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+
+    test('with a picture still on its way does not hold back a new version', async ({ page }) => {
+      const next = process.env.BIVIO_NEXT_BUILD as string;
+      const picture = allOf(BUILD, 'town-walk').find((path) =>
+        path.startsWith('assets/'),
+      ) as string;
+      await page.goto(site.address);
+      await keptForOffline(page);
+      site.stall(picture);
+      await page.goto(`${site.address}${TOWN}`);
+      await expect.poll(() => site.stalled()).toBeGreaterThan(0);
+      // What is asked from now on is answered: the request made so far stays open.
+      site.answer(picture);
+
+      site.publish(next);
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect(page.getByText(/nuova versione/)).toBeVisible();
+      await page.getByRole('button', { name: 'Ricarica' }).click();
+
+      // Well within the time after which the request would be given up by itself.
+      await expect(page.locator('html')).toHaveAttribute('data-build', 'next', { timeout: 15_000 });
     });
 
     test('whose new version does not arrive is read as it was, with its pictures', async ({

@@ -67,6 +67,46 @@ describe('story-check', () => {
     );
   });
 
+  it('fails on an unknown genre, a bad age and an unknown layout', () => {
+    const wrong = { genres: ['western'], audience: { minAge: 1 }, layout: 'comic' };
+    book('one', { ...story, ...wrong });
+
+    const { code, output } = check('one');
+
+    expect(code).toBe(1);
+    expect(output).toContain('error invalid-story story.json genres.0:');
+    expect(output).toContain('error invalid-story story.json audience.minAge:');
+    expect(output).toContain('error invalid-story story.json layout:');
+  });
+
+  it('says which pages of a picture book lack a picture or are long', () => {
+    book('one', { ...story, layout: 'picture' }, { ...texts, 'start.text': 'a'.repeat(281) });
+
+    const { code, output } = check('one');
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'error missing-picture story.json sections.start.image: the picture layout needs a ' +
+        'picture on every section',
+    );
+    expect(output).toContain(
+      'warning long-page locales/it.json sections.start: 281 characters, more than the 280 a ' +
+        'beginning reader is asked to get through',
+    );
+  });
+
+  it('says how much the pictures of a book weigh, notes about them left out', () => {
+    const cover = { src: 'images/cover.webp', altKey: 'alt' };
+    book('one', { ...story, cover }, { ...texts, alt: 'E' });
+    write('one/images/cover.webp', 'x'.repeat(3000));
+    write('one/images/README.md', 'y'.repeat(9000));
+
+    const { code, output } = check('one');
+
+    expect(code).toBe(0);
+    expect(output).toContain('one: pictures: 1 file, 3 KB in all');
+  });
+
   it('fails on a book with errors, printing each with its file and place', () => {
     book('one', story, { ...texts, 'old.text': 'D' });
 
@@ -387,6 +427,26 @@ describe('story-check on the pictures of a book', () => {
     );
     expect(output).toContain('warning unused-image images/old.png');
     expect(output).toContain('one: 0 errors, 2 warnings');
+  });
+  it('compares the measures of a map with those of its picture', () => {
+    const mapped = {
+      ...story,
+      map: {
+        image: { src: 'images/coast.svg', altKey: 'map.alt', width: 800, height: 600 },
+        points: [{ id: 'here', nameKey: 'point.here', x: 10, y: 10, sections: ['start'] }],
+        ways: [],
+      },
+    };
+    book('one', mapped, { ...texts, 'map.alt': 'D', 'point.here': 'E' });
+    write('one/images/coast.svg', '<svg viewBox="0 0 800 900"/>');
+
+    const { code, output } = check('one');
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'error map-picture-proportions story.json map.image: the map is 800 by 600, ' +
+        'the picture "images/coast.svg" 800 by 900: not the same proportions',
+    );
   });
 });
 

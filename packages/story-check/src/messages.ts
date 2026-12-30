@@ -62,14 +62,32 @@ const MESSAGES: Record<CheckCode, (details: Details) => string> = {
   'unused-declaration': ({ kind, name }) => `${kind} "${name}" is declared and never used`,
   'point-outside-map': ({ x, y, width, height }) =>
     `the point (${x}, ${y}) is outside the picture, which is ${width} by ${height}`,
+  'map-picture-proportions': ({ file, width, height, pictureWidth, pictureHeight }) =>
+    `the map is ${width} by ${height}, the picture "${file}" ${pictureWidth} by ` +
+    `${pictureHeight}: not the same proportions`,
+  'map-picture-unmeasured': ({ file }) =>
+    `the measures of "${file}" cannot be read: it cannot be compared with those of the map`,
   'section-in-two-points': ({ section, point }) =>
     `the section "${section}" is already part of the place "${point}"`,
   'way-to-itself': ({ point }) => `a way goes from "${point}" to itself`,
   'duplicate-way': ({ from, to }) => `there is already a way between "${from}" and "${to}"`,
   'first-visit-in-map': () => 'a first visit is about a page, not about a way of the map',
   'ambiguous-way': () =>
-    'several places lead here and it leads to several others: the map may not tell which way was ' +
-    'gone, and then draws none',
+    'several places lead here and it leads to several: the map may not tell which way was gone, ' +
+    'and then draws none, or takes turning back for going through and draws one never walked',
+  'missing-picture': () => 'the picture layout needs a picture on every section',
+  'long-page': ({ length, max }) =>
+    `${length} characters, more than the ${max} a beginning reader is asked to get through`,
+  'long-word': ({ length, max }) =>
+    `a word of ${length} letters, more than the ${max} a child spelling capitals is asked`,
+  'long-line': ({ length, max }) =>
+    `a line of ${length} characters, more than the ${max} of a book in capitals`,
+  'reading-time': ({ declared, estimate, wordsPerMinute }) =>
+    `${declared} minutes are declared, but the walkthroughs take about ${estimate} ` +
+    `at ${wordsPerMinute} words a minute`,
+  'heavy-pictures': ({ size, max }) =>
+    `the pictures weigh ${size} bytes together, more than ${max}: all of them are brought with ` +
+    'the book',
   'missing-image': ({ file }) => `"${file}" is not in the book`,
   'unsupported-image-type': ({ file }) => `"${file}" is not an ${TYPES} file (lower case)`,
   'empty-image': ({ file }) => `"${file}" is empty`,

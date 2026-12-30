@@ -1,4 +1,5 @@
 /** Public API of the game engine. Everything else in this package is internal. */
+export { readAbout, type About } from './about';
 export { createEngine, type ChoiceView, type Engine, type NewGameOptions } from './engine';
 export {
   EngineError,
@@ -11,6 +12,7 @@ export {
 } from './errors';
 export { chartOf, type Chart, type ChartPoint, type ChartWay } from './chart';
 export { contrast, MIN_CONTRAST, TEXT_PAIRS } from './colour';
+export { GENRES, type Genre } from './genres';
 export { isLanguageTag } from './language';
 export {
   emptyMemory,
@@ -27,6 +29,7 @@ export { loadSave, SAVE_VERSION, serializeSave } from './save';
 export { isEndedSave } from './save-status';
 export {
   STORY_FORMAT_VERSION,
+  type Audience,
   type Check,
   type Choice,
   type ChoiceGroup,

@@ -13,7 +13,7 @@ import { useMoodTheme } from './mood';
 import { SaveStatus } from './SaveStatus';
 import { Confirm } from './Confirm';
 import { Picture } from './Picture';
-import { Sheet } from './Sheet';
+import { Sheet, sheetUsed } from './Sheet';
 import { StepReport } from './StepReport';
 import { useBookWords } from './words';
 
@@ -32,19 +32,19 @@ export interface GameProps {
  * Alt and M opens and closes the map; with Ctrl too it is AltGr, which types a character. Another
  * panel or a question has the reader's attention first: the map is not put over it.
  */
-function useMapShortcut(toggle: () => void) {
+function useMapShortcut(toggle: () => void, offered: boolean) {
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
       if (event.code === 'KeyM' && event.altKey && !event.ctrlKey && !event.metaKey) {
         event.preventDefault();
-        if (!document.querySelector('dialog[open]:not([data-panel="map"])')) {
+        if (offered && !document.querySelector('dialog[open]:not([data-panel="map"])')) {
           toggle();
         }
       }
     };
     window.addEventListener('keydown', press);
     return () => window.removeEventListener('keydown', press);
-  }, [toggle]);
+  }, [toggle, offered]);
 }
 
 /** Counts the states shown, so that each one can be told from the one before. */
@@ -79,7 +79,12 @@ export function Game(props: GameProps) {
   const { book, text, snapshot, state, acted, onAction, onRestart, onSaves } = props;
   const [mapOpen, setMapOpen] = useState(false);
   const [toggleMap] = useState(() => () => setMapOpen((open) => !open));
-  useMapShortcut(toggleMap);
+  const { story, engine } = book;
+  /** A large picture on top of each page, and only the panels the book uses. */
+  const inPictures = story.layout === 'picture';
+  const hasSheet = sheetUsed(story);
+  const hasMap = !inPictures || story.map !== undefined;
+  useMapShortcut(toggleMap, hasMap);
   const { t } = useTranslation();
   const { marks, sentence } = useBookWords(text);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -87,7 +92,6 @@ export function Game(props: GameProps) {
   const sheetId = useId();
   const turn = useTurn(state);
   const page = useFocusOnPage(state, acted);
-  const { story, engine } = book;
   const section = story.sections[state.sectionId];
   useMoodTheme(section?.mood, section?.mood ? story.themes[section.mood] : undefined);
   const slot = state.calendar && story.calendar?.slots[state.calendar.slot];
@@ -98,16 +102,25 @@ export function Game(props: GameProps) {
     .flatMap((key) => text(key, state.variables).split('\n'))
     .filter(Boolean);
 
-  return (
-    <div className="game">
-      <div className="tools">
-        {state.calendar && slot && (
-          <p className="clock">
-            {sentence((name) =>
-              t('reader.time', { day: state.calendar?.day, slot: name(slot.nameKey) }),
-            )}
-          </p>
-        )}
+  const scene = (
+    <Picture
+      book={book}
+      picture={section?.image}
+      kind="scene"
+      text={text}
+      variables={state.variables}
+    />
+  );
+  const tools = (
+    <div className="tools">
+      {state.calendar && slot && (
+        <p className="clock">
+          {sentence((name) =>
+            t('reader.time', { day: state.calendar?.day, slot: name(slot.nameKey) }),
+          )}
+        </p>
+      )}
+      {hasSheet && (
         <button
           type="button"
           className="quiet sheet-toggle"
@@ -117,6 +130,8 @@ export function Game(props: GameProps) {
         >
           {t(sheetOpen ? 'sheet.hide' : 'sheet.show')}
         </button>
+      )}
+      {hasMap && (
         <button
           type="button"
           className="quiet"
@@ -126,16 +141,25 @@ export function Game(props: GameProps) {
         >
           {t('map.open')}
         </button>
-        <button type="button" className="quiet" onClick={onSaves}>
-          {t('saves.open')}
+      )}
+      <button type="button" className="quiet" onClick={onSaves}>
+        {t('saves.open')}
+      </button>
+      {state.status === 'playing' && (
+        <button type="button" className="quiet" onClick={() => setConfirming(true)}>
+          {t('reader.newGame')}
         </button>
-        {state.status === 'playing' && (
-          <button type="button" className="quiet" onClick={() => setConfirming(true)}>
-            {t('reader.newGame')}
-          </button>
-        )}
-        <SaveStatus snapshot={snapshot} />
-      </div>
+      )}
+      <SaveStatus snapshot={snapshot} />
+    </div>
+  );
+  const sheet = hasSheet && (
+    <Sheet id={sheetId} open={sheetOpen} story={story} state={state} text={text} />
+  );
+
+  return (
+    <div className="game">
+      {!inPictures && tools}
 
       {mapOpen &&
         (chart ? (
@@ -148,9 +172,10 @@ export function Game(props: GameProps) {
           />
         ))}
 
-      <Sheet id={sheetId} open={sheetOpen} story={story} state={state} text={text} />
+      {!inPictures && sheet}
 
       <div className="story">
+        {inPictures && scene}
         {/* Always here, so that what appears in it is announced. */}
         <div role="status" className="report">
           {/* New nodes at every turn, so that a sentence already there is announced again. */}
@@ -158,13 +183,7 @@ export function Game(props: GameProps) {
             <StepReport key={turn} story={story} step={snapshot.step} text={text} />
           )}
         </div>
-        <Picture
-          book={book}
-          picture={section?.image}
-          kind="scene"
-          text={text}
-          variables={state.variables}
-        />
+        {!inPictures && scene}
         <article
           key={turn}
           ref={page}
@@ -187,6 +206,9 @@ export function Game(props: GameProps) {
           onRestart={onRestart}
         />
       </div>
+
+      {inPictures && tools}
+      {inPictures && sheet}
 
       {confirming && (
         <Confirm

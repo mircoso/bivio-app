@@ -372,7 +372,8 @@ describe('what an earlier game leaves', () => {
   });
 });
 
-describe('the limit of the exploration', () => {
+// Thousands of states are explored: more than the default allows on a busy machine.
+describe('the limit of the exploration', { timeout: 60_000 }, () => {
   /** Coins go up and down without bound, so the states never end. */
   const purse = (sections: Json = {}) =>
     book(

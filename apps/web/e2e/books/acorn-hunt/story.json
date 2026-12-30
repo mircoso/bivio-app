@@ -1,0 +1,77 @@
+{
+  "formatVersion": 1,
+  "id": "acorn-hunt",
+  "baseLanguage": "it",
+  "titleKey": "title",
+  "descriptionKey": "description",
+  "cover": { "src": "images/cover.webp", "altKey": "cover.alt" },
+  "genres": ["everyday-life", "humour"],
+  "audience": { "minAge": 5 },
+  "layout": "picture",
+  "letters": "capitals",
+  "readingMinutes": 1,
+  "start": "meadow",
+  "items": { "acorn": { "nameKey": "item.acorn" } },
+  "variables": { "name": { "maxLength": 12 } },
+  "endings": {
+    "home": { "titleKey": "ending.home" },
+    "friend": { "titleKey": "ending.friend" }
+  },
+  "sections": {
+    "meadow": {
+      "type": "choices",
+      "textKey": "meadow.text",
+      "image": { "src": "images/meadow.png", "altKey": "meadow.alt" },
+      "choices": [
+        {
+          "id": "leaf",
+          "textKey": "meadow.leaf",
+          "to": "leaf",
+          "effects": [{ "type": "addItem", "item": "acorn" }]
+        },
+        { "id": "pond", "textKey": "meadow.pond", "to": "pond" }
+      ]
+    },
+    "leaf": {
+      "type": "choices",
+      "textKey": "leaf.text",
+      "image": { "src": "images/leaf.svg", "altKey": "leaf.alt" },
+      "choices": [{ "id": "pond", "textKey": "meadow.pond", "to": "pond" }]
+    },
+    "pond": {
+      "type": "choices",
+      "textKey": "pond.text",
+      "image": { "src": "images/pond.svg", "altKey": "pond.alt" },
+      "choices": [
+        {
+          "id": "give",
+          "textKey": "pond.give",
+          "to": "friend",
+          "when": { "type": "item", "item": "acorn" },
+          "lockedTextKey": "pond.locked"
+        },
+        { "id": "sign", "textKey": "pond.sign", "to": "sign" },
+        { "id": "home", "textKey": "pond.home", "to": "home" }
+      ]
+    },
+    "sign": {
+      "type": "input",
+      "textKey": "sign.text",
+      "image": { "src": "images/pond.svg", "altKey": "pond.alt" },
+      "variable": "name",
+      "next": { "to": "home" }
+    },
+    "friend": {
+      "type": "ending",
+      "textKey": "friend.text",
+      "image": { "src": "images/pond.svg", "altKey": "pond.alt" },
+      "ending": "friend"
+    },
+    "home": {
+      "type": "ending",
+      "textKey": "home.text",
+      "image": { "src": "images/leaf.svg", "altKey": "leaf.alt" },
+      "ending": "home"
+    }
+  }
+}

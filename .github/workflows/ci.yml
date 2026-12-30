@@ -24,6 +24,10 @@ jobs:
       - run: npm test
       - run: npm run coverage
       - run: npm run story-check -- stories
+      # Books still being written, where the repository has them. Too many states to explore
+      # them all: the walkthroughs and the random games must go through every part.
+      - run: npm run story-check -- drafts --strict --min-coverage 100
+        if: hashFiles('drafts/**') != ''
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

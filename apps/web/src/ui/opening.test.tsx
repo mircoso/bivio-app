@@ -21,17 +21,23 @@ function slow() {
   const all = whole();
   const requests: { arrive: (kept?: boolean | null) => void; fail: () => void }[] = [];
   let opened: Opened | undefined;
+  let pending: Promise<Opened> | null = null;
+  // As the catalogue does: who asks while a request is on its way is given that one.
   const open = vi.fn(
     () =>
-      new Promise<Opened>((resolve, reject) => {
+      (pending ??= new Promise<Opened>((resolve, reject) => {
         requests.push({
           arrive: (kept = null) => {
             opened = { book: all.books[0] as Opened['book'], kept: Promise.resolve(kept) };
+            pending = null;
             resolve(opened);
           },
-          fail: () => reject(new TypeError('Failed to fetch')),
+          fail: () => {
+            pending = null;
+            reject(new TypeError('Failed to fetch'));
+          },
         });
-      }),
+      })),
   );
   const catalogue: Catalogue = { ...all, peek: () => opened, open };
   return { catalogue, open, requests };
@@ -142,6 +148,73 @@ describe('opening a book', () => {
     await settle(() => requests[1]?.arrive());
 
     expect(await screen.findByRole('button', { name: 'Comincia a leggere' })).toBeTruthy();
+  });
+
+  // The request on its way was made without network: its failure says nothing of the one there is.
+  it.each(['the first', "the reader's own"])(
+    'asks again when the network comes back while %s request is on its way',
+    async (which) => {
+      const { catalogue, requests } = slow();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      window.location.hash = '#/book/sample';
+      const user = app({ catalogue });
+      await vi.waitFor(() => expect(requests).toHaveLength(1));
+      if (which !== 'the first') {
+        await settle(() => requests[0]?.fail());
+        await user.click(await screen.findByRole('button', { name: 'Riprova' }));
+        await vi.waitFor(() => expect(requests).toHaveLength(2));
+      }
+      const onItsWay = requests.length;
+
+      await settle(() => window.dispatchEvent(new Event('online')));
+      await settle(() => requests[onItsWay - 1]?.fail());
+      await vi.waitFor(() => expect(requests).toHaveLength(onItsWay + 1));
+      await settle(() => requests[onItsWay]?.arrive());
+
+      expect(await screen.findByRole('button', { name: 'Comincia a leggere' })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  // A device says it is back online before what it asks for gets through.
+  it('tries a few times more, spaced out, when the network it was told of is not there yet', async () => {
+    const { catalogue, requests } = slow();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    try {
+      window.location.hash = '#/book/sample';
+      app({ catalogue });
+      await vi.waitFor(() => expect(requests).toHaveLength(1));
+      await settle(() => requests[0]?.fail());
+      // Without word of the network there is nothing to try for.
+      await later(60_000);
+      expect(requests).toHaveLength(1);
+
+      await settle(() => window.dispatchEvent(new Event('online')));
+      await vi.waitFor(() => expect(requests).toHaveLength(2));
+      await settle(() => requests[1]?.fail());
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      await later(1000);
+      expect(requests).toHaveLength(3);
+      await settle(() => requests[2]?.fail());
+      await later(4000);
+      expect(requests).toHaveLength(4);
+      await settle(() => requests[3]?.fail());
+      // And then no more: the button and the next return of the network are still there.
+      await later(60_000);
+      expect(requests).toHaveLength(4);
+
+      await settle(() => window.dispatchEvent(new Event('online')));
+      await settle(() => requests[4]?.fail());
+      await later(1000);
+      await settle(() => requests[5]?.arrive());
+
+      expect(await screen.findByRole('button', { name: 'Comincia a leggere' })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([

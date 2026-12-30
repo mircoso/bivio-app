@@ -11,7 +11,6 @@ const subscribe = (changed: () => void) => {
   return () => window.removeEventListener('hashchange', changed);
 };
 
-export const libraryLink = '#/';
 /** The page about the app itself. */
 export const aboutLink = '#/about';
 /** The page of a book: its cover, what it is about, and the way into it. */
@@ -24,8 +23,8 @@ export type BookView = 'about' | 'read';
  * Goes to another screen at once, so that nothing is drawn between what the reader did and the
  * screen it leads to. The address is one of the history, so going back works.
  */
-export function navigate(address: string): void {
-  window.history.pushState(null, '', address);
+export function navigate(address: string, replace = false): void {
+  window.history[replace ? 'replaceState' : 'pushState'](null, '', address);
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 

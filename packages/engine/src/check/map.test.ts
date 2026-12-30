@@ -227,6 +227,26 @@ describe('the map of a book', () => {
     expect(codes(absent)).toEqual(['missing-image map.image.src']);
   });
 
+  it('warns of a page one can turn back from on both sides: the map would call it crossed', () => {
+    const shared = clean({
+      sections: {
+        start: choices([choice('over', 'ford'), choice('mill', 'mill')]),
+        mill: choices([choice('over', 'ford'), choice('home', 'home')]),
+        ford: choices([choice('square', 'start'), choice('mill', 'mill')]),
+        home: ending('victory'),
+      },
+    });
+    const points = [
+      point('square', 400, 300, ['start']),
+      point('mill', 100, 100, ['mill', 'home']),
+    ];
+    const map = { ...mapOf(shared), points, ways: [{ between: ['square', 'mill'] }] };
+
+    const found = findings({ ...shared, map }).filter(({ code }) => code === 'ambiguous-way');
+
+    expect(codes(found)).toEqual(['ambiguous-way sections.ford']);
+  });
+
   it('warns of pages shared by ways the map cannot tell apart', () => {
     const shared = clean({
       sections: {
@@ -269,5 +289,42 @@ describe('the map of a book', () => {
 
     expect(codes(found)).toEqual(['ambiguous-way sections.ford']);
     expect(found[0]?.level).toBe('warning');
+  });
+});
+
+describe('the measures of the map against its picture', () => {
+  const measured = (size: { width: number; height: number } | null) =>
+    codes(
+      checkStory({
+        story: clean(),
+        locales: { it: texts },
+        files: { 'images/town.svg': 100 },
+        pictureSizes: { 'images/town.svg': size },
+      }),
+    );
+
+  it.each([
+    ['the same', 800, 600],
+    ['larger in the same proportions', 1600, 1200],
+    ['off by a rounding', 1067, 800],
+  ])('accepts a picture %s', (_label, width, height) => {
+    expect(measured({ width, height })).toEqual([]);
+  });
+
+  it.each([
+    ['taller', 800, 900],
+    ['wider', 6000, 600],
+  ])('refuses a picture %s than the map says', (_label, width, height) => {
+    expect(measured({ width, height })).toEqual(['map-picture-proportions map.image']);
+  });
+
+  it('says when the measures of the picture cannot be read', () => {
+    expect(measured(null)).toEqual(['map-picture-unmeasured map.image.src']);
+  });
+
+  it('asks nothing of a picture that is not there', () => {
+    expect(
+      codes(checkStory({ story: clean(), locales: { it: texts }, files: {}, pictureSizes: {} })),
+    ).toEqual(['missing-image map.image.src']);
   });
 });

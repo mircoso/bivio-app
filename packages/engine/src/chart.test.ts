@@ -197,6 +197,100 @@ describe('the chart of a game', () => {
     expect(ways(game(shared(), 'mill over cellar', memory).chart)).toEqual(['cellar-mill now']);
   });
 
+  it('claims no way through the page the game begins on, when it belongs to no place', () => {
+    const fromNowhere = rawStory(
+      {
+        start: choices([choice('in', 'square')]),
+        square: choices([choice('cellar', 'cellar')]),
+        cellar: choices([choice('mill', 'mill')]),
+        mill: choices([choice('home', 'start')]),
+      },
+      {
+        map: {
+          image: chartImage,
+          points: [point('square', 400, 300), point('mill', 100, 100), point('cellar', 400, 550)],
+          ways: [
+            { between: ['square', 'cellar'] },
+            { between: ['cellar', 'mill'] },
+            { between: ['mill', 'square'] },
+          ],
+        },
+      },
+    );
+
+    const { chart } = game(fromNowhere, 'in cellar mill home');
+
+    expect(ways(chart)).toEqual(['cellar-square now', 'cellar-mill now']);
+  });
+
+  // The square and the mill: turning back on the ford from each looks like crossing it.
+  const ford = (overrides: Record<string, unknown> = {}) =>
+    rawStory(
+      {
+        start: choices([choice('in', 'ford'), choice('inn', 'inn')]),
+        inn: choices([choice('mill', 'mill'), choice('square', 'start')]),
+        mill: choices([choice('in', 'ford'), choice('inn', 'inn')]),
+        ford: choices([choice('square', 'start'), choice('mill', 'mill')]),
+        ...overrides,
+      },
+      {
+        map: {
+          image: chartImage,
+          points: [
+            point('square', 400, 300, ['start']),
+            point('inn', 100, 100),
+            point('mill', 700, 100),
+          ],
+          ways: [
+            { between: ['square', 'inn'] },
+            { between: ['inn', 'mill'] },
+            { between: ['square', 'mill'] },
+          ],
+        },
+      },
+    );
+
+  it('claims no way while the reader is still on a page entered from two places', () => {
+    // Back and forth from the mill, then from the square onto the ford, and no further.
+    const { chart } = game(ford(), 'inn mill in mill inn square in');
+
+    expect(ways(chart)).toEqual(['inn-square now', 'inn-mill now']);
+  });
+
+  it('marks no place to have set out from on a page a threshold has also led to', () => {
+    const jumped = rawStory(
+      {
+        start: choices([choice('over', 'ford'), choice('mill', 'mill')]),
+        ford: choices([choice('tower', 'tower')], {
+          onEnter: [{ type: 'setStat', stat: 'health', value: 1 }],
+        }),
+        tower: choices([choice('back', 'start')]),
+        mill: choices([
+          choice('rest', 'mill', {
+            effects: [{ type: 'changeStat', stat: 'health', by: -1 }],
+          }),
+        ]),
+      },
+      {
+        stats: {
+          health: { nameKey: 'stat.health', initial: 1, triggers: [{ atMost: 0, to: 'ford' }] },
+        },
+        map: {
+          image: chartImage,
+          points: [
+            point('square', 400, 300, ['start']),
+            point('mill', 100, 100),
+            point('tower', 700, 100),
+          ],
+          ways: [{ between: ['square', 'tower'] }],
+        },
+      },
+    );
+
+    expect(here(game(jumped, 'over').chart)).toEqual(['from square']);
+    expect(here(game(jumped, 'over tower back mill rest continue').chart)).toEqual([]);
+  });
+
   // Whatever is asked of the chart, nothing of a place not reached is in it.
   it('holds nothing about places not reached, at any point of any game', () => {
     const document = town();

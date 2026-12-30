@@ -9,7 +9,7 @@ import { finding, type CheckFinding } from './findings';
 const BLANK = /^[\s\p{Cf}]*$/u;
 
 /** Every text key of the story, with the first place that uses it. */
-function keysOf(story: Story): Map<string, string> {
+export function keysOf(story: Story): Map<string, string> {
   const keys = new Map<string, string>();
   const use = (key: string | undefined, path: string) => {
     if (key !== undefined && !keys.has(key)) {

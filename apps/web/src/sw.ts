@@ -13,18 +13,24 @@ import { NavigationRoute, registerRoute } from 'workbox-routing';
 import library from 'virtual:bivio/library';
 import { BOOKS_CACHE, carry, dropStale, isCarried, kept } from './books/kept';
 import { filesOf } from './books/library';
+import { createRequests } from './books/requests';
 
 declare const self: ServiceWorkerGlobalScope & typeof globalThis;
 
 const books = filesOf(library);
 const { scope } = self.registration;
+const requests = createRequests((input, init) => fetch(input, init));
 /** Past what the browser has set aside: a "not found" it remembers is not a book. */
-const fetcher = (url: string) => fetch(url, { cache: 'reload' });
+const fetcher = (url: string) => requests.fetch(url, { cache: 'reload' });
 const openBooks = () => self.caches.open(BOOKS_CACHE);
 
 self.addEventListener('message', (event) => {
-  if ((event.data as { type?: unknown } | null)?.type === 'SKIP_WAITING') {
+  const type = (event.data as { type?: unknown } | null)?.type;
+  if (type === 'SKIP_WAITING') {
     void self.skipWaiting();
+  } else if (type === 'RELEASE') {
+    // A new version is wanted: this one cannot leave while it still waits for the network.
+    requests.release();
   }
 });
 // Takes charge of the first visit at once, so that it can go offline without a reload.
@@ -49,5 +55,5 @@ precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
 registerRoute(
   ({ url }) => [`${scope}books/`, `${scope}assets/img/`].some((from) => url.href.startsWith(from)),
-  async ({ request }) => (await kept(await openBooks(), request.url)) ?? fetch(request),
+  async ({ request }) => (await kept(await openBooks(), request.url)) ?? requests.fetch(request),
 );

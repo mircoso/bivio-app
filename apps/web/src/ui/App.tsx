@@ -14,6 +14,7 @@ import { About } from './About';
 import { Library } from './Library';
 import { Reader } from './Reader';
 import { useRoute } from './route';
+import { restoreFilter } from './shelfFilter';
 import { NewVersionNotice, Outdated } from './Updates';
 
 export interface AppProps {
@@ -97,6 +98,8 @@ export function App({
     store?.subscribe ?? NO_INSTALL.subscribe,
     () => store !== null && (store.store === unavailable || store.failing()),
   );
+  // Before the address is first looked at.
+  useState(restoreFilter);
   const route = useRoute();
   // Whether the reader has gone from one screen to another since the app was opened.
   // No book is named `#about`: it tells that page from the library.

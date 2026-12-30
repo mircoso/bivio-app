@@ -1,0 +1,23 @@
+{
+  "title": "Tilla and the acorn",
+  "description": "A squirrel looks for a snack.",
+  "cover.alt": "A squirrel with a red tail.",
+  "meadow.alt": "A meadow with a big leaf.",
+  "leaf.alt": "An acorn under the leaf.",
+  "pond.alt": "A pond with a fish.",
+  "item.acorn": "Acorn",
+  "ending.home": "At home",
+  "ending.friend": "A new friend",
+  "meadow.text": "Tilla is in the meadow. She is hungry.",
+  "meadow.leaf": "Look under the leaf",
+  "meadow.pond": "Go to the pond",
+  "leaf.text": "There is an acorn under the leaf!",
+  "pond.text": "A fish swims in the pond.",
+  "pond.give": "Give the acorn to the fish",
+  "pond.locked": "You need an acorn.",
+  "pond.home": "Go home",
+  "friend.text": "The fish jumps. Now you are friends.",
+  "home.text": "Tilla goes home and takes a nap.",
+  "pond.sign": "Sign on the stone",
+  "sign.text": "What is your name?"
+}

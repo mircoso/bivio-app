@@ -71,18 +71,30 @@ export function stretchesOf(ways: readonly Way[], placeOf: PlaceOf): Stretch[] {
   return [...stretches.values()];
 }
 
-/** The pairs of places a way is known to have been gone between. */
-export function passagesBetween(passages: readonly Way[], placeOf: PlaceOf): [string, string][] {
+/**
+ * The pairs of places a way is known to have been gone between. `start` is the section a game
+ * begins on: when it belongs to no place, one is there without having come from anywhere.
+ * `current` is where the reader is: a page of no place entered from more than one has, then, not
+ * yet led anywhere from the latest of them.
+ */
+export function passagesBetween(
+  passages: readonly Way[],
+  placeOf: PlaceOf,
+  start?: string,
+  current?: string,
+): [string, string][] {
   const pairs = passages.flatMap(([from, exit, to]): [string, string][] => {
     const [left, reached] = [placeOf.get(from), placeOf.get(to)];
     return exit !== REDIRECT && left !== undefined && reached !== undefined && left !== reached
       ? [[left, reached]]
       : [];
   });
-  for (const { from, to, jumpedInto } of stretchesOf(passages, placeOf)) {
+  for (const { sections, from, to, jumpedInto } of stretchesOf(passages, placeOf)) {
     const touching = [...new Set([...from, ...to])];
     const [first] = from;
-    if (jumpedInto || first === undefined) {
+    const begunIn = start !== undefined && sections.includes(start);
+    const unfinished = current !== undefined && from.size > 1 && sections.includes(current);
+    if (jumpedInto || begunIn || unfinished || first === undefined) {
       continue;
     }
     if (touching.length === 2) {

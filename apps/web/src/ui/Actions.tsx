@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
 import { requirementText } from '../game/requirement';
-import { libraryLink } from './route';
+import { libraryAddress } from './shelfFilter';
 import { useBookWords } from './words';
 
 export interface ActionsProps {
@@ -167,7 +167,7 @@ function Ending({ book, text, state, onRestart }: ActionsProps) {
       <button type="button" onClick={onRestart}>
         {t('ending.again')}
       </button>
-      <a href={libraryLink}>{t('ending.library')}</a>
+      <a href={libraryAddress()}>{t('ending.library')}</a>
     </div>
   );
 }

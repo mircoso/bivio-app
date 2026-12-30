@@ -138,11 +138,22 @@ function unknownNames(story: Story, { endings, secrets, visited, reach }: Walkth
   );
 }
 
-/** Plays one walkthrough: what went wrong, if anything did. */
+/** The text keys a reader reads on a page: its own and those of the ways it shows. */
+function pageKeys({ engine }: RiggedEngine, state: GameState): string[] {
+  const section = engine.story.sections[state.sectionId];
+  const shown =
+    state.status === 'playing' && state.pendingSectionId === null && section?.type === 'choices'
+      ? engine.choices(state).map((choice) => choice.textKey)
+      : [];
+  return [...engine.text(state), ...shown];
+}
+
+/** Plays one walkthrough: what went wrong, if anything did. `read` gets the keys of each page. */
 function replay(
   rigged: RiggedEngine,
   walk: Walkthrough,
   exercised: Exercised,
+  read: string[],
 ): Record<string, string> | null {
   const story = rigged.engine.story;
   if (unknownNames(story, walk)) {
@@ -152,6 +163,7 @@ function replay(
   const memory = { ...emptyMemory(story.id), endings, secrets, visited };
   let state = rigged.engine.start({ seed: walk.seed, memory });
   note(exercised, story, state);
+  read.push(...pageKeys(rigged, state));
   for (const [i, written] of walk.actions.entries()) {
     const after = step(rigged, state, written);
     if (typeof after === 'string') {
@@ -161,6 +173,7 @@ function replay(
       story.sections[state.sectionId]?.type === 'choices' && state.pendingSectionId === null;
     note(exercised, story, after, chose ? `${state.sectionId}.${written}` : undefined);
     state = after;
+    read.push(...pageKeys(rigged, state));
   }
   const { reach } = walk;
   const section = story.sections[state.sectionId];
@@ -175,6 +188,8 @@ export interface WalkthroughResult {
   findings: CheckFinding[];
   passed: number;
   total: number;
+  /** The text keys read along each walkthrough that passed, page after page. */
+  read: string[][];
 }
 
 /** Plays the walkthroughs of a book, from the parsed content of `walkthroughs.json`. */
@@ -192,11 +207,17 @@ export function playWalkthroughs(
       })),
       passed: 0,
       total: 0,
+      read: [],
     };
   }
   const rigged = riggedEngine(story);
+  const read: string[][] = [];
   const findings = parsed.data.walkthroughs.flatMap((walk, i): CheckFinding[] => {
-    const problem = replay(rigged, walk, exercised);
+    const keys: string[] = [];
+    const problem = replay(rigged, walk, exercised, keys);
+    if (!problem) {
+      read.push(keys);
+    }
     return problem
       ? [
           {
@@ -207,7 +228,7 @@ export function playWalkthroughs(
       : [];
   });
   const total = parsed.data.walkthroughs.length;
-  return { findings, passed: total - findings.length, total };
+  return { findings, passed: total - findings.length, total, read };
 }
 
 /**

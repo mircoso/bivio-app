@@ -16,7 +16,9 @@ export default defineConfig(({ mode }) => {
   // The build the end-to-end tests run against has books of its own besides.
   // The tests of new versions give their second build other ones.
   const ofTests = process.env.BIVIO_E2E_BOOKS ?? here('./e2e/books');
-  const books = [here('../../stories'), ...(mode === 'e2e' ? [ofTests] : [])];
+  // Books being written are read while developing and testing, and are in no published build.
+  const drafts = mode === 'development' || mode === 'e2e' ? [here('../../drafts')] : [];
+  const books = [here('../../stories'), ...drafts, ...(mode === 'e2e' ? [ofTests] : [])];
   return {
     // Relative addresses: the build works from any folder of a server.
     base: './',

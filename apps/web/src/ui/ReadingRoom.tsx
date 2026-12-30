@@ -33,6 +33,9 @@ export interface ReadingRoomProps {
   donation: Donation;
 }
 
+/** Money is not asked of the readers of a book for those younger than this. */
+const DONATIONS_FROM = 10;
+
 /** What a promise has come to, null before. */
 function useSettled(promise: Promise<boolean | null>): boolean | null {
   const [value, setValue] = useState<boolean | null>(null);
@@ -244,9 +247,13 @@ export function ReadingRoom({
         />
       )}
       {/* Only when the reader has just played their way to an ending, never on the way to it. */}
-      {reading && !snapshot.outdated && snapshot.step && snapshot.state?.status === 'ended' && (
-        <DonateInvite donation={donation} />
-      )}
+      {reading &&
+        !snapshot.outdated &&
+        snapshot.step &&
+        snapshot.state?.status === 'ended' &&
+        (book.story.audience?.minAge ?? DONATIONS_FROM) >= DONATIONS_FROM && (
+          <DonateInvite donation={donation} />
+        )}
       {savesView === view && savesOffered && (
         <SavesPanel
           book={book}

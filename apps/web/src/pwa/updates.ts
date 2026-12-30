@@ -136,6 +136,8 @@ export function createUpdates({ container, reload }: UpdateEnvironment): Updates
         return;
       }
       asked = true;
+      // The one in charge stays while it waits for the network: the new one could not come in.
+      container?.controller?.postMessage({ type: 'RELEASE' });
       skipWaiting(worker);
     },
     replaced: () => set('replaced'),

@@ -1,6 +1,8 @@
 /** Bringing a book when it is opened, from the device or from the network. */
 import { describe, expect, it } from 'vitest';
 import { at, BASE, fakeCache, libraryOf, server, version, type FakeCache } from '../testing/device';
+import type { Book } from './catalogue';
+import { keepBook } from './kept';
 import { createShelf } from './shelf';
 
 const one = version(1);
@@ -95,6 +97,72 @@ describe('the shelf', () => {
     expect(book.images.get('images/hall.svg')).toBe(one.picture);
     expect(book.locales.get('it')?.['alt.hall']).toBe('Atrio 1');
     expect(await kept).toBe(true);
+  });
+
+  /** A device that keeps version 1 whole, and a server where the picture of 2 is not to be had. */
+  async function updatedWithoutItsPicture() {
+    const cache = fakeCache();
+    await (
+      await shelf(server(one.files), cache).open('sample')
+    ).kept;
+    const served = server(two.files);
+    served.files.delete(two.picture);
+    return { cache, served };
+  }
+
+  const altOf = (opened: { book: Book }) => opened.book.locales.get('it')?.['alt.hall'];
+
+  it('reads the older version whole while a picture of the new one cannot be had', async () => {
+    const { cache, served } = await updatedWithoutItsPicture();
+
+    const opened = await shelf(served, cache, two.file).open('sample');
+
+    expect(altOf(opened)).toBe('Atrio 1');
+    expect(opened.book.images.get('images/hall.svg')).toBe(one.picture);
+    expect(await opened.kept).toBe(true);
+  });
+
+  // An earlier version of the app, or its worker, may have kept the file and not the pictures.
+  it('does the same with no network when only the file of the new one is here', async () => {
+    const { cache, served } = await updatedWithoutItsPicture();
+    await expect(keepBook(cache, two.file, served.fetcher, BASE)).rejects.toThrow();
+    expect(cache.paths()).toContain(two.file);
+    served.online = false;
+
+    const opened = await shelf(served, cache, two.file).open('sample');
+
+    expect(altOf(opened)).toBe('Atrio 1');
+  });
+
+  it('takes the new version once its pictures can be had', async () => {
+    const { cache, served } = await updatedWithoutItsPicture();
+    await shelf(served, cache, two.file).open('sample');
+
+    const opened = await shelf(server(two.files), cache, two.file).open('sample');
+
+    expect(altOf(opened)).toBe('Atrio 2');
+    expect(await opened.kept).toBe(true);
+    expect(cache.paths()).toContain(two.picture);
+  });
+
+  it('prefers a whole older version to a later one that is not', async () => {
+    const { cache, served } = await updatedWithoutItsPicture();
+    await expect(keepBook(cache, two.file, served.fetcher, BASE)).rejects.toThrow();
+    served.online = false;
+
+    const opened = await shelf(served, cache, version(3).file).open('sample');
+
+    expect(altOf(opened)).toBe('Atrio 1');
+  });
+
+  it('reads the new version short of a picture when there is no older one', async () => {
+    const served = server(two.files);
+    served.files.delete(two.picture);
+
+    const opened = await shelf(served, fakeCache(), two.file).open('sample');
+
+    expect(altOf(opened)).toBe('Atrio 2');
+    expect(await opened.kept).toBe(false);
   });
 
   // The reader may have been playing the later of the two.

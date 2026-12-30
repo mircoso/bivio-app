@@ -31,7 +31,13 @@
     "unavailable": "This book is not on this device yet. Opening it the first time needs a connection.",
     "retry": "Try again",
     "kept": "This book is on this device: it can be read with no connection.",
-    "notKept": "Not all of this book could be kept on this device. Without a connection some of it may be missing."
+    "notKept": "Not all of this book could be kept on this device. Without a connection some of it may be missing.",
+    "facts": "At a glance",
+    "age": "Ages {{age}}+",
+    "minutes_one": "About {{count}} minute",
+    "minutes_other": "About {{count}} minutes",
+    "hours_one": "About {{count}} hour",
+    "hours_other": "About {{count}} hours"
   },
   "confirm": {
     "title": "Start again?",
@@ -272,5 +278,28 @@
     "invite": "bivio is free and has no advertising. If you enjoyed the book, a coffee helps keep it going.",
     "later": "Not now",
     "never": "Do not show again"
+  },
+  "genre": {
+    "fantasy": "Fantasy",
+    "fairy-tale": "Fairy tale",
+    "adventure": "Adventure",
+    "mystery": "Mystery",
+    "magic-school": "School of magic",
+    "everyday-life": "Everyday life",
+    "science-fiction": "Science fiction",
+    "historical": "Historical",
+    "humour": "Humour"
+  },
+  "filter": {
+    "genre": "Genre",
+    "allGenres": "All genres",
+    "age": "Reader age",
+    "allAges": "All ages",
+    "ageRange": "Ages {{from}} to {{to}}",
+    "ageFrom": "Ages {{from}} and up",
+    "count_one": "{{count}} book",
+    "count_other": "{{count}} books",
+    "none": "No book matches these filters.",
+    "reset": "Show all books"
   }
 }

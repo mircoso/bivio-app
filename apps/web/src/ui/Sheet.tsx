@@ -4,6 +4,13 @@ import { useTranslation } from 'react-i18next';
 import type { BookText } from '../books/catalogue';
 import { useBookWords } from './words';
 
+/** Whether the sheet of a picture book would have anything to say at any point of it. */
+export const sheetUsed = ({ layout, stats, items, keywordNames }: Story) =>
+  layout !== 'picture' ||
+  Object.values(stats).some((stat) => !stat.hidden) ||
+  Object.keys(items).length > 0 ||
+  Object.keys(keywordNames).length > 0;
+
 export interface SheetProps {
   id: string;
   /** On a narrow screen; a wide one always shows the sheet. */
@@ -23,6 +30,8 @@ export function Sheet({ id, open, story, state, text }: SheetProps) {
   const notes = Object.entries(story.keywordNames).filter(([name]) =>
     state.keywords.includes(name),
   );
+  // A picture book says nothing of what it does not use.
+  const carries = story.layout !== 'picture' || Object.keys(story.items).length > 0;
 
   return (
     <aside id={id} className="sheet" data-open={open} aria-label={t('sheet.title')}>
@@ -43,8 +52,8 @@ export function Sheet({ id, open, story, state, text }: SheetProps) {
           </dl>
         </>
       )}
-      <h2>{t('sheet.items')}</h2>
-      {items.length === 0 ? (
+      {carries && <h2>{t('sheet.items')}</h2>}
+      {!carries ? null : items.length === 0 ? (
         <p>{t('sheet.noItems')}</p>
       ) : (
         <ul>

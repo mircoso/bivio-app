@@ -7,8 +7,10 @@ import { declarationFindings } from './declarations';
 import { DEFAULT_MAX_STATES, explore } from './explore';
 import { finding, type CheckFinding } from './findings';
 import { graphFindings } from './graph';
-import { imageFindings } from './images';
-import { mapFindings } from './map';
+import { imageFindings, type PictureSize } from './images';
+import { lettersFindings, layoutFindings } from './layout';
+import { readingTime, type Reading } from './reading';
+import { mapFindings, mapPictureFindings } from './map';
 import { nothingExercised, playAtRandom, playWalkthroughs } from './play';
 import { textFindings } from './texts';
 import { themeFindings } from './themes';
@@ -25,11 +27,24 @@ export interface BookSource {
    * as `images/cover.svg`. Without it the pictures are not looked for.
    */
   files?: Readonly<Record<string, number>>;
+  /**
+   * The measures of the pictures that have been read, by path as above; null for one whose measures
+   * cannot be told. Those of the geographic map are compared with what the story says.
+   */
+  pictureSizes?: Readonly<Record<string, PictureSize | null>>;
   /** Parsed content of `walkthroughs.json`, when the book has one. */
   walkthroughs?: unknown;
 }
 
-export { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES } from './images';
+export { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES } from './images';
+export {
+  BEGINNER_LABEL_CHARS,
+  BEGINNER_LINE_CHARS,
+  BEGINNER_PAGE_CHARS,
+  BEGINNER_WORD_LETTERS,
+} from './layout';
+export type { Reading } from './reading';
+export type { PictureSize } from './images';
 
 function intervalFindings(story: Story): CheckFinding[] {
   const ranges = [
@@ -104,13 +119,20 @@ export interface Review {
      * Having been played says nothing of the games that were not.
      */
     coverage: { sections: Count; choices: Count; endings: Count } | null;
+    /** What a reading comes to, from the walkthroughs: null when there are none to go by. */
+    reading: Reading | null;
   } | null;
 }
 
 /** Games played at random when the exploration is incomplete and no number is asked for. */
 const DEFAULT_RANDOM_GAMES = 1000;
 
-function review(story: Story, walkthroughs: unknown, options: CheckOptions): Review {
+interface Played extends Review {
+  /** The text keys read along each walkthrough. */
+  read: string[][];
+}
+
+function review(story: Story, walkthroughs: unknown, options: CheckOptions): Played {
   const { maxStates = DEFAULT_MAX_STATES, seed = 1 } = options;
   const references = findReferenceIssues(story).map(({ code, path, details }) =>
     finding(code, path, details),
@@ -129,7 +151,7 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Rev
   ];
   // A story with broken references cannot be played.
   if (references.length > 0) {
-    return { findings, report: null };
+    return { findings, report: null, read: [] };
   }
 
   const reported = new Set(graph.map((found) => found.location.path.slice('sections.'.length)));
@@ -147,6 +169,7 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Rev
   );
 
   return {
+    read: walked?.read ?? [],
     findings: [
       ...findings,
       ...explored.findings,
@@ -159,6 +182,7 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Rev
       complete: explored.complete,
       walkthroughs: walked && { passed: walked.passed, total: walked.total },
       random: games > 0 ? { games, seed } : null,
+      reading: null,
       coverage:
         walked === null && games === 0
           ? null
@@ -185,7 +209,7 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Rev
  * is reported as such, and its other checks wait until it does.
  */
 export function reviewStory(
-  { story, locales, files, walkthroughs }: BookSource,
+  { story, locales, files, pictureSizes, walkthroughs }: BookSource,
   options: CheckOptions = {},
 ): Review {
   const version = unsupportedVersion(story);
@@ -213,13 +237,18 @@ export function reviewStory(
     };
   }
   const reviewed = review(parsed.data, walkthroughs, options);
+  const time = readingTime(parsed.data, locales, reviewed.read);
   return {
     findings: [
       ...reviewed.findings,
       ...(files ? imageFindings(parsed.data, files) : []),
+      ...(pictureSizes ? mapPictureFindings(parsed.data, pictureSizes) : []),
+      ...layoutFindings(parsed.data, locales),
+      ...lettersFindings(parsed.data, locales),
+      ...time.findings,
       ...textFindings(locales, parsed.data),
     ],
-    report: reviewed.report,
+    report: reviewed.report && { ...reviewed.report, reading: time.reading },
   };
 }
 

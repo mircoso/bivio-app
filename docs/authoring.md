@@ -152,6 +152,9 @@ them by key, and every language gives the text of each key.
 | `baseLanguage`               | The language shown where another has no file                             |
 | `titleKey`, `descriptionKey` | Title, and a few lines for the library                                   |
 | `cover`                      | A picture for the library and the page of the book                       |
+| `genres`, `audience`         | What the library shows and filters by (see below)                        |
+| `readingMinutes`             | How long one reading lasts, shown to whoever chooses                     |
+| `layout`, `letters`          | How the book asks to be shown to a beginning reader (see below)          |
 | `start`                      | The first section                                                        |
 | `stats`                      | Numbers the rules read and change (see below)                            |
 | `items`                      | What can be carried: `nameKey`, and `max` for the most                   |
@@ -164,6 +167,50 @@ them by key, and every language gives the text of each key.
 | `endings`, `secrets`         | What a game can reach and discover, each with a `titleKey`               |
 | `revealsEndingCount`         | `true` to tell the reader how many endings they have still to find       |
 | `sections`                   | The pages                                                                |
+
+### Who the book is for
+
+All of these are optional: a book without them is shown as books always were.
+
+`who-it-is-for.json`, fields added to `story.json`:
+
+```json
+{
+  "genres": ["adventure", "everyday-life"],
+  "audience": { "minAge": 6 },
+  "readingMinutes": 30,
+  "layout": "picture",
+  "letters": "capitals"
+}
+```
+
+- `genres`: one or more of `fantasy`, `fairy-tale`, `adventure`, `mystery`, `magic-school`,
+  `everyday-life`, `science-fiction`, `historical`, `humour`. The library offers those of its books
+  as a filter. A new genre is one entry in
+  [`genres.ts`](../packages/engine/src/genres.ts) and its name, under `genre.<id>`, in every file of
+  `apps/web/src/locales`.
+- `audience.minAge`, from 3 to 18: shown as "Ages 6+". The library filters by bands of readers (3
+  to 5, 6 to 8, 9 to 11, 12 and 13, 14 and up), offering those that hold a book; a book is in the
+  band its age falls in. Advice to whoever chooses, never a lock. A book for readers under 10 is
+  never followed by the invitation to donate.
+- `readingMinutes`, from 1 to 6000: one reading from the start to an ending, shown as "About 30
+  minutes", or in hours from 90 minutes on. `story-check` estimates it from the walkthroughs (see
+  below).
+- `layout: "picture"`: for a reader who has just learnt to read. A large picture on top of each
+  page, short lines in large type, large ways well apart, and only the panels the book uses: the
+  character sheet only if the book shows abilities, things or notes, the map only if it draws its
+  own. **Every section needs an `image`** (error). A page with more than 280 characters of text (the
+  fixed text plus the longest of the conditional parts) is a warning.
+- `letters: "capitals"`, with or without the picture layout: the words of the book (title, pages,
+  ways, reasons, names on the map and on the sheet, its title in the library) are shown in block
+  capitals, as is what is pressed to go on. Write the texts as usual: only the presentation changes,
+  so screen readers and copying keep the real spelling, and each language keeps its own rules. The
+  tools, the dialogs and the rest of the app stay as they are. Warnings: a word of more than 14
+  letters; a way (or the reason it is closed) of more than 40 characters; a line of any other text
+  of more than 160.
+
+An app installed before these fields existed keeps reading the book: the published file keeps them
+apart from the story.
 
 ### Sections
 
@@ -464,6 +511,13 @@ not empty. Names are matched with their case. Covers are shown 2:3, scenes 16:9.
 like any other, needed in every language: it is what a reader who cannot see the picture is told.
 An SVG cannot load anything from outside itself.
 
+Drawings in SVG stay light and sharp; paintings, photographs or anything with texture go in WebP
+(smaller) or PNG. The limit holds for every type, since every picture of a book is kept on the
+device: a book of 40 pictures can weigh 8 MiB. `story-check` prints how much the pictures of a book
+weigh in all, and warns above 6 MiB. The reader keeps the room of each picture before it arrives (2:3 for a cover, 16:9 for
+a scene), whatever its own measures, so nothing moves; draw them in those shapes and at twice the
+width they are shown (about 1280 by 720 for a scene).
+
 ## A geographic map
 
 A book may draw its own map: a picture, the places on it and the ways between them. The reader
@@ -489,11 +543,11 @@ small book above, with a picture `images/coast.svg`:
 }
 ```
 
-| Field    | What it is                                                                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `image`  | A picture of the book (types and limits as above), with its text for those who cannot see it; `width` and `height` are the measures the places are given in |
-| `points` | `id`, `nameKey` (a short name), `x` and `y` from the top left corner, and the `sections` that are that place                                                |
-| `ways`   | `between` two places; `closed` says on which pages the reader learns it is shut (`seenIn`) and, with `while`, for how long                                  |
+| Field    | What it is                                                                                                                                                                                                                                   |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image`  | A picture of the book (types and limits as above), with its text for those who cannot see it; `width` and `height` are the measures the places are given in, in the proportions of the picture (an SVG's `viewBox`, a raster picture's size) |
+| `points` | `id`, `nameKey` (a short name), `x` and `y` from the top left corner, and the `sections` that are that place                                                                                                                                 |
+| `ways`   | `between` two places; `closed` says on which pages the reader learns it is shut (`seenIn`) and, with `while`, for how long                                                                                                                   |
 
 **The picture is shown whole the first time the map is opened.** It must give nothing away: no names,
 no marks for hidden places, nothing the reader has not been told. `story-check` cannot tell what is
@@ -511,8 +565,10 @@ What the reader sees is only what they have found:
 Nothing is said of the others: not their names, not their positions, not how many there are.
 
 A page with no place that several roads share may make it impossible to tell which was taken: the
-map then draws none, and `story-check` warns of it. Give each road pages of its own. A move made by
-a threshold (of a stat or of the calendar) is not a way taken.
+map then draws none. Where one can turn back from such a page at both ends, going there and back
+from each looks the same as going through, and the map may draw a way never walked. `story-check`
+warns of both: give each road pages of its own. A move made by a threshold (of a stat or of the
+calendar) is not a way taken.
 
 `story-check` refuses places outside the picture, a section in two places, a way from a place to
 itself or written twice, references to places or sections that do not exist, and a missing picture or
@@ -578,6 +634,12 @@ npm run story-check -- stories/<folder> --random-games 5000 --seed 7
 npm run story-check -- stories/<folder> --max-states 3000000
 npm run story-check -- stories/<folder> --strict --min-coverage 90
 ```
+
+With walkthroughs it also says what a reading comes to: the words of the pages and of the ways
+along the walkthrough in the middle by length, at 60 words a minute for a book in capitals or in
+the picture layout or from age 8 down, 130 up to 12, 200 above. It takes no account of the time
+spent choosing, so it is a floor. A `readingMinutes` less than half or more than twice the estimate
+is a warning.
 
 It reads the files (references, texts, pictures, themes, declarations) and then plays the book,
 taking every choice and every outcome of the dice, in a first game and in those that follow. It

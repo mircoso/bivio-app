@@ -7,7 +7,7 @@ import { OUTSIDE, SOURCE_URL } from '../support/links';
 import { useArrival } from './arrival';
 import { DonateLink } from './Donate';
 import { LanguageSelect, type LanguageProps } from './LanguageSelect';
-import { libraryLink } from './route';
+import { libraryAddress } from './shelfFilter';
 
 /** A licence is quoted as it is written, in English. */
 function LicenseText({ label, text }: { label: string; text: string }) {
@@ -58,7 +58,7 @@ export function About({
   return (
     <div className="screen about">
       <header className="bar">
-        <a href={libraryLink}>{t('reader.back')}</a>
+        <a href={libraryAddress()}>{t('reader.back')}</a>
         <LanguageSelect language={language} languages={uiLanguages} onLanguage={onLanguage} />
       </header>
       <main>

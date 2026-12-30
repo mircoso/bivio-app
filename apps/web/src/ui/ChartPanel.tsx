@@ -2,10 +2,11 @@
  * The map a book draws of itself: its picture, the places the reader has been to and the ways
  * between them, and a list that says the same. It is given nothing else of the book.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BookText } from '../books/catalogue';
 import type { ChartData, ChartPlace, ChartRoute } from '../game/chart';
+import { uncovered } from './declutter';
 import { Panel } from './Panel';
 import { useBookWords } from './words';
 
@@ -13,6 +14,25 @@ import { useBookWords } from './words';
 const PANEL_NAME = 'map';
 /** The width of the picture, as a part of the room for it. */
 const ZOOMS = [100, 150, 200, 300];
+
+/** Whose name is kept first where two would cover each other. */
+const rank = (place: ChartPlace) =>
+  place.here === 'at' ? 0 : place.here === 'from' ? 1 : place.thisRun ? 2 : 3;
+
+/**
+ * Hides the names that would cover one more telling; the list beside the map has them all. Run
+ * again whenever the map changes size.
+ */
+function declutter(canvas: HTMLElement, places: readonly ChartPlace[]) {
+  const names = [...canvas.querySelectorAll<HTMLElement>('.chart-name')];
+  const order = names
+    .map((_, index) => index)
+    .sort((a, b) => rank(places[a] as ChartPlace) - rank(places[b] as ChartPlace) || a - b);
+  const boxes = names.map((name) => name.getBoundingClientRect());
+  uncovered(boxes, order).forEach((visible, index) => {
+    names[index]?.toggleAttribute('data-covered', !visible);
+  });
+}
 
 export interface ChartPanelProps {
   data: ChartData;
@@ -26,6 +46,7 @@ export function ChartPanel({ data, text, onClose }: ChartPanelProps) {
   const [asList, setAsList] = useState(false);
   const [zoom, setZoom] = useState(0);
   const here = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   const thisId = useId();
   const earlierId = useId();
   const waysId = useId();
@@ -42,9 +63,21 @@ export function ChartPanel({ data, text, onClose }: ChartPanelProps) {
   });
 
   const centre = () => here.current?.scrollIntoView?.({ block: 'center', inline: 'center' });
+  // On opening, and again at each size: growing from the corner would push the reader out of view.
   useEffect(() => {
     centre();
-  }, []);
+  }, [zoom]);
+  useLayoutEffect(() => {
+    const drawn = canvas.current;
+    if (!drawn) {
+      return;
+    }
+    const arrange = () => declutter(drawn, places);
+    arrange();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(arrange) : null;
+    observer?.observe(drawn);
+    return () => observer?.disconnect();
+  }, [places, zoom, asList]);
 
   const name = (place: ChartPlace | undefined) => <span {...marks}>{place?.name}</span>;
   const list = (some: ChartPlace[]) =>
@@ -99,6 +132,7 @@ export function ChartPanel({ data, text, onClose }: ChartPanelProps) {
           {/* Focusable, so that the map can be scrolled from the keyboard. */}
           <div className="chart" role="group" aria-label={t('map.drawing')} tabIndex={0}>
             <div
+              ref={canvas}
               className="chart-canvas"
               style={{
                 inlineSize: `${ZOOMS[zoom]}%`,

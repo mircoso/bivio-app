@@ -6,6 +6,7 @@
  * braces around anything else are ordinary text. See `fillPlaceholders`.
  */
 import { z } from 'zod';
+import { GENRES } from './genres';
 import { isLanguageTag } from './language';
 
 export const STORY_FORMAT_VERSION = 1;
@@ -322,6 +323,15 @@ const theme = z.strictObject({
 });
 export type Theme = z.output<typeof theme>;
 
+const genres = z
+  .array(z.enum(GENRES))
+  .min(1)
+  .refine((list) => new Set(list).size === list.length, 'A genre is named twice');
+
+/** Who the book is meant for: advice to whoever chooses it, never a lock. */
+const audience = z.strictObject({ minAge: z.int().min(3).max(18) });
+export type Audience = z.output<typeof audience>;
+
 export const storySchema = z.strictObject({
   formatVersion: z.literal(STORY_FORMAT_VERSION),
   id,
@@ -331,6 +341,20 @@ export const storySchema = z.strictObject({
   descriptionKey: textKey.optional(),
   /** The picture of the book, for a list of books and its introduction. Best at 2:3. */
   cover: image.optional(),
+  genres: genres.optional(),
+  audience: audience.optional(),
+  /**
+   * `picture` asks to be shown for a reader who has only just learnt to read: a large picture above
+   * short lines in large type, and large choices. Every section then has a picture.
+   */
+  layout: z.literal('picture').optional(),
+  /**
+   * `capitals` asks for the texts of the book to be shown in block capitals, which a child reads
+   * first. The texts are written as usual.
+   */
+  letters: z.literal('capitals').optional(),
+  /** How long one reading lasts, from the start to an ending. */
+  readingMinutes: z.int().min(1).max(6000).optional(),
   start: id,
   stats: z.record(statName, stat).default({}),
   /** `max` is the most that can be carried: what effects add beyond it is lost. */

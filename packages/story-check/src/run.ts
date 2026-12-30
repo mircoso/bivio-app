@@ -6,9 +6,11 @@ import {
   reviewStory,
   type CheckFinding,
   type CheckOptions,
+  type PictureSize,
   type Review,
 } from '@bivio/engine/check';
 import { describeFinding } from './messages';
+import { pictureSize } from './pictures';
 
 const USAGE = `Usage: npm run story-check -- <story folder>... [options]
 A folder without story.json is read as a folder of stories, each in its own subfolder.
@@ -96,13 +98,19 @@ function workOf({ report }: Review): string[] {
   if (!report) {
     return [];
   }
-  const { states, maxStates, complete, walkthroughs, random, coverage } = report;
+  const { states, maxStates, complete, walkthroughs, random, coverage, reading } = report;
   const lines = [
     `explored ${count(states, 'state')} of at most ${maxStates}: ` +
       (complete ? 'all of them' : 'INCOMPLETE'),
   ];
   if (walkthroughs) {
     lines.push(`walkthroughs: ${walkthroughs.passed} of ${walkthroughs.total} passed`);
+  }
+  if (reading) {
+    lines.push(
+      `reading: about ${count(reading.minutes, 'minute')} on the walkthroughs, ` +
+        `${reading.words} words at ${reading.wordsPerMinute} a minute`,
+    );
   }
   if (random) {
     lines.push(`random play: ${count(random.games, 'game')}, seed ${random.seed}`);
@@ -142,6 +150,29 @@ function imageFiles(folder: string): Record<string, number> {
   );
 }
 
+/** How much the pictures weigh together: all of them are brought to the device with the book. */
+function weightOf(files: Readonly<Record<string, number>>): string[] {
+  const pictures = Object.entries(files).filter(([file]) => !file.toLowerCase().endsWith('.md'));
+  const bytes = pictures.reduce((sum, [, size]) => sum + size, 0);
+  return pictures.length === 0
+    ? []
+    : [`pictures: ${count(pictures.length, 'file')}, ${Math.ceil(bytes / 1000)} KB in all`];
+}
+
+/** The measures of the pictures that are there: the others are reported as they are. */
+function sizesOf(
+  folder: string,
+  files: Readonly<Record<string, number>>,
+): Record<string, PictureSize | null> {
+  return Object.fromEntries(
+    Object.entries(files).flatMap(([file, size]) =>
+      size > 0 && !file.toLowerCase().endsWith('.md')
+        ? [[file, pictureSize(file, readFileSync(join(folder, file)))]]
+        : [],
+    ),
+  );
+}
+
 function checkBook(folder: string, options: CheckOptions): Report & { work: string[] } {
   const unreadable: string[] = [];
   const duplicates: CheckFinding[] = [];
@@ -176,12 +207,16 @@ function checkBook(folder: string, options: CheckOptions): Report & { work: stri
     return { lines: unreadable, work: [], errors: unreadable.length, warnings: 0 };
   }
 
-  const review = reviewStory({ story, locales, files: imageFiles(folder), walkthroughs }, options);
+  const images = imageFiles(folder);
+  const review = reviewStory(
+    { story, locales, files: images, pictureSizes: sizesOf(folder, images), walkthroughs },
+    options,
+  );
   const findings = [...duplicates, ...review.findings];
   const errors = findings.filter((found) => found.level === 'error').length;
   return {
     lines: findings.map(describeFinding),
-    work: workOf(review),
+    work: [...workOf(review), ...weightOf(images)],
     errors,
     warnings: findings.length - errors,
     incomplete: review.report?.complete === false,

@@ -19,4 +19,8 @@ Thumbs.db
 # Local state of wrangler
 .wrangler/
 
+# Local scratch files
+/temp/
+/.playwright-mcp/
+
 .public-export

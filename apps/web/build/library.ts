@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runnerImport, type Plugin } from 'vite';
+import { ABOUT_KEYS, aboutOf } from '../src/books/about.ts';
 import type { Book, loadCatalogue } from '../src/books/catalogue.ts';
 import type { BookCard, BookPackage, LibraryData } from '../src/books/library.ts';
 
@@ -92,8 +93,15 @@ function published(book: Book, key: string, read: Read, files: Library['files'])
     publish(src, src === cover?.src ? address.replace('/img/', '/covers/') : address);
   }
 
+  const about = aboutOf(book.story);
+  const story = Object.fromEntries(
+    Object.entries(read.stories[key] as object).filter(
+      ([name]) => !(ABOUT_KEYS as readonly string[]).includes(name),
+    ),
+  );
   const content: BookPackage = {
-    story: read.stories[key],
+    story,
+    ...(Object.keys(about).length > 0 && { about }),
     locales: Object.fromEntries(
       book.languages.map((language) => [
         language,
@@ -116,6 +124,7 @@ function published(book: Book, key: string, read: Read, files: Library['files'])
     ...(descriptionKey !== undefined && { descriptionKey }),
     ...(cover && { cover }),
     ...(coverAddress !== undefined && { coverAddress }),
+    ...about,
     texts: Object.fromEntries(
       [...book.locales].map(([language, texts]) => [
         language,

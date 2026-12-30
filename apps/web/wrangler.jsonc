@@ -3,6 +3,8 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "bivio",
   "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "routes": [{ "pattern": "bivio.mircoso.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     // A missing file is answered with 404.html and 404. Never with the home page and 200: the

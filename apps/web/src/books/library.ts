@@ -3,9 +3,10 @@
  * the whole of it, named after its content, which is brought when the book is opened.
  */
 import type { Locale, Picture } from '@bivio/engine';
+import { aboutOf, type About } from './about';
 import type { Listing } from './listing';
 
-export interface BookCard {
+export interface BookCard extends About {
   id: string;
   baseLanguage: string;
   languages: string[];
@@ -27,7 +28,9 @@ export interface LibraryData {
 
 /** The content of the file of a book, as written: it is checked when the book is read. */
 export interface BookPackage {
+  /** Without what `about` holds. */
   story: unknown;
+  about?: unknown;
   locales: Record<string, unknown>;
   /** The address of each picture, by the path the story declares it with. */
   pictures: Record<string, string>;
@@ -46,6 +49,7 @@ export function listingOf(card: BookCard): Listing {
       titleKey,
       ...(descriptionKey !== undefined && { descriptionKey }),
       ...(cover && { cover }),
+      ...aboutOf(card),
     },
     locales: new Map(Object.entries(card.texts)),
     languages,

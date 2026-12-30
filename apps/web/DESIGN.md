@@ -125,7 +125,26 @@ the end of the page can be scrolled clear of it.
 A flag only adorns the name of a language: the name is what is read out and what tells them apart.
 The link to donate sits quietly at the foot of the library and on the page about the app. The
 invitation is a panel in `leaf` below an ending, in the flow of the page: it covers nothing, never
-appears while a book is being read, comes once a day at most and can be refused for good.
+appears while a book is being read, comes once a day at most and can be refused for good. A book for readers under 10 is never followed
+by it.
+
+## Finding a book
+
+Under each title the library says what the book is: its genres, the age it is for and how long a
+reading takes, as small outlined words, never colour alone. Two plain lists to choose from, genre
+and age, stand above the books when they could change what is shown, with the number of books under
+them. Ages are fixed bands (3 to 5, 6 to 8, 9 to 11, 12 and 13, 14 and up), only those that hold a
+book. When nothing matches, a panel says so and gives the way back. Where large text leaves no room
+beside a cover, what is said of the book goes under it.
+
+## For a beginning reader
+
+A book may ask for two things. The picture layout: the picture across the whole column, which widens
+to 40rem, then a short line in large type (1.5rem, line height 1.8), ways 3.5rem tall and well apart,
+and the tools below them, so that nothing comes between the picture and the words. Only the panels
+the book uses are offered. Capitals: the words of the book and what is pressed to go on are set in
+block capitals by the style alone; the tools, the dialogs, the invitation and the bar stay as they
+are. In the picture layout nothing to press is lower than 48px and nothing fades in.
 
 ## Motion
 

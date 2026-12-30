@@ -42,6 +42,9 @@ Run from the repository root.
 | `npm run notices`                 | Rewrite the third-party notices     |
 | `npm run deploy`                  | Build and publish the web app       |
 
+`npm test` also runs the tests under `scripts/` and `drafts/`. It leaves out working copies under a
+`worktrees` folder: their tests are not those of this one.
+
 ## Layout
 
 | Path                   | Content                                                  |
@@ -69,6 +72,13 @@ The books offered are the folders under `stories/` when the app is built: adding
 book. The library is at `#/`, the page of a book (cover, description, languages, start or
 continue) at `#/book/<id>` and its reading at `#/book/<id>/read`, so the build works from any
 folder of a server. The visual rules are in [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
+
+Each book in the library says its genres, the age it is for and how long a reading takes, where it
+declares them, and the library can be narrowed by genre and by age. Only filters that could change
+what is shown are there. What is filtered is part of the address (`#/?genre=mystery&age=12`), so
+back and forward work, and is kept for the next visit. A book may ask to be shown to a beginning
+reader, with large pictures and type and with its words in capitals: see the
+[author guide](docs/authoring.md#who-the-book-is-for).
 
 The texts of the interface are in `apps/web/src/locales`, one file per language; the lint refuses a
 text written in a component. A book can be written in other languages: they are offered too, and

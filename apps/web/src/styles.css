@@ -135,6 +135,7 @@ a {
 
 .language {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -379,6 +380,8 @@ button.way:active::before {
 /* The cover stands beside what is said of the book. */
 .books > li {
   display: flex;
+  /* Where large text leaves no room beside the cover, what is said of the book goes under it. */
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 1rem;
 }
@@ -389,6 +392,7 @@ button.way:active::before {
 }
 
 .books li > div {
+  flex: 1 1 8rem;
   min-inline-size: 0;
 }
 
@@ -398,6 +402,51 @@ button.way:active::before {
 
 .books p {
   margin-block-end: 0.5rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  color: var(--soft);
+  font-size: var(--base);
+}
+
+.facts li {
+  padding-inline: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+}
+
+/* The filters of the library: side by side where there is room. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1rem;
+  font-size: var(--base);
+}
+
+.filters p {
+  display: flex;
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.filters select {
+  inline-size: 100%;
+}
+
+.filters .count {
+  flex-basis: 100%;
+  color: var(--soft);
 }
 
 /* Pictures: the room for each is kept before it arrives, so that nothing moves when it does. */
@@ -675,6 +724,110 @@ dialog::backdrop {
   button.sheet-toggle {
     display: none;
   }
+}
+
+/*
+ * The picture layout, for a child who is learning to read: a large picture on top, then short
+ * lines in large type and large ways, well apart. Sizes follow the reader's text size.
+ */
+.reader[data-layout='picture'] {
+  max-inline-size: calc(40rem + 2 * var(--edge));
+  font-size: 1.375rem;
+}
+
+.reader[data-layout='picture'] .game {
+  display: block;
+}
+
+.reader[data-layout='picture'] .page {
+  max-inline-size: 24em;
+  font-size: 1.5rem;
+  line-height: 1.8;
+}
+
+.reader[data-layout='picture'] .report,
+.reader[data-layout='picture'] .page,
+.reader[data-layout='picture'] nav,
+.reader[data-layout='picture'] .ending {
+  margin-inline: auto;
+  max-inline-size: 30rem;
+}
+
+.reader[data-layout='picture'] .fork > li {
+  --branch: 2.25rem;
+
+  padding-block: 0.5rem;
+}
+
+.reader[data-layout='picture'] button.way {
+  min-block-size: 3.5rem;
+  font-size: 1.375rem;
+}
+
+.reader[data-layout='picture'] .fork > li.closed {
+  padding-block: 0.875rem;
+}
+
+/* Whatever else a small finger presses or writes in: the bar, the answer, the end, the dialogs. */
+.reader[data-layout='picture'] :is(button, input, select, summary, .bar > a, .ending a, .panel a),
+.reader[data-layout='picture'] [role='option'] {
+  min-block-size: 3.25rem;
+}
+
+.reader[data-layout='picture'] .ending a {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The words are there at once: nothing fades in while a child looks for them. */
+.reader[data-layout='picture'] .page {
+  animation: none;
+}
+
+.reader[data-layout='picture'] :is(.story, .story *) {
+  transition: none;
+}
+
+.reader[data-layout='picture'] .introduction .picture.cover {
+  inline-size: min(100%, 20rem);
+}
+
+.reader[data-layout='picture'] .tools {
+  margin-block-start: 1.5rem;
+}
+
+/* The sheet is opened when wanted, on a wide screen too: it never takes room from the picture. */
+.reader[data-layout='picture'] .sheet[data-open='false'] {
+  display: none;
+}
+
+.reader[data-layout='picture'] button.sheet-toggle {
+  display: inline-flex;
+}
+
+/*
+ * Block capitals, which a child reads first: on the words of the book and on what is pressed to go
+ * on with it. The text itself is untouched, and each word says its language, whose rules apply.
+ * The tools, the dialogs and the rest of the app stay as they are.
+ */
+[data-letters='capitals'] h1,
+[data-letters='capitals'] :is(.story, .sheet),
+[data-letters='capitals'] .introduction > p[lang],
+[data-letters='capitals'] .introduction > button,
+[data-letters='capitals'] .introduction > .row > button:not(.quiet),
+.books > li[data-letters='capitals'] :is(h2, h2 + p[lang]),
+[data-letters='capitals'] [data-panel='map'] [lang] {
+  text-transform: uppercase;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+[data-letters='capitals'] .story :is(button, input) {
+  text-transform: inherit;
+}
+
+[data-letters='capitals'] :is(.story, .page) button {
+  min-inline-size: 0;
 }
 
 /* The colours of a mood: the story gives both schemes, `useMoodTheme` puts them on the page. */
@@ -1010,6 +1163,11 @@ dialog.drawer {
 
 .chart-place[data-here] .chart-name {
   font-weight: 700;
+}
+
+/* Another name is there: this one shows once the map is large enough for both. */
+.chart-name[data-covered] {
+  visibility: hidden;
 }
 
 .chart-cross::before {

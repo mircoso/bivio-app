@@ -57,11 +57,13 @@ export function chartOf(story: Story, state: GameState): Chart | null {
     map.points.flatMap((point) => point.sections.map((section) => [section, point.id] as const)),
   );
   const here = pointOf.get(state.sectionId);
-  const from = here === undefined ? setOutFrom(state, pointOf) : null;
+  const from = here === undefined ? setOutFrom(state, pointOf, story.start) : null;
 
   const key = (a: string, b: string) => [a, b].sort().join(' ');
   const walked = (passages: readonly Passage[]) =>
-    new Set(passagesBetween(passages, pointOf).map(([a, b]) => key(a, b)));
+    new Set(
+      passagesBetween(passages, pointOf, story.start, state.sectionId).map(([a, b]) => key(a, b)),
+    );
   const now = walked(state.passages);
   const ever = walked([...state.memory.passages, ...state.passages]);
 
@@ -98,21 +100,32 @@ export function chartOf(story: Story, state: GameState): Chart | null {
 
 /**
  * The place the reader left to come to the page between places they are on, when only one can
- * have been it.
+ * have been it. There is none to tell when a page on the way there was also reached by a
+ * threshold, or is where the game began: one may be there without having set out from anywhere.
  */
-function setOutFrom(state: GameState, pointOf: ReadonlyMap<string, string>): string | null {
+function setOutFrom(
+  state: GameState,
+  pointOf: ReadonlyMap<string, string>,
+  start: string,
+): string | null {
   const seen = new Set([state.sectionId]);
   const origins = new Set<string>();
   const queue = [state.sectionId];
   for (let i = 0; i < queue.length; i += 1) {
     for (const [from, exit, to] of state.passages) {
-      if (to !== queue[i] || exit === REDIRECT) {
+      if (to !== queue[i]) {
         continue;
+      }
+      if (exit === REDIRECT) {
+        return null;
       }
       const point = pointOf.get(from);
       if (point !== undefined) {
         origins.add(point);
       } else if (!seen.has(from)) {
+        if (from === start) {
+          return null;
+        }
         seen.add(from);
         queue.push(from);
       }

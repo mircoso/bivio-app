@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
+import { BookFacts } from './BookFacts';
 import { Confirm } from './Confirm';
 import { Picture } from './Picture';
 import { useWrittenIn } from './written';
@@ -33,6 +34,7 @@ export function Introduction(props: IntroductionProps) {
     <div className="introduction">
       <Picture book={book} picture={cover} kind="cover" text={text} />
       {descriptionKey !== undefined && <p {...marks}>{text(descriptionKey)}</p>}
+      <BookFacts about={book.story} />
       <p className="aside">{writtenIn}</p>
       {playing ? (
         <div className="row">

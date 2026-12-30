@@ -10,6 +10,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import library from 'virtual:bivio/library';
 import { createShelf } from './books/shelf';
+import { createRequests } from './books/requests';
 import { seedSource } from './game/seed';
 import {
   browserCaches,
@@ -39,11 +40,12 @@ const updates = createUpdates({
   container: workers,
   reload: () => window.location.reload(),
 });
+const requests = createRequests((input, init) => fetch(input, init));
 const catalogue = createShelf({
   library,
   base: document.baseURI,
   // Past what the browser has set aside: a "not found" it remembers must not stand in for a book.
-  fetcher: (url) => fetch(url, { cache: 'reload' }),
+  fetcher: (url) => requests.fetch(url, { cache: 'reload' }),
   // Kept files are read offline only where a worker serves the app.
   caches: workers ? browserCaches() : null,
 });
