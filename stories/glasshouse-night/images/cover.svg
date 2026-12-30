@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
+  <rect width="600" height="900" fill="#111B1D"/>
+  <g fill="#EDF0EA">
+    <circle cx="92" cy="96" r="3"/><circle cx="214" cy="58" r="2"/><circle cx="330" cy="132" r="2.5"/>
+    <circle cx="520" cy="240" r="2"/><circle cx="58" cy="246" r="2"/><circle cx="260" cy="190" r="1.8"/>
+    <circle cx="560" cy="66" r="2.5"/><circle cx="150" cy="170" r="1.6"/>
+  </g>
+  <path d="M462 70a52 52 0 1 0 46 82a44 44 0 0 1 -46 -82Z" fill="#EDF0EA"/>
+  <!-- The glasshouse, lit from inside -->
+  <path d="M70 760V470C70 340 180 262 300 250C420 262 530 340 530 470V760Z" fill="#1D5F74"/>
+  <path d="M112 760V482C112 376 200 306 300 296C400 306 488 376 488 482V760Z" fill="#EBBB66"/>
+  <g stroke="#1A2729" stroke-width="7" fill="none">
+    <path d="M300 250V760"/>
+    <path d="M186 292C160 360 156 420 156 760"/>
+    <path d="M414 292C440 360 444 420 444 760"/>
+    <path d="M70 470H530"/>
+    <path d="M70 612H530"/>
+  </g>
+  <path d="M270 254V196H330V254Z" fill="#1D5F74"/>
+  <path d="M262 196L300 164L338 196Z" fill="#8ECFDF"/>
+  <!-- The plant and its bud -->
+  <path d="M222 760L238 690H362L378 760Z" fill="#3A4C4E"/>
+  <rect x="214" y="668" width="172" height="26" rx="6" fill="#46585B"/>
+  <path d="M300 668C300 610 292 560 302 506" stroke="#2F6B4F" stroke-width="13" fill="none" stroke-linecap="round"/>
+  <path d="M298 630C240 640 204 604 196 556C248 552 288 580 298 630Z" fill="#2F6B4F"/>
+  <path d="M302 600C358 612 398 578 408 530C356 522 312 550 302 600Z" fill="#4E8F6A"/>
+  <path d="M302 516C258 486 260 428 302 386C344 428 346 486 302 516Z" fill="#EDF0EA"/>
+  <path d="M302 516C280 476 286 430 302 386C318 430 324 476 302 516Z" fill="#A8BBB6"/>
+  <path d="M302 522C276 520 262 500 260 478C284 484 298 498 302 522ZM302 522C328 520 342 500 344 478C320 484 306 498 302 522Z" fill="#2F6B4F"/>
+  <!-- Frosted ground and the path to the door -->
+  <path d="M0 760C120 742 220 752 300 752C400 752 500 736 600 758V900H0Z" fill="#1A2729"/>
+  <path d="M246 760L150 900H450L354 760Z" fill="#3A4C4E"/>
+  <g fill="#A8BBB6">
+    <path d="M38 762l8-30 8 30ZM60 762l6-22 6 22ZM520 760l8-34 8 34ZM545 762l6-20 6 20ZM96 766l5-18 5 18Z"/>
+  </g>
+</svg>

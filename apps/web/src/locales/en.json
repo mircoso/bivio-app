@@ -1,0 +1,264 @@
+{
+  "app": {
+    "name": "bivio",
+    "tagline": "Books where the way is yours to choose"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "library": {
+    "title": "Choose a book",
+    "empty": "There are no books yet.",
+    "broken": "A book could not be opened: {{folder}}",
+    "skipped": "A language could not be read: {{file}}",
+    "languages": "Written in {{languages}}",
+    "read": "Read",
+    "continue": "Continue reading"
+  },
+  "reader": {
+    "loading": "Opening the book",
+    "back": "Library",
+    "start": "Start reading",
+    "newGame": "Start again",
+    "continue": "Go on",
+    "choices": "What you can do",
+    "redirect": "Something will not wait.",
+    "notFound": "This book is not here.",
+    "time": "Day {{day}}, {{slot}}",
+    "mayNotSave": "Your progress is not being saved on this device. It will be lost when you close the page."
+  },
+  "confirm": {
+    "title": "Start again?",
+    "body": "The game in progress will be lost. Endings you have reached and secrets you have found are kept.",
+    "yes": "Start again",
+    "no": "Keep reading"
+  },
+  "input": {
+    "label": "Your answer",
+    "submit": "Confirm",
+    "invalid": "Write between 1 and {{count}} characters."
+  },
+  "roll": {
+    "action": "Roll the dice",
+    "dice": "Dice: {{dice}}",
+    "modifier": "Modifier: {{value}}",
+    "bonus": "{{name}}: {{value}}",
+    "underTotal": "Total {{total}}, needed {{target}} or less.",
+    "overTotal": "Total {{total}}, needed {{target}} or more.",
+    "total": "Total {{total}}.",
+    "success": "You succeed.",
+    "failure": "You fail."
+  },
+  "combat": {
+    "attack": "Fight a round",
+    "flee": "Flee",
+    "enemyHealth": "{{name}}: {{health}} of {{max}} left",
+    "yourHealth": "{{name}}: {{health}}",
+    "yourRoll": "You: {{dice}}",
+    "yourTotal": "You: {{dice}}, total {{total}}",
+    "enemyTotal": "{{name}}: {{dice}}, total {{total}}",
+    "hitEnemy": "You hit.",
+    "hitYou": "You are hit.",
+    "even": "Neither of you gets through."
+  },
+  "changes": {
+    "title": "What changed",
+    "gained": "Gained: {{name}}",
+    "lost": "Used up: {{name}}",
+    "gainedMany": "Gained: {{name}} × {{count}}",
+    "lostMany": "Used up: {{name}} × {{count}}",
+    "stat": "{{name}}: {{from}} to {{to}}",
+    "noteAdded": "Noted: {{note}}",
+    "noteRemoved": "No longer true: {{note}}",
+    "time": "It is now day {{day}}, {{slot}}",
+    "secret": "Secret found: {{title}}",
+    "stayed": "You are still here."
+  },
+  "sheet": {
+    "title": "Character sheet",
+    "show": "Character sheet",
+    "hide": "Close the sheet",
+    "stats": "Abilities",
+    "items": "You carry",
+    "noItems": "Nothing yet.",
+    "notes": "Notes",
+    "quantity": "{{name}} × {{count}}",
+    "statValue": "{{value}} of {{max}}"
+  },
+  "ending": {
+    "reached": "You reached the ending “{{title}}”.",
+    "again": "Start again",
+    "library": "Back to the library"
+  },
+  "locked": {
+    "label": "Closed:",
+    "generic": "This way is closed to you for now.",
+    "need": "You need: {{needs}}",
+    "statAtLeast": "{{name}} of at least {{value}}",
+    "statAtMost": "{{name}} of {{value}} or less",
+    "statBetween": "{{name}} between {{min}} and {{max}}",
+    "item": "{{name}}",
+    "items": "{{name}} × {{count}}",
+    "not": "not {{need}}",
+    "visited": "to have been somewhere else first",
+    "firstVisit": "this to be your first time here",
+    "firstVisitEver": "never to have been here in any game",
+    "returning": "you to have been here before",
+    "returningEver": "you to have been here in some game",
+    "endingReached": "to have reached the ending “{{title}}”",
+    "lastEnding": "your latest ending to be “{{title}}”",
+    "endingsReached_one": "to have reached an ending",
+    "endingsReached_other": "to have reached {{count}} different endings",
+    "secret": "to have found “{{title}}”",
+    "dayAtLeast": "day {{value}} or later",
+    "dayAtMost": "day {{value}} or earlier",
+    "dayBetween": "a day from {{min}} to {{max}}",
+    "time": "the hour to be: {{slot}}"
+  },
+  "outdated": {
+    "message": "This book has been read in another tab or window since you opened it here. What you just did here has not been saved.",
+    "load": "Load the saved game"
+  },
+  "problem": {
+    "game": {
+      "invalid-save": "The saved game is damaged and cannot be opened.",
+      "newer-save-version": "The saved game was made by a newer version of bivio. Reload the page to update, or start again.",
+      "unsupported-save-version": "The saved game is too old to be opened.",
+      "other-story": "The saved game belongs to another book.",
+      "incompatible-save": "This book has changed since the game was saved, so the game cannot be opened."
+    },
+    "memory": {
+      "invalid-save": "What you found in earlier games is damaged and cannot be read.",
+      "newer-save-version": "What you found in earlier games was saved by a newer version of bivio. Reload the page to update.",
+      "unsupported-save-version": "What you found in earlier games is too old to be read.",
+      "other-story": "What was found in earlier games belongs to another book.",
+      "incompatible-save": "What you found in earlier games does not match this book."
+    },
+    "forget": "Forget earlier games and go on",
+    "startOver": "Start a new game"
+  },
+  "update": {
+    "available": "A new version of bivio is ready. Your saved games are kept.",
+    "reload": "Reload",
+    "later": "Later",
+    "unsaved": "Your progress is not being saved on this device: reloading loses it.",
+    "replaced": "bivio has been updated. Reload to go on.",
+    "offline": "If this message stays, connect to the internet and reload again."
+  },
+  "install": {
+    "title": "Install bivio",
+    "offer": "It opens in a window of its own, like an app, and its books can be read offline.",
+    "ios": "To install bivio: tap Share, then “Add to Home Screen”. The installed app keeps its own saved games: those started in the browser stay in the browser.",
+    "action": "Install",
+    "dismiss": "Not now"
+  },
+  "notFound": {
+    "message": "There is no page here.",
+    "home": "Go to the library"
+  },
+  "panel": {
+    "close": "Close"
+  },
+  "map": {
+    "open": "Map",
+    "title": "Map",
+    "place": "Place {{number}}",
+    "thisRun": "This game",
+    "earlier": "Seen in earlier games",
+    "here": "you are here",
+    "untaken_one": "one way not taken",
+    "untaken_other": "{{count}} ways not taken",
+    "drawing": "Drawing of the map",
+    "showList": "List",
+    "showDrawing": "Drawing",
+    "centre": "Centre on me",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "legend": "Solid border: this game. Dashed border: earlier games. Dots: ways not taken.",
+    "shortcut": "Shortcut: Alt and M"
+  },
+  "save": {
+    "saved": "Saved · {{time}}",
+    "blocked": "Not saved: this browser does not let the app keep data.",
+    "failed": "Not saved: writing failed, perhaps the device is out of space."
+  },
+  "saves": {
+    "open": "Saves",
+    "title": "Saves",
+    "name": "Name of the save",
+    "save": "Save",
+    "list": "Your saves",
+    "none": "No saves.",
+    "run": "Game {{run}}",
+    "load": "Load “{{name}}”",
+    "rename": "Rename “{{name}}”",
+    "remove": "Delete “{{name}}”",
+    "loadShort": "Load",
+    "renameShort": "Rename",
+    "removeShort": "Delete",
+    "newName": "New name",
+    "confirmName": "Confirm",
+    "cancel": "Cancel",
+    "unnamed": "Unreadable save",
+    "blocked": "Saves cannot be made here: this browser does not let the app keep data.",
+    "loadTitle": "Load “{{name}}”?",
+    "loadBody": "The game in progress will be replaced by this save. Endings reached and secrets found are kept.",
+    "loadBodyNewer": "The game in progress is from a newer version of bivio: loading this save will lose it. To keep it, cancel and reload the page. Endings and secrets found stay.",
+    "loadBodyUnreadable": "The game in progress cannot be opened here: loading this save will lose it. Endings and secrets found stay.",
+    "loadYes": "Load",
+    "replaceTitle": "Replace “{{name}}”?",
+    "replaceBody": "The save with this name will be replaced by the page you are on.",
+    "replaceYes": "Replace",
+    "removeTitle": "Delete “{{name}}”?",
+    "removeBody": "The save cannot be brought back.",
+    "removeYes": "Delete",
+    "done": "Done.",
+    "exists": "There is already a save with this name.",
+    "changed": "The save has changed in another window: here it is as it is now.",
+    "invalid": "Write a name of no more than {{count}} characters.",
+    "failed": "It could not be done.",
+    "damaged": "Damaged: it can only be deleted.",
+    "newer": "Made by a newer version of bivio: reload the page to use it.",
+    "incompatible": "The book has changed: this save can no longer be loaded."
+  },
+  "found": {
+    "title": "What you have found",
+    "endings": "Endings reached",
+    "noEndings": "No ending yet.",
+    "unfound_one": "One is still to be found.",
+    "unfound_other": "{{count}} are still to be found.",
+    "secrets": "Secrets",
+    "explored": "Explored: {{percent}}%",
+    "forget": "Forget it all",
+    "forgetTitle": "Forget what you have found?",
+    "forgetBody": "The endings, secrets and places of your earlier games of this book will be erased. The game in progress and your saves stay, but what is forgotten does not come back.",
+    "forgetYes": "Forget",
+    "keep": "Cancel",
+    "failed": "It could not be forgotten."
+  },
+  "about": {
+    "link": "About",
+    "title": "About bivio",
+    "version": "Version {{version}}",
+    "licenseTitle": "Licence",
+    "copyright": "Copyright (C) 2026 Mirco Solato",
+    "license": "The code of bivio is free software under the GNU Affero General Public License, version 3 or later: you may use, study, share and change it on its terms.",
+    "warranty": "It comes with no warranty.",
+    "books": "The books are not under that licence: all rights in their material (stories, texts, designs and pictures) are reserved, wherever it is.",
+    "readLicense": "Read the licence",
+    "sourceTitle": "Source code",
+    "source": "Source code on GitHub",
+    "thirdPartyTitle": "Third-party software and fonts",
+    "thirdParty": "The app carries these, each under its own licence.",
+    "unavailable": "The texts of the licences cannot be read. Reload the page.",
+    "licenseOf": "Licence of {{name}}",
+    "support": "bivio is free and has no advertising."
+  },
+  "support": {
+    "title": "Support bivio",
+    "link": "Donate",
+    "invite": "bivio is free and has no advertising. If you enjoyed the book, a coffee helps keep it going.",
+    "later": "Not now",
+    "never": "Do not show again"
+  }
+}

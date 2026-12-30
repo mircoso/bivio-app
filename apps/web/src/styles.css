@@ -1,0 +1,990 @@
+/*
+ * Design tokens and rules are described in ../DESIGN.md. Every size and position uses logical
+ * properties, so a right-to-left language mirrors the layout without rules of its own.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --paper: #edf0ea;
+  --leaf: #f9fbf7;
+  --ink: #17262a;
+  --soft: #46585b;
+  --way: #1d5f74;
+  --mark: #7a4a06;
+  --rule: #b7c4bc;
+
+  --serif: 'Literata Variable', Georgia, serif;
+  --sans: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+
+  --small: 0.875rem;
+  --base: 1rem;
+  --read: 1.125rem;
+  --head: 1.375rem;
+  --title: 1.75rem;
+
+  --edge: 1.25rem;
+  --measure: 34rem;
+  --path: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111b1d;
+    --leaf: #1a2729;
+    --ink: #e3eae4;
+    --soft: #a8bbb6;
+    --way: #8ecfdf;
+    --mark: #ebbb66;
+    --rule: #3a4c4e;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--read);
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2 {
+  margin-block: 0 0.5rem;
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--title);
+}
+
+h2 {
+  font-size: var(--head);
+}
+
+p {
+  margin-block: 0 0.75rem;
+}
+
+a {
+  color: var(--way);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--way);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Screens */
+
+.screen {
+  max-inline-size: calc(var(--measure) + 2 * var(--edge));
+  margin-inline: auto;
+  padding-inline: var(--edge);
+  padding-block-end: 4rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block: 0.75rem;
+  margin-block-end: 1rem;
+  border-block-end: 1px solid var(--rule);
+  font-size: var(--base);
+}
+
+.bar p {
+  margin: 0;
+}
+
+.bar > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+
+.brand {
+  font-family: var(--serif);
+  font-size: var(--head);
+  font-weight: 700;
+}
+
+.language {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.choice {
+  position: relative;
+}
+
+.choice button {
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  border-color: var(--soft);
+  background: var(--leaf);
+  color: inherit;
+  font-weight: 400;
+}
+
+/* Over the page, and over the notice at its foot. */
+.choice ul {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-end: 0;
+  z-index: 2;
+  min-inline-size: 100%;
+  inline-size: max-content;
+  max-block-size: 60dvh;
+  margin: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  list-style: none;
+  background: var(--leaf);
+  border: 1px solid var(--soft);
+  border-radius: 0.25rem;
+}
+
+.choice ul[hidden] {
+  display: none;
+}
+
+.choice li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.5rem;
+  border: 2px solid transparent;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.choice li[aria-selected='true'] {
+  font-weight: 700;
+}
+
+.choice li:hover,
+.choice li[data-active='true'] {
+  border-color: var(--way);
+}
+
+.flag {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1rem;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.flag.code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+.tagline,
+.aside {
+  color: var(--soft);
+  font-size: var(--base);
+}
+
+/* Controls */
+
+button,
+input,
+select {
+  min-block-size: 2.75rem;
+  font: inherit;
+  color: inherit;
+  border-radius: 0.25rem;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--way);
+  border-radius: 0.25rem;
+  background: var(--way);
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.quiet {
+  background: transparent;
+  color: var(--way);
+  font-size: var(--base);
+}
+
+input,
+select {
+  padding-inline: 0.75rem;
+  border: 1px solid var(--soft);
+  background: var(--leaf);
+}
+
+/* The fork: a path down the start edge that branches once for every way there is. */
+
+.fork {
+  --branch: 1.65rem;
+
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fork > li {
+  position: relative;
+  padding-block: 0.25rem;
+  padding-inline-start: 1.75rem;
+}
+
+/* The path */
+.fork > li::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.25rem;
+  border-inline-start: var(--path) solid var(--way);
+}
+
+.fork > li:last-child::before {
+  inset-block-end: auto;
+  block-size: var(--branch);
+}
+
+/* The branch */
+.fork > li::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--branch) - var(--path) / 2);
+  inset-inline-start: 0.25rem;
+  inline-size: 1.25rem;
+  border-block-start: var(--path) solid var(--way);
+}
+
+button.way {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.625rem;
+  inline-size: 100%;
+  padding-block: 0.625rem;
+  padding-inline: 0 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--way);
+  text-align: start;
+}
+
+/* The stone at the end of an open branch */
+button.way::before {
+  content: '';
+  flex: none;
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border: var(--path) solid var(--way);
+  border-radius: 50%;
+}
+
+button.way:hover::before,
+button.way:focus-visible::before,
+button.way:active::before {
+  background: var(--way);
+}
+
+.fork > li.closed {
+  padding-block: 0.875rem 0.625rem;
+}
+
+.fork > li.closed::after {
+  border-block-start-style: dashed;
+  border-color: var(--soft);
+}
+
+/* The heading of a group of ways, in the voice of the interface rather than of the page. */
+.group {
+  font-family: var(--sans);
+  margin-block: 1rem 0.25rem;
+  font-size: 1.05rem;
+  color: var(--soft);
+}
+
+.closed .way {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--soft);
+  font-weight: 700;
+}
+
+/* The bar where a closed branch ends */
+.closed .way::before {
+  content: '';
+  flex: none;
+  inline-size: 0.25rem;
+  block-size: 1.1rem;
+  margin-inline-end: 0.3rem;
+  background: var(--soft);
+}
+
+.why {
+  display: block;
+  padding-inline-start: 1.175rem;
+  color: var(--soft);
+  font-size: var(--base);
+}
+
+/* Library */
+
+.books > li {
+  --branch: 1.8rem;
+
+  padding-block: 1rem;
+}
+
+/* The cover stands beside what is said of the book. */
+.books > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.books .picture.cover {
+  flex: none;
+  inline-size: 5.5rem;
+}
+
+.books li > div {
+  min-inline-size: 0;
+}
+
+.books h2 {
+  margin-block-end: 0.25rem;
+}
+
+.books p {
+  margin-block-end: 0.5rem;
+}
+
+/* Pictures: the room for each is kept before it arrives, so that nothing moves when it does. */
+
+.picture {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 0.5rem;
+  object-fit: contain;
+}
+
+.picture.cover {
+  aspect-ratio: 2 / 3;
+}
+
+.picture.scene {
+  aspect-ratio: 16 / 9;
+  margin-block-end: 1.25rem;
+}
+
+.introduction .picture.cover {
+  inline-size: min(100%, 14rem);
+  margin-block: 0.5rem 1.25rem;
+}
+
+/* Installing and new versions */
+
+/* At the foot of the screen, and in the flow after the page: it shows without pushing anything
+   along, and the end of the page can still be scrolled clear of it. */
+.update {
+  position: sticky;
+  inset-block-end: 0;
+  max-inline-size: var(--measure);
+  margin-inline: auto;
+  padding: 0.75rem var(--edge);
+  background: var(--paper);
+}
+
+.update:empty {
+  display: none;
+}
+
+.update .notice {
+  margin: 0;
+}
+
+.install {
+  margin-block-start: 1.5rem;
+}
+
+.install h2 {
+  font-size: var(--base);
+}
+
+/* Reader */
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 1.25rem;
+}
+
+.clock {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--soft);
+  font-size: var(--base);
+}
+
+.page {
+  margin-block-end: 1.5rem;
+  font-family: var(--serif);
+  font-size: var(--read);
+  line-height: 1.65;
+}
+
+.page p {
+  margin-block-end: 1em;
+}
+
+.page:focus-visible {
+  outline-offset: 0.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page[data-turned='true'] {
+    animation: arrive 180ms ease-out;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* What just happened. The region stays in the page when empty, so that it is announced. */
+.report {
+  margin-block-end: 1.25rem;
+  color: var(--mark);
+  font-weight: 700;
+}
+
+.report:empty {
+  margin: 0;
+}
+
+.report p,
+.changes {
+  margin-block: 0 0.25rem;
+}
+
+.changes {
+  padding: 0;
+  list-style: none;
+}
+
+.roll {
+  margin-block-end: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.roll .outcome {
+  font-size: var(--head);
+  margin: 0;
+}
+
+.combatants,
+.redirect {
+  font-weight: 700;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.answer input {
+  inline-size: 100%;
+  max-inline-size: 20rem;
+}
+
+.answer [role='alert'] {
+  margin: 0;
+  color: var(--mark);
+  font-weight: 700;
+}
+
+.notice,
+.panel {
+  padding: 1rem;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+}
+
+.ending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.ending p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+dialog {
+  max-inline-size: min(28rem, calc(100% - 2 * var(--edge)));
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Character sheet */
+
+.sheet {
+  margin-block-end: 1.25rem;
+  padding: 1rem;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  font-size: var(--base);
+}
+
+.sheet[data-open='false'] {
+  display: none;
+}
+
+.sheet h2 {
+  font-size: var(--base);
+}
+
+.sheet dl,
+.sheet ul,
+.sheet p {
+  margin-block: 0 1rem;
+}
+
+.sheet > :last-child {
+  margin-block-end: 0;
+}
+
+.sheet ul {
+  padding: 0;
+  list-style: none;
+}
+
+.sheet dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.125rem;
+}
+
+.sheet dd {
+  margin: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Wide screens: the sheet sits beside the text. */
+
+@media (min-width: 60rem) {
+  .reader {
+    max-inline-size: calc(var(--measure) + 19rem + 2 * var(--edge));
+  }
+
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) 16rem;
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  .tools {
+    grid-column: 1;
+  }
+
+  .clock {
+    flex-basis: auto;
+    margin-inline-end: auto;
+  }
+
+  .story {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .sheet,
+  .sheet[data-open='false'] {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  button.sheet-toggle {
+    display: none;
+  }
+}
+
+/* The colours of a mood: the story gives both schemes, `useMoodTheme` puts them on the page. */
+
+:root[data-mood-theme] {
+  --paper: var(--light-paper);
+  --leaf: var(--light-leaf);
+  --ink: var(--light-ink);
+  --soft: var(--light-soft);
+  --way: var(--light-way);
+  --mark: var(--light-mark);
+  --rule: var(--light-rule);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-mood-theme] {
+    --paper: var(--dark-paper);
+    --leaf: var(--dark-leaf);
+    --ink: var(--dark-ink);
+    --soft: var(--dark-soft);
+    --way: var(--dark-way);
+    --mark: var(--dark-mark);
+    --rule: var(--dark-rule);
+  }
+}
+
+:root[data-type='sans'] .page {
+  font-family: var(--sans);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body,
+  button,
+  input,
+  select,
+  .notice,
+  .panel,
+  .sheet,
+  .roll {
+    transition:
+      color 400ms ease,
+      background-color 400ms ease,
+      border-color 400ms ease;
+  }
+}
+
+/* Saving */
+
+.save-status {
+  flex-basis: 100%;
+  min-block-size: 1lh;
+  margin: 0;
+  color: var(--soft);
+  font-size: var(--small);
+}
+
+.save-status[role='alert'] {
+  color: var(--mark);
+  font-weight: 700;
+}
+
+.saves-result:empty {
+  margin: 0;
+}
+
+.slots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slots li {
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--rule);
+}
+
+.slot-name {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* What has been found */
+
+.found {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--rule);
+}
+
+.found h3,
+.drawer h3 {
+  margin-block: 0.75rem 0.25rem;
+  font-size: var(--base);
+}
+
+.found ul {
+  margin-block: 0 0.75rem;
+  padding-inline-start: 1.25rem;
+}
+
+/* Panels over the page: the whole screen on a phone, a side of it where there is room. */
+
+dialog.drawer {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 0 var(--edge) var(--edge);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border: 0;
+}
+
+@media (min-width: 60rem) {
+  dialog.drawer {
+    inline-size: min(34rem, 50%);
+    border-inline-start: 1px solid var(--rule);
+  }
+}
+
+.drawer-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1rem;
+  padding-block: 0.75rem;
+  background: var(--paper);
+  border-block-end: 1px solid var(--rule);
+}
+
+.drawer-head h2 {
+  margin: 0;
+}
+
+/* The map */
+
+.map-tools {
+  margin-block-end: 0.75rem;
+}
+
+.map {
+  max-block-size: 60dvh;
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+}
+
+.map-canvas {
+  position: relative;
+  line-height: 1.2;
+}
+
+.map-canvas svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The places are laid out from the start edge: the ways must follow them. */
+.map-canvas:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+
+.map-canvas line {
+  stroke: var(--way);
+  stroke-width: 0.15;
+}
+
+.map-canvas line[data-earlier='true'] {
+  stroke: var(--soft);
+  stroke-dasharray: 0.5 0.4;
+}
+
+.map-place {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 10em;
+  block-size: 4em;
+  padding-inline: 0.5em;
+  text-align: center;
+  background: var(--paper);
+  border: 0.125em solid var(--way);
+  border-radius: 0.5em;
+}
+
+.map-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.map-place[data-earlier='true'] {
+  color: var(--soft);
+  border-color: var(--soft);
+  border-style: dashed;
+}
+
+.map-place[data-current='true'] {
+  font-weight: 700;
+  background: var(--leaf);
+  border-width: 0.3em;
+}
+
+/* A dot for each way not taken: where it leads is not said. */
+.map-stubs {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25em);
+  inset-inline-start: 1em;
+  display: flex;
+  gap: 0.3em;
+}
+
+.map-stubs span {
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border: 0.1em solid var(--soft);
+  border-radius: 50%;
+  background: var(--leaf);
+}
+
+.map-list ol,
+.map-list ul {
+  padding-inline-start: 1.5rem;
+}
+
+.map-list li {
+  margin-block-end: 0.375rem;
+}
+
+/* Supporting the app, and the page about it */
+
+/* A heart before the words, not read out with them. */
+.donate::before {
+  content: '♥\00a0' / '';
+}
+
+.colophon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-block-start: 2rem;
+  border-block-start: 1px solid var(--rule);
+  font-size: var(--base);
+}
+
+.colophon a,
+.support a,
+.about p > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+
+.support {
+  max-inline-size: var(--measure);
+  margin-block-start: 1.5rem;
+}
+
+.support h2,
+.about h2 {
+  margin-block-start: 1.5rem;
+  font-size: var(--head);
+}
+
+.support h2 {
+  margin-block-start: 0;
+  font-size: var(--base);
+}
+
+/* A list item, for the marker that says it opens: it is not a link and does not look like one. */
+.about summary {
+  display: list-item;
+  padding-block: calc((2.75rem - 1lh) / 2);
+  cursor: pointer;
+}
+
+.about pre {
+  padding: 0.75rem;
+  background: var(--leaf);
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  font-size: var(--small);
+  white-space: pre-wrap;
+}
+
+.notices {
+  padding: 0;
+  list-style: none;
+}
+
+.notices li {
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--rule);
+}
+
+.notices .aside {
+  margin-inline-start: 0.75rem;
+}

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" fill="#1A2729"/>
+  <!-- Panes of the night sky -->
+  <path d="M40 270V150C40 50 180 16 320 16C460 16 600 50 600 150V270Z" fill="#111B1D"/>
+  <g stroke="#1D5F74" stroke-width="6" fill="none">
+    <path d="M40 270V150C40 50 180 16 320 16C460 16 600 50 600 150V270"/>
+    <path d="M104 270V140C104 84 200 34 320 16C440 34 536 84 536 140V270"/>
+    <path d="M192 270V112C192 70 250 32 320 16C390 32 448 70 448 112V270"/>
+    <path d="M320 16V270M40 150H600M60 92H580"/>
+  </g>
+  <!-- Frozen pipes along the walls -->
+  <path d="M0 232H172M468 232H640" stroke="#46585B" stroke-width="14"/>
+  <path d="M28 239l4 20 4-20M76 239l3 14 3-14M128 239l4 22 4-22M494 239l3 16 3-16M560 239l4 22 4-22M606 239l3 14 3-14" fill="#8ECFDF"/>
+  <!-- Floor -->
+  <path d="M0 270H640V360H0Z" fill="#3A4C4E"/>
+  <path d="M0 310H640M140 270L60 360M500 270L580 360M320 310V360" stroke="#1A2729" stroke-width="3"/>
+  <!-- Pots at the sides -->
+  <path d="M60 250h54l-10 44H70Z" fill="#9A4A2D"/>
+  <path d="M87 250C56 238 46 204 56 188C82 200 90 224 87 250ZM87 250C116 232 134 208 130 190C102 196 88 224 87 250Z" fill="#2F6B4F"/>
+  <path d="M528 252h52l-10 42h-32Z" fill="#9A4A2D"/>
+  <path d="M554 252C540 216 548 188 562 176C576 196 572 226 554 252ZM554 252C524 244 508 222 508 204C534 208 550 228 554 252Z" fill="#4E8F6A"/>
+  <!-- The stone basin, the plant and its closed bud -->
+  <path d="M236 266H404L382 322H258Z" fill="#46585B"/>
+  <rect x="226" y="254" width="188" height="20" rx="8" fill="#A8BBB6"/>
+  <path d="M320 256C318 214 312 180 322 140" stroke="#2F6B4F" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M319 232C276 238 246 214 240 180C278 178 310 198 319 232ZM321 208C362 214 392 192 398 160C362 156 330 176 321 208Z" fill="#4E8F6A"/>
+  <path d="M320 254C292 244 272 248 260 254ZM320 254C350 240 372 246 384 254Z" fill="#2F6B4F"/>
+  <path d="M322 148C292 128 294 88 322 62C350 88 352 128 322 148Z" fill="#EDF0EA"/>
+  <path d="M322 148C308 120 312 90 322 62C332 90 336 120 322 148Z" fill="#A8BBB6"/>
+  <path d="M322 154C304 152 294 138 294 122C310 126 320 138 322 154ZM322 154C340 152 350 138 350 122C334 126 324 138 322 154Z" fill="#2F6B4F"/>
+</svg>

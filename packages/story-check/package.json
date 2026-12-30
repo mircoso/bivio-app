@@ -1,0 +1,17 @@
+{
+  "name": "@bivio/story-check",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bivio/engine": "0.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5"
+  }
+}

@@ -1,0 +1,11 @@
+dist/
+dist-e2e/
+test-results/
+playwright-report/
+coverage/
+package-lock.json
+# Written by `npm run notices`.
+THIRD-PARTY-NOTICES.md
+apps/web/src/about/third-party.json
+
+.public-export

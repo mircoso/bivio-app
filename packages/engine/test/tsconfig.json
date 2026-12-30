@@ -1,0 +1,9 @@
+{
+  // Repository-level checks of the engine package: they run on Node, unlike the engine itself.
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node"]
+  },
+  "include": [".", "../vitest.config.ts"]
+}

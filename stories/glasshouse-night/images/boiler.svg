@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" fill="#111B1D"/>
+  <!-- Brick wall and floor -->
+  <g stroke="#1A2729" stroke-width="3" fill="none">
+    <path d="M0 40H640M0 80H640M0 120H640M0 160H640M0 200H640M0 240H640M0 280H640"/>
+    <path d="M60 0V40M180 40V80M60 80V120M180 120V160M60 160V200M580 0V40M460 40V80M580 80V120M460 160V200"/>
+  </g>
+  <path d="M0 304H640V360H0Z" fill="#3A4C4E"/>
+  <!-- Pipes -->
+  <path d="M182 96H40V0M182 132H96V0" stroke="#46585B" stroke-width="16" fill="none"/>
+  <path d="M372 90H640" stroke="#46585B" stroke-width="16"/>
+  <!-- The cast iron boiler, its door open on a cold hearth -->
+  <path d="M172 320V118C172 62 214 44 278 44C342 44 384 62 384 118V320Z" fill="#3A4C4E"/>
+  <path d="M172 140H384M172 290H384" stroke="#46585B" stroke-width="10"/>
+  <rect x="222" y="186" width="112" height="80" rx="10" fill="#111B1D"/>
+  <path d="M334 188L378 200V256L334 264Z" fill="#46585B"/>
+  <path d="M234 258l18-18 16 12 20-20 18 16 16-8 4 18Z" fill="#1A2729"/>
+  <circle cx="278" cy="98" r="22" fill="#A8BBB6"/>
+  <path d="M278 98L264 110" stroke="#111B1D" stroke-width="4"/>
+  <path d="M196 320h30v14h-30ZM330 320h30v14h-30Z" fill="#46585B"/>
+  <!-- The big wheel, crusted with frost -->
+  <g stroke="#9A4A2D" fill="none">
+    <circle cx="488" cy="196" r="72" stroke-width="16"/>
+    <path d="M488 124V268M416 196H560M437 145L539 247M539 145L437 247" stroke-width="8"/>
+  </g>
+  <circle cx="488" cy="196" r="18" fill="#7A4A06"/>
+  <path d="M430 158c8-18 24-30 44-34M556 224c-8 18-20 30-38 38" stroke="#EDF0EA" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="4 9"/>
+  <!-- Two valves: blue and red -->
+  <path d="M600 90V150M600 150H640" stroke="#46585B" stroke-width="12" fill="none"/>
+  <g fill="none" stroke-width="8">
+    <circle cx="592" cy="54" r="22" stroke="#8ECFDF"/>
+    <path d="M592 32V76M570 54H614" stroke="#8ECFDF" stroke-width="5"/>
+    <circle cx="420" cy="56" r="22" stroke="#C4553A"/>
+    <path d="M420 34V78M398 56H442" stroke="#C4553A" stroke-width="5"/>
+  </g>
+  <path d="M420 78V90M592 76V90" stroke="#46585B" stroke-width="10"/>
+  <!-- A lantern on the floor lights a patch -->
+  <ellipse cx="92" cy="326" rx="68" ry="12" fill="#7A4A06"/>
+  <path d="M76 270h32v48H76Z" fill="#EBBB66"/>
+  <path d="M72 262h40v10H72ZM72 316h40v10H72ZM82 262c0-22 20-22 20 0" fill="none" stroke="#A8BBB6" stroke-width="5"/>
+</svg>

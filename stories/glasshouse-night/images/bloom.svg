@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" fill="#111B1D"/>
+  <!-- Pale light on the panes -->
+  <circle cx="320" cy="168" r="176" fill="#1A2729"/>
+  <circle cx="320" cy="168" r="128" fill="#3A4C4E"/>
+  <g stroke="#1D5F74" stroke-width="4" fill="none">
+    <path d="M80 0V360M200 0V360M440 0V360M560 0V360M0 70H640M0 250H640"/>
+  </g>
+  <!-- Shadows of the ferns -->
+  <g stroke="#2F6B4F" stroke-width="7" fill="none" stroke-linecap="round">
+    <path d="M24 360C40 270 70 210 130 172M46 298l40 4M58 268l-28-26M66 250l44-6M84 224l-20-34M98 208l40 0"/>
+    <path d="M616 360C600 270 570 210 510 172M594 298l-40 4M582 268l28-26M574 250l-44-6M556 224l20-34M542 208l-40 0"/>
+  </g>
+  <!-- Stem, leaves and basin -->
+  <path d="M320 336C318 290 312 250 320 200" stroke="#4E8F6A" stroke-width="12" fill="none"/>
+  <path d="M318 306C260 314 218 286 208 242C262 238 306 264 318 306ZM321 286C380 294 424 268 434 224C380 218 332 244 321 286Z" fill="#2F6B4F"/>
+  <rect x="214" y="330" width="212" height="30" rx="10" fill="#46585B"/>
+  <!-- The open flower -->
+  <g fill="#A8BBB6">
+    <path id="outer" d="M320 176C296 128 298 74 320 34C342 74 344 128 320 176Z"/>
+    <use href="#outer" transform="rotate(45 320 176)"/>
+    <use href="#outer" transform="rotate(90 320 176)"/>
+    <use href="#outer" transform="rotate(135 320 176)"/>
+    <use href="#outer" transform="rotate(180 320 176)"/>
+    <use href="#outer" transform="rotate(225 320 176)"/>
+    <use href="#outer" transform="rotate(270 320 176)"/>
+    <use href="#outer" transform="rotate(315 320 176)"/>
+  </g>
+  <g fill="#F9FBF7">
+    <path id="inner" d="M320 176C302 144 303 106 320 78C337 106 338 144 320 176Z" transform="rotate(22 320 176)"/>
+    <use href="#inner" transform="rotate(60 320 176)"/>
+    <use href="#inner" transform="rotate(120 320 176)"/>
+    <use href="#inner" transform="rotate(180 320 176)"/>
+    <use href="#inner" transform="rotate(240 320 176)"/>
+    <use href="#inner" transform="rotate(300 320 176)"/>
+  </g>
+  <circle cx="320" cy="176" r="26" fill="#EBBB66"/>
+  <g fill="#7A4A06">
+    <circle cx="312" cy="170" r="4"/><circle cx="328" cy="168" r="4"/><circle cx="322" cy="186" r="4"/>
+  </g>
+</svg>

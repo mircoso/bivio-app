@@ -1,0 +1,44 @@
+{
+  "walkthroughs": [
+    {
+      "name": "the flowering, the long way through the furnace",
+      "actions": [
+        "answer:Ada",
+        "go",
+        "vent",
+        "roll:success",
+        "down",
+        "ferns",
+        "scarf",
+        "boiler",
+        "force",
+        "attack:win",
+        "attack:win",
+        "attack:win",
+        "next",
+        "blue",
+        "lantern",
+        "roll:success",
+        "up",
+        "watch"
+      ],
+      "reach": { "ending": "flowering" }
+    },
+    {
+      "name": "leaves, wrapping the buds",
+      "actions": ["answer:Ada", "go", "shed", "blanket", "back", "wrap", "wait"],
+      "reach": { "ending": "leaves" }
+    },
+    {
+      "name": "hoarfrost, waiting for day",
+      "actions": ["answer:Ada", "read", "go", "shed", "stove", "stove", "back", "daybreak", "wait"],
+      "reach": { "ending": "hoarfrost" }
+    },
+    {
+      "name": "the seed tin, on a second night",
+      "endings": ["leaves"],
+      "actions": ["answer:Ada", "pot", "go", "trapdoor", "tap", "plant"],
+      "reach": { "ending": "seed" }
+    }
+  ]
+}

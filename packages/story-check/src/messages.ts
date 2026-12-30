@@ -1,0 +1,81 @@
+/** The English wording of the findings. */
+import { IMAGE_EXTENSIONS, type CheckCode, type CheckFinding } from '@bivio/engine/check';
+
+const TYPES = `${IMAGE_EXTENSIONS.slice(0, -1).join(', ')} or ${IMAGE_EXTENSIONS.at(-1)}`;
+
+type Details = CheckFinding['details'];
+
+const MESSAGES: Record<CheckCode, (details: Details) => string> = {
+  'invalid-story': ({ message }) => `${message}`,
+  'unsupported-format-version': ({ version }) => `story format version ${version} is not supported`,
+  'invalid-locale': ({ message }) => `${message}`,
+  'invalid-language': ({ language }) =>
+    `"${language}" is not a language tag: name the file like it.json, en.json or pt-BR.json`,
+  'missing-base-locale': ({ language }) => `there is no locale for the base language "${language}"`,
+  'broken-reference': ({ kind, name }) => `unknown ${kind} "${name}"`,
+  'duplicate-name': ({ name }) => `duplicated name "${name}"`,
+  'duplicate-key': () => 'written more than once, only the last one counts',
+  'section-text': () => 'give either textKey or body',
+  'missing-declaration': ({ kind }) => `the story declares no ${kind}`,
+  'unreachable-section': () => 'nothing leads to this section',
+  'no-way-to-ending': () => 'no ending can be reached from this section',
+  'no-open-choice': () => 'every choice can be locked at the same time',
+  'open-choice-unverified': () => 'too many conditions to verify that a choice is always open',
+  'section-never-entered': () => 'no way of playing the book gets here',
+  'choice-never-available': () => 'no way of playing the book opens this choice',
+  'soft-lock': ({ actions, memory }) =>
+    `no ending can be reached from here (${memory}: ${actions})`,
+  'exploration-incomplete': ({ states }) =>
+    `the result is incomplete: the search stopped at ${states} states, so sections and choices ` +
+    'that are never open may go unreported, and so may places with no way to an ending',
+  'invalid-walkthroughs': ({ message }) => `${message}`,
+  'walkthrough-failed': ({ name, problem, step, action, section }) => {
+    if (problem === 'unknown-name') {
+      return `"${name}" names a section, ending or secret the story does not have`;
+    }
+    if (problem === 'wrong-end') {
+      return `"${name}" ends in the section "${section}", not where it says`;
+    }
+    const why = problem === 'impossible' ? ': the dice cannot give that' : '';
+    return `"${name}" cannot take step ${step}, "${action}", in the section "${section}"${why}`;
+  },
+  'missing-text-key': ({ usedAt }) => `missing text, used at ${usedAt}`,
+  'unused-text-key': () => 'no part of the story uses this text',
+  'blank-text': () => 'the text is empty',
+  'key-set-mismatch': ({ presentIn }) => `missing here but present in: ${presentIn}`,
+  'undeclared-placeholder': ({ name }) => `"{${name}}" matches no declared variable`,
+  'variable-never-set': ({ name }) => `no section asks for the variable "${name}"`,
+  'impossible-quantity': ({ item, atLeast, max }) =>
+    `asks for ${atLeast} of "${item}", of which no more than ${max} can be carried`,
+  'low-contrast': ({ pair, ratio }) => `${pair} has a contrast of ${ratio}:1, less than 4.5:1`,
+  'impossible-interval': ({ atLeast, atMost }) =>
+    `atLeast ${atLeast} is greater than atMost ${atMost}`,
+  'trigger-not-restoring': ({ stat, target, exits }) =>
+    `"${target}" does not bring "${stat}" out of the range of the threshold, through ${exits}`,
+  'trigger-to-combat': ({ stat, threshold, target }) => {
+    const of =
+      stat === undefined ? `the calendar threshold "${threshold}"` : `a threshold of "${stat}"`;
+    return `${of} targets "${target}", which is a combat`;
+  },
+  'threshold-never-reached': ({ threshold, target }) =>
+    `no way of playing the book lets the time of the threshold "${threshold}" to "${target}" come`,
+  'unused-declaration': ({ kind, name }) => `${kind} "${name}" is declared and never used`,
+  'missing-image': ({ file }) => `"${file}" is not in the book`,
+  'unsupported-image-type': ({ file }) => `"${file}" is not an ${TYPES} file (lower case)`,
+  'empty-image': ({ file }) => `"${file}" is empty`,
+  'image-too-large': ({ file, size, max }) =>
+    `"${file}" is ${size} bytes, more than the ${max} allowed`,
+  'unused-image': () => 'nothing in the story shows this file',
+};
+
+export function describeFinding({ code, level, location, details }: CheckFinding): string {
+  const file =
+    location.file ??
+    (location.language === undefined ? 'story.json' : `locales/${location.language}.json`);
+  let place = location.path === '' ? file : `${file} ${location.path}`;
+  // This one is about a file of the book, not about a place in a document.
+  if (code === 'unused-image') {
+    place = location.path;
+  }
+  return `${level} ${code} ${place}: ${MESSAGES[code](details)}`;
+}

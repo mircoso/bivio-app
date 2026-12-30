@@ -1,0 +1,12 @@
+// Publishing on Cloudflare Workers, as static files with no code of its own on the server.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "bivio",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    // A missing file is answered with 404.html and 404. Never with the home page and 200: the
+    // service worker would keep that page in the file's place.
+    "not_found_handling": "404-page",
+  },
+}

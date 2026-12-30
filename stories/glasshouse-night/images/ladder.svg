@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" fill="#1A2729"/>
+  <!-- Roof seen from below -->
+  <g stroke="#1D5F74" stroke-width="6" fill="none">
+    <path d="M0 40L232 96M640 40L408 96M0 210L232 150M640 210L408 150M120 0L268 70M520 0L372 70M320 0V40"/>
+  </g>
+  <!-- The open hatch on the stars -->
+  <path d="M232 40H408L424 158H216Z" fill="#111B1D"/>
+  <g fill="#EDF0EA">
+    <circle cx="262" cy="72" r="2.6"/><circle cx="312" cy="104" r="1.8"/><circle cx="370" cy="66" r="2.2"/>
+    <circle cx="392" cy="128" r="1.6"/><circle cx="248" cy="132" r="1.6"/><circle cx="342" cy="138" r="2"/>
+  </g>
+  <path d="M232 40H408L424 158H216Z" fill="none" stroke="#8ECFDF" stroke-width="7"/>
+  <!-- The raised pane -->
+  <path d="M408 40L520 14L548 110L424 158Z" fill="#1D5F74"/>
+  <path d="M464 27L486 134" stroke="#8ECFDF" stroke-width="4"/>
+  <!-- The crank under a crust of ice -->
+  <path d="M424 158L470 196L506 182" stroke="#A8BBB6" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <circle cx="470" cy="196" r="13" fill="#46585B"/>
+  <path d="M452 200l5 26 5-24M476 206l4 20 6-22M496 186l5 22 5-24" fill="#EDF0EA"/>
+  <!-- Two hooks hold the ladder to the frame, which climbs from the floor -->
+  <path d="M262 176V150H282M378 176V150H358" stroke="#EBBB66" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M262 168L156 360M378 168L484 360" stroke="#A8BBB6" stroke-width="15" fill="none"/>
+  <g stroke="#A8BBB6" fill="none">
+    <path d="M256 180H385" stroke-width="6"/>
+    <path d="M242 205H399" stroke-width="7"/>
+    <path d="M225 236H416" stroke-width="9"/>
+    <path d="M205 272H436" stroke-width="10"/>
+    <path d="M182 314H459" stroke-width="12"/>
+  </g>
+</svg>

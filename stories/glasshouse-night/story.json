@@ -1,0 +1,1722 @@
+{
+  "formatVersion": 1,
+  "id": "glasshouse-night",
+  "baseLanguage": "it",
+  "titleKey": "story.title",
+  "descriptionKey": "story.description",
+  "cover": { "src": "images/cover.svg", "altKey": "cover.alt" },
+  "start": "start",
+  "stats": {
+    "warmth": {
+      "nameKey": "stat.warmth",
+      "initial": 10,
+      "max": 10,
+      "triggers": [
+        {
+          "atMost": 0,
+          "to": "numb"
+        }
+      ]
+    },
+    "strength": {
+      "nameKey": "stat.strength",
+      "initial": 3
+    },
+    "wits": {
+      "nameKey": "stat.wits",
+      "initial": 7
+    },
+    "care": {
+      "nameKey": "stat.care",
+      "initial": 0,
+      "hidden": true
+    }
+  },
+  "items": {
+    "lantern": {
+      "nameKey": "item.lantern"
+    },
+    "matches": {
+      "nameKey": "item.matches"
+    },
+    "oil-can": {
+      "nameKey": "item.oil-can"
+    },
+    "blanket": {
+      "nameKey": "item.blanket"
+    },
+    "cellar-key": {
+      "nameKey": "item.cellar-key"
+    }
+  },
+  "keywords": ["valve-order", "vent-closed", "hub-oiled", "wheel-open", "cat-friend", "numb-hands"],
+  "keywordNames": {
+    "valve-order": "note.valve-order",
+    "vent-closed": "note.vent-closed",
+    "cat-friend": "note.cat-friend",
+    "numb-hands": "note.numb-hands"
+  },
+  "variables": {
+    "name": {
+      "maxLength": 30
+    }
+  },
+  "moods": ["calm", "cold", "tense", "warm"],
+  "themes": {
+    "calm": {
+      "light": {
+        "paper": "#eaf0e6",
+        "leaf": "#f7faf3",
+        "ink": "#1a2a1f",
+        "soft": "#46584a",
+        "way": "#2b6045",
+        "mark": "#714c0a",
+        "rule": "#b4c3b2"
+      },
+      "dark": {
+        "paper": "#121a14",
+        "leaf": "#1b261d",
+        "ink": "#e2ebe0",
+        "soft": "#a7baa8",
+        "way": "#93d3ad",
+        "mark": "#e2bd6d",
+        "rule": "#394a3d"
+      },
+      "type": "serif"
+    },
+    "cold": {
+      "light": {
+        "paper": "#e6edf4",
+        "leaf": "#f5f9fd",
+        "ink": "#15222f",
+        "soft": "#42556a",
+        "way": "#1f5585",
+        "mark": "#5c4a80",
+        "rule": "#aebfd0"
+      },
+      "dark": {
+        "paper": "#0f1720",
+        "leaf": "#18222e",
+        "ink": "#e0e9f4",
+        "soft": "#a3b6cb",
+        "way": "#93c5f2",
+        "mark": "#c9b6f0",
+        "rule": "#354558"
+      },
+      "type": "serif"
+    },
+    "tense": {
+      "light": {
+        "paper": "#eceaea",
+        "leaf": "#f9f7f6",
+        "ink": "#221c1e",
+        "soft": "#574a4d",
+        "way": "#41506b",
+        "mark": "#8c2f1f",
+        "rule": "#c4bbbb"
+      },
+      "dark": {
+        "paper": "#181416",
+        "leaf": "#231d20",
+        "ink": "#ede5e6",
+        "soft": "#bcacaf",
+        "way": "#aec0e4",
+        "mark": "#f2a48f",
+        "rule": "#4a3d41"
+      },
+      "type": "serif"
+    },
+    "warm": {
+      "light": {
+        "paper": "#f6eddc",
+        "leaf": "#fdf8ec",
+        "ink": "#2b2013",
+        "soft": "#5f4c33",
+        "way": "#83451a",
+        "mark": "#70540a",
+        "rule": "#d3c2a0"
+      },
+      "dark": {
+        "paper": "#1d160d",
+        "leaf": "#2a2015",
+        "ink": "#f3e8d5",
+        "soft": "#c5b294",
+        "way": "#f0b57c",
+        "mark": "#e8cb6a",
+        "rule": "#54432c"
+      },
+      "type": "serif"
+    }
+  },
+  "endings": {
+    "flowering": {
+      "titleKey": "ending.flowering"
+    },
+    "leaves": {
+      "titleKey": "ending.leaves"
+    },
+    "hoarfrost": {
+      "titleKey": "ending.hoarfrost"
+    },
+    "seed": {
+      "titleKey": "ending.seed"
+    }
+  },
+  "secrets": {
+    "letter": {
+      "titleKey": "secret.letter"
+    }
+  },
+  "calendar": {
+    "slots": [
+      {
+        "id": "evening",
+        "nameKey": "time.evening"
+      },
+      {
+        "id": "night",
+        "nameKey": "time.night"
+      },
+      {
+        "id": "small-hours",
+        "nameKey": "time.small-hours"
+      },
+      {
+        "id": "dawn",
+        "nameKey": "time.dawn"
+      }
+    ]
+  },
+  "combat": {
+    "attackStat": "strength",
+    "healthStat": "warmth",
+    "dice": {
+      "count": 2,
+      "sides": 6
+    },
+    "damageToEnemy": 2,
+    "damageToPlayer": 2
+  },
+  "sections": {
+    "start": {
+      "type": "input",
+      "titleKey": "place.start",
+      "mood": "calm",
+      "image": { "src": "images/gate.svg", "altKey": "image.gate" },
+      "textKey": "start.text",
+      "variable": "name",
+      "next": {
+        "to": "office"
+      }
+    },
+    "office": {
+      "type": "choices",
+      "titleKey": "place.office",
+      "mood": "calm",
+      "body": [
+        {
+          "textKey": "office.intro"
+        },
+        {
+          "textKey": "office.dream",
+          "when": {
+            "type": "lastEnding",
+            "ending": "hoarfrost"
+          }
+        },
+        {
+          "textKey": "office.familiar",
+          "when": {
+            "type": "endingsReached",
+            "atLeast": 1
+          }
+        },
+        {
+          "textKey": "office.photo",
+          "when": {
+            "type": "endingReached",
+            "ending": "flowering"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "read",
+          "textKey": "office.choice.read",
+          "to": "logbook"
+        },
+        {
+          "id": "go",
+          "textKey": "office.choice.go",
+          "to": "glasshouse",
+          "effects": [
+            {
+              "type": "addItem",
+              "item": "lantern"
+            }
+          ]
+        },
+        {
+          "id": "pot",
+          "textKey": "office.choice.pot",
+          "to": "cracked-pot",
+          "when": {
+            "type": "endingsReached",
+            "atLeast": 1
+          },
+          "ifLocked": "hide"
+        }
+      ]
+    },
+    "logbook": {
+      "type": "choices",
+      "titleKey": "place.logbook",
+      "mood": "calm",
+      "textKey": "logbook.text",
+      "onEnter": [
+        {
+          "type": "addKeyword",
+          "keyword": "valve-order"
+        },
+        {
+          "type": "advanceTime"
+        }
+      ],
+      "choices": [
+        {
+          "id": "go",
+          "textKey": "logbook.choice.go",
+          "to": "glasshouse",
+          "effects": [
+            {
+              "type": "addItem",
+              "item": "lantern"
+            }
+          ]
+        }
+      ]
+    },
+    "cracked-pot": {
+      "type": "choices",
+      "titleKey": "place.cracked-pot",
+      "mood": "tense",
+      "textKey": "cracked-pot.text",
+      "onEnter": [
+        {
+          "type": "addItem",
+          "item": "cellar-key"
+        }
+      ],
+      "choices": [
+        {
+          "id": "read",
+          "textKey": "cracked-pot.choice.read",
+          "to": "logbook"
+        },
+        {
+          "id": "go",
+          "textKey": "cracked-pot.choice.go",
+          "to": "glasshouse",
+          "effects": [
+            {
+              "type": "addItem",
+              "item": "lantern"
+            }
+          ]
+        }
+      ]
+    },
+    "glasshouse": {
+      "type": "choices",
+      "titleKey": "place.glasshouse",
+      "mood": "cold",
+      "image": { "src": "images/glasshouse.svg", "altKey": "image.glasshouse" },
+      "body": [
+        {
+          "textKey": "glasshouse.intro"
+        },
+        {
+          "textKey": "glasshouse.open",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "keyword",
+              "keyword": "vent-closed"
+            }
+          }
+        },
+        {
+          "textKey": "glasshouse.closed",
+          "when": {
+            "type": "keyword",
+            "keyword": "vent-closed"
+          }
+        },
+        {
+          "textKey": "glasshouse.late",
+          "when": {
+            "type": "any",
+            "of": [
+              {
+                "type": "timeSlot",
+                "slot": "dawn"
+              },
+              {
+                "type": "day",
+                "atLeast": 2
+              }
+            ]
+          }
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "changeStat",
+          "stat": "warmth",
+          "by": -1
+        }
+      ],
+      "choices": [
+        {
+          "id": "boiler",
+          "textKey": "glasshouse.choice.boiler",
+          "to": "boiler-room",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "timeSlot",
+                  "slot": "dawn"
+                },
+                {
+                  "type": "day",
+                  "atLeast": 2
+                }
+              ]
+            }
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "vent",
+          "textKey": "glasshouse.choice.vent",
+          "to": "ladder",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "vent-closed"
+                }
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "ferns",
+          "textKey": "glasshouse.choice.ferns",
+          "to": "ferns",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "visited",
+                  "section": "ferns"
+                }
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "seedlings",
+          "textKey": "glasshouse.choice.seedlings",
+          "to": "seedlings",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "visited",
+                  "section": "seedlings"
+                }
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "shed",
+          "textKey": "glasshouse.choice.shed",
+          "to": "shed",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "timeSlot",
+                  "slot": "dawn"
+                },
+                {
+                  "type": "day",
+                  "atLeast": 2
+                }
+              ]
+            }
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "trapdoor",
+          "textKey": "glasshouse.choice.trapdoor",
+          "to": "root-cellar",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "item",
+                "item": "cellar-key"
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "wrap",
+          "textKey": "glasshouse.choice.wrap",
+          "to": "swaddle",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "item",
+                "item": "blanket"
+              }
+            ]
+          },
+          "lockedTextKey": "glasshouse.locked.wrap",
+          "effects": [
+            {
+              "type": "removeItem",
+              "item": "blanket"
+            }
+          ]
+        },
+        {
+          "id": "daybreak",
+          "textKey": "glasshouse.choice.daybreak",
+          "to": "daybreak",
+          "when": {
+            "type": "any",
+            "of": [
+              {
+                "type": "timeSlot",
+                "slot": "dawn"
+              },
+              {
+                "type": "day",
+                "atLeast": 2
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        }
+      ]
+    },
+    "ladder": {
+      "type": "check",
+      "titleKey": "place.ladder",
+      "mood": "tense",
+      "image": { "src": "images/ladder.svg", "altKey": "image.ladder" },
+      "textKey": "ladder.text",
+      "check": {
+        "rule": "roll-under",
+        "dice": {
+          "count": 2,
+          "sides": 6
+        },
+        "stat": "wits",
+        "modifier": -1
+      },
+      "success": {
+        "to": "vent-fixed"
+      },
+      "failure": {
+        "to": "fall",
+        "effects": [
+          {
+            "type": "changeStat",
+            "stat": "warmth",
+            "by": -3
+          },
+          {
+            "type": "advanceTime"
+          }
+        ]
+      }
+    },
+    "vent-fixed": {
+      "type": "choices",
+      "titleKey": "place.vent-fixed",
+      "mood": "calm",
+      "textKey": "vent-fixed.text",
+      "onEnter": [
+        {
+          "type": "addKeyword",
+          "keyword": "vent-closed"
+        },
+        {
+          "type": "changeStat",
+          "stat": "care",
+          "by": 1
+        }
+      ],
+      "choices": [
+        {
+          "id": "down",
+          "textKey": "vent-fixed.choice.down",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "fall": {
+      "type": "choices",
+      "titleKey": "place.fall",
+      "mood": "cold",
+      "textKey": "fall.text",
+      "choices": [
+        {
+          "id": "retry",
+          "textKey": "fall.choice.retry",
+          "to": "ladder",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "timeSlot",
+                  "slot": "dawn"
+                },
+                {
+                  "type": "day",
+                  "atLeast": 2
+                }
+              ]
+            }
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "leave",
+          "textKey": "fall.choice.leave",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "ferns": {
+      "type": "choices",
+      "titleKey": "place.ferns",
+      "mood": "tense",
+      "textKey": "ferns.text",
+      "choices": [
+        {
+          "id": "scarf",
+          "textKey": "ferns.choice.scarf",
+          "to": "glasshouse",
+          "effects": [
+            {
+              "type": "changeStat",
+              "stat": "warmth",
+              "by": -1
+            },
+            {
+              "type": "changeStat",
+              "stat": "care",
+              "by": 2
+            },
+            {
+              "type": "addKeyword",
+              "keyword": "cat-friend"
+            }
+          ]
+        },
+        {
+          "id": "leave",
+          "textKey": "ferns.choice.leave",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "seedlings": {
+      "type": "choices",
+      "titleKey": "place.seedlings",
+      "mood": "cold",
+      "textKey": "seedlings.text",
+      "choices": [
+        {
+          "id": "move",
+          "textKey": "seedlings.choice.move",
+          "to": "glasshouse",
+          "effects": [
+            {
+              "type": "changeStat",
+              "stat": "warmth",
+              "by": -1
+            },
+            {
+              "type": "changeStat",
+              "stat": "care",
+              "by": 1
+            }
+          ]
+        },
+        {
+          "id": "leave",
+          "textKey": "seedlings.choice.leave",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "shed": {
+      "type": "choices",
+      "titleKey": "place.shed",
+      "mood": "calm",
+      "body": [
+        {
+          "textKey": "shed.intro"
+        },
+        {
+          "textKey": "shed.blanket",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "item",
+              "item": "blanket"
+            }
+          }
+        },
+        {
+          "textKey": "shed.oil",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "item",
+                  "item": "oil-can"
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "hub-oiled"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "textKey": "shed.matches",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "item",
+              "item": "matches"
+            }
+          }
+        },
+        {
+          "textKey": "shed.cat",
+          "when": {
+            "type": "keyword",
+            "keyword": "cat-friend"
+          }
+        },
+        {
+          "textKey": "shed.sore",
+          "when": {
+            "type": "keyword",
+            "keyword": "numb-hands"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "oil",
+          "textKey": "shed.choice.oil",
+          "to": "shed",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "item",
+                  "item": "oil-can"
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "hub-oiled"
+                }
+              }
+            ]
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "addItem",
+              "item": "oil-can"
+            }
+          ]
+        },
+        {
+          "id": "matches",
+          "textKey": "shed.choice.matches",
+          "to": "shed",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "item",
+              "item": "matches"
+            }
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "addItem",
+              "item": "matches"
+            }
+          ]
+        },
+        {
+          "id": "blanket",
+          "textKey": "shed.choice.blanket",
+          "to": "shed",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "item",
+              "item": "blanket"
+            }
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "addItem",
+              "item": "blanket"
+            }
+          ]
+        },
+        {
+          "id": "stove",
+          "textKey": "shed.choice.stove",
+          "to": "shed",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "any",
+              "of": [
+                {
+                  "type": "timeSlot",
+                  "slot": "dawn"
+                },
+                {
+                  "type": "day",
+                  "atLeast": 2
+                }
+              ]
+            }
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "changeStat",
+              "stat": "warmth",
+              "by": 3
+            },
+            {
+              "type": "advanceTime"
+            },
+            {
+              "type": "removeKeyword",
+              "keyword": "numb-hands"
+            }
+          ]
+        },
+        {
+          "id": "back",
+          "textKey": "shed.choice.back",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "boiler-room": {
+      "type": "choices",
+      "titleKey": "place.boiler-room",
+      "mood": "tense",
+      "image": { "src": "images/boiler.svg", "altKey": "image.boiler" },
+      "body": [
+        {
+          "textKey": "boiler-room.intro"
+        },
+        {
+          "textKey": "boiler-room.stuck",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "keyword",
+              "keyword": "wheel-open"
+            }
+          }
+        },
+        {
+          "textKey": "boiler-room.dry",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "wheel-open"
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "hub-oiled"
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "item",
+                  "item": "oil-can"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "textKey": "boiler-room.free",
+          "when": {
+            "type": "keyword",
+            "keyword": "wheel-open"
+          }
+        },
+        {
+          "textKey": "boiler-room.late",
+          "when": {
+            "type": "timeSlot",
+            "slot": "small-hours"
+          }
+        },
+        {
+          "textKey": "boiler-room.sore",
+          "when": {
+            "type": "keyword",
+            "keyword": "numb-hands"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "force",
+          "textKey": "boiler-room.choice.force",
+          "to": "wheel",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "wheel-open"
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "hub-oiled"
+                }
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "again",
+          "textKey": "boiler-room.choice.again",
+          "to": "wheel-oiled",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "wheel-open"
+                }
+              },
+              {
+                "type": "keyword",
+                "keyword": "hub-oiled"
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "oil",
+          "textKey": "boiler-room.choice.oil",
+          "to": "wheel-oiled",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "keyword",
+                  "keyword": "wheel-open"
+                }
+              },
+              {
+                "type": "item",
+                "item": "oil-can"
+              }
+            ]
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "removeItem",
+              "item": "oil-can"
+            },
+            {
+              "type": "addKeyword",
+              "keyword": "hub-oiled"
+            }
+          ]
+        },
+        {
+          "id": "valves",
+          "textKey": "boiler-room.choice.valves",
+          "to": "valves",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "keyword",
+                "keyword": "wheel-open"
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "back",
+          "textKey": "boiler-room.choice.back",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "wheel": {
+      "type": "combat",
+      "titleKey": "place.wheel",
+      "mood": "tense",
+      "image": { "src": "images/boiler.svg", "altKey": "image.boiler" },
+      "textKey": "wheel.text",
+      "enemy": {
+        "nameKey": "enemy.wheel",
+        "attack": 4,
+        "health": 6
+      },
+      "victory": {
+        "to": "wheel-open"
+      },
+      "defeat": {
+        "to": "frozen-hands"
+      },
+      "flee": {
+        "to": "boiler-room",
+        "effects": [
+          {
+            "type": "changeStat",
+            "stat": "warmth",
+            "by": -1
+          }
+        ]
+      }
+    },
+    "wheel-oiled": {
+      "type": "combat",
+      "titleKey": "place.wheel-oiled",
+      "mood": "tense",
+      "image": { "src": "images/boiler.svg", "altKey": "image.boiler" },
+      "textKey": "wheel-oiled.text",
+      "enemy": {
+        "nameKey": "enemy.wheel",
+        "attack": 2,
+        "health": 6
+      },
+      "victory": {
+        "to": "wheel-open"
+      },
+      "defeat": {
+        "to": "frozen-hands"
+      },
+      "flee": {
+        "to": "boiler-room",
+        "effects": [
+          {
+            "type": "changeStat",
+            "stat": "warmth",
+            "by": -1
+          }
+        ]
+      }
+    },
+    "wheel-open": {
+      "type": "choices",
+      "titleKey": "place.wheel-open",
+      "mood": "tense",
+      "textKey": "wheel-open.text",
+      "onEnter": [
+        {
+          "type": "addKeyword",
+          "keyword": "wheel-open"
+        }
+      ],
+      "choices": [
+        {
+          "id": "next",
+          "textKey": "wheel-open.choice.next",
+          "to": "valves"
+        }
+      ]
+    },
+    "valves": {
+      "type": "choices",
+      "titleKey": "place.valves",
+      "mood": "tense",
+      "textKey": "valves.text",
+      "choices": [
+        {
+          "id": "logbook",
+          "textKey": "valves.choice.logbook",
+          "to": "furnace",
+          "when": {
+            "type": "keyword",
+            "keyword": "valve-order"
+          },
+          "lockedTextKey": "valves.locked.logbook"
+        },
+        {
+          "id": "blue",
+          "textKey": "valves.choice.blue",
+          "to": "furnace",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "keyword",
+              "keyword": "valve-order"
+            }
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "red",
+          "textKey": "valves.choice.red",
+          "to": "hiss",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "keyword",
+              "keyword": "valve-order"
+            }
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "back",
+          "textKey": "valves.choice.back",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "hiss": {
+      "type": "choices",
+      "titleKey": "place.hiss",
+      "mood": "cold",
+      "textKey": "hiss.text",
+      "onEnter": [
+        {
+          "type": "changeStat",
+          "stat": "warmth",
+          "by": -3
+        }
+      ],
+      "choices": [
+        {
+          "id": "retry",
+          "textKey": "hiss.choice.retry",
+          "to": "valves"
+        }
+      ]
+    },
+    "furnace": {
+      "type": "choices",
+      "titleKey": "place.furnace",
+      "mood": "tense",
+      "body": [
+        {
+          "textKey": "furnace.intro"
+        },
+        {
+          "textKey": "furnace.again",
+          "when": {
+            "type": "visited",
+            "section": "pilot"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "match",
+          "textKey": "furnace.choice.match",
+          "to": "lit",
+          "when": {
+            "type": "item",
+            "item": "matches"
+          },
+          "lockedTextKey": "furnace.locked.match"
+        },
+        {
+          "id": "lantern",
+          "textKey": "furnace.choice.lantern",
+          "to": "pilot",
+          "when": {
+            "type": "item",
+            "item": "lantern"
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "back",
+          "textKey": "furnace.choice.back",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "pilot": {
+      "type": "check",
+      "titleKey": "place.pilot",
+      "mood": "tense",
+      "textKey": "pilot.text",
+      "check": {
+        "rule": "roll-over",
+        "dice": {
+          "count": 2,
+          "sides": 6
+        },
+        "difficulty": 14,
+        "stat": "wits"
+      },
+      "success": {
+        "to": "lit"
+      },
+      "failure": {
+        "to": "furnace",
+        "effects": [
+          {
+            "type": "changeStat",
+            "stat": "warmth",
+            "by": -1
+          },
+          {
+            "type": "advanceTime"
+          }
+        ]
+      }
+    },
+    "lit": {
+      "type": "choices",
+      "titleKey": "place.lit",
+      "mood": "warm",
+      "textKey": "lit.text",
+      "onEnter": [
+        {
+          "type": "changeStat",
+          "stat": "warmth",
+          "by": 4
+        }
+      ],
+      "choices": [
+        {
+          "id": "up",
+          "textKey": "lit.choice.up",
+          "to": "vigil"
+        }
+      ]
+    },
+    "vigil": {
+      "type": "choices",
+      "titleKey": "place.vigil",
+      "mood": "warm",
+      "body": [
+        {
+          "textKey": "vigil.intro"
+        },
+        {
+          "textKey": "vigil.closed",
+          "when": {
+            "type": "keyword",
+            "keyword": "vent-closed"
+          }
+        },
+        {
+          "textKey": "vigil.draught",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "keyword",
+              "keyword": "vent-closed"
+            }
+          }
+        },
+        {
+          "textKey": "vigil.cat",
+          "when": {
+            "type": "keyword",
+            "keyword": "cat-friend"
+          }
+        },
+        {
+          "textKey": "vigil.late",
+          "when": {
+            "type": "any",
+            "of": [
+              {
+                "type": "timeSlot",
+                "slot": "dawn"
+              },
+              {
+                "type": "day",
+                "atLeast": 2
+              }
+            ]
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "watch",
+          "textKey": "vigil.choice.watch",
+          "to": "bloom",
+          "when": {
+            "type": "all",
+            "of": [
+              {
+                "type": "keyword",
+                "keyword": "vent-closed"
+              },
+              {
+                "type": "stat",
+                "stat": "care",
+                "atLeast": 2
+              },
+              {
+                "type": "not",
+                "condition": {
+                  "type": "any",
+                  "of": [
+                    {
+                      "type": "timeSlot",
+                      "slot": "dawn"
+                    },
+                    {
+                      "type": "day",
+                      "atLeast": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "ifLocked": "hide"
+        },
+        {
+          "id": "stay",
+          "textKey": "vigil.choice.stay",
+          "to": "leaves",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "all",
+              "of": [
+                {
+                  "type": "keyword",
+                  "keyword": "vent-closed"
+                },
+                {
+                  "type": "stat",
+                  "stat": "care",
+                  "atLeast": 2
+                },
+                {
+                  "type": "not",
+                  "condition": {
+                    "type": "any",
+                    "of": [
+                      {
+                        "type": "timeSlot",
+                        "slot": "dawn"
+                      },
+                      {
+                        "type": "day",
+                        "atLeast": 2
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "ifLocked": "hide"
+        }
+      ]
+    },
+    "swaddle": {
+      "type": "choices",
+      "titleKey": "place.swaddle",
+      "mood": "calm",
+      "textKey": "swaddle.text",
+      "choices": [
+        {
+          "id": "wait",
+          "textKey": "swaddle.choice.wait",
+          "to": "leaves"
+        }
+      ]
+    },
+    "daybreak": {
+      "type": "choices",
+      "titleKey": "place.daybreak",
+      "mood": "cold",
+      "textKey": "daybreak.text",
+      "choices": [
+        {
+          "id": "cover",
+          "textKey": "daybreak.choice.cover",
+          "to": "leaves",
+          "when": {
+            "type": "item",
+            "item": "blanket"
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "removeItem",
+              "item": "blanket"
+            }
+          ]
+        },
+        {
+          "id": "wait",
+          "textKey": "daybreak.choice.wait",
+          "to": "frost"
+        }
+      ]
+    },
+    "numb": {
+      "type": "choices",
+      "titleKey": "place.numb",
+      "mood": "cold",
+      "textKey": "numb.text",
+      "onEnter": [
+        {
+          "type": "setStat",
+          "stat": "warmth",
+          "value": 5
+        },
+        {
+          "type": "advanceTime"
+        }
+      ],
+      "choices": [
+        {
+          "id": "up",
+          "textKey": "numb.choice.up",
+          "to": "shed"
+        }
+      ]
+    },
+    "frozen-hands": {
+      "type": "choices",
+      "titleKey": "place.frozen-hands",
+      "mood": "cold",
+      "textKey": "frozen-hands.text",
+      "onEnter": [
+        {
+          "type": "setStat",
+          "stat": "warmth",
+          "value": 3
+        },
+        {
+          "type": "addKeyword",
+          "keyword": "numb-hands"
+        }
+      ],
+      "choices": [
+        {
+          "id": "back",
+          "textKey": "frozen-hands.choice.back",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "root-cellar": {
+      "type": "choices",
+      "titleKey": "place.root-cellar",
+      "mood": "warm",
+      "textKey": "root-cellar.text",
+      "choices": [
+        {
+          "id": "tap",
+          "textKey": "root-cellar.choice.tap",
+          "to": "seed-tin"
+        },
+        {
+          "id": "back",
+          "textKey": "root-cellar.choice.back",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "seed-tin": {
+      "type": "choices",
+      "titleKey": "place.seed-tin",
+      "mood": "warm",
+      "textKey": "seed-tin.text",
+      "onEnter": [
+        {
+          "type": "discoverSecret",
+          "secret": "letter"
+        }
+      ],
+      "choices": [
+        {
+          "id": "plant",
+          "textKey": "seed-tin.choice.plant",
+          "to": "heir"
+        },
+        {
+          "id": "back",
+          "textKey": "seed-tin.choice.back",
+          "to": "glasshouse"
+        }
+      ]
+    },
+    "bloom": {
+      "type": "ending",
+      "titleKey": "place.bloom",
+      "mood": "warm",
+      "image": { "src": "images/bloom.svg", "altKey": "image.bloom" },
+      "textKey": "bloom.text",
+      "ending": "flowering"
+    },
+    "leaves": {
+      "type": "ending",
+      "titleKey": "place.leaves",
+      "mood": "calm",
+      "ending": "leaves",
+      "body": [
+        {
+          "textKey": "leaves.text"
+        },
+        {
+          "textKey": "leaves.seed",
+          "when": {
+            "type": "secretDiscovered",
+            "secret": "letter"
+          }
+        }
+      ]
+    },
+    "frost": {
+      "type": "ending",
+      "titleKey": "place.frost",
+      "mood": "cold",
+      "textKey": "frost.text",
+      "ending": "hoarfrost"
+    },
+    "heir": {
+      "type": "ending",
+      "titleKey": "place.heir",
+      "mood": "warm",
+      "textKey": "heir.text",
+      "ending": "seed"
+    }
+  }
+}

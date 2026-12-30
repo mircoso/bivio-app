@@ -1,0 +1,95 @@
+/** The examples of the author guide are books the checker accepts. */
+import { readFileSync } from 'node:fs';
+import { reviewStory } from '@bivio/engine/check';
+import { describe, expect, it } from 'vitest';
+
+const guide = readFileSync(
+  new URL('../../../docs/authoring.md', import.meta.url),
+  'utf8',
+).replaceAll('\r', '');
+
+/** The JSON block that follows the name of a file in the guide. */
+function example(file: string): Record<string, unknown> {
+  const at = guide.indexOf(`\`${file}\``);
+  const block = at < 0 ? null : /```json\n([\s\S]*?)\n```/.exec(guide.slice(at));
+  if (!block?.[1]) {
+    throw new Error(`The guide gives no ${file}`);
+  }
+  return JSON.parse(block[1]) as Record<string, unknown>;
+}
+
+type Parts = Record<string, Record<string, unknown>>;
+type Shore = { choices: Record<string, unknown>[] };
+
+const folder = 'stories/the-lighthouse';
+const errorsOf = (story: unknown, texts: unknown) =>
+  reviewStory({ story, locales: { en: texts } }).findings;
+
+describe('the author guide', () => {
+  it('gives a small book with nothing to report, and walkthroughs that arrive', () => {
+    const review = reviewStory({
+      story: example(`${folder}/story.json`),
+      locales: { en: example(`${folder}/locales/en.json`) },
+      walkthroughs: example(`${folder}/walkthroughs.json`),
+    });
+
+    expect(review.findings).toEqual([]);
+    expect(review.report?.walkthroughs).toEqual({ passed: 2, total: 2 });
+  });
+
+  it('shows a fight and a calendar with every field they need', () => {
+    const story = example(`${folder}/story.json`) as unknown as Parts;
+    const parts = example('fight-and-calendar.json') as unknown as Parts;
+    const sections = { ...story.sections, ...parts.sections } as Record<string, unknown>;
+    const shore = sections.shore as Shore;
+    const whole = {
+      ...story,
+      ...parts,
+      stats: { ...story.stats, ...parts.stats },
+      sections: {
+        ...sections,
+        shore: {
+          ...shore,
+          choices: [...shore.choices, { id: 'guard', textKey: 'shore.leave', to: 'guard' }],
+        },
+      },
+    };
+    const texts = {
+      ...example(`${folder}/locales/en.json`),
+      'stat.strength': 'Strength',
+      'stat.health': 'Health',
+      'enemy.guard': 'A guard',
+      'guard.text': 'Someone bars the way.',
+      'time.day': 'day',
+      'time.night': 'night',
+    };
+
+    expect(errorsOf(whole, texts)).toEqual([]);
+  });
+
+  it('shows what changes with the page, the clock and the groups of choices', () => {
+    const story = example(`${folder}/story.json`) as unknown as Parts;
+    const parts = example('places-and-groups.json') as unknown as Parts;
+    const whole = { ...story, ...parts, sections: { ...story.sections, ...parts.sections } };
+    const texts = {
+      ...example(`${folder}/locales/en.json`),
+      'group.here': 'Here',
+      'group.go': 'Go',
+      'time.day': 'day',
+      'time.night': 'night',
+      'shore.first': 'The tide has just turned.',
+      'shore.wait': 'Wait',
+      'dusk.text': 'It is dark.',
+    };
+
+    const review = reviewStory({
+      story: whole,
+      locales: { en: texts },
+      walkthroughs: example(`${folder}/walkthroughs.json`),
+    });
+
+    expect(review.findings).toEqual([]);
+    expect(review.report?.walkthroughs).toEqual({ passed: 2, total: 2 });
+    expect(review.report?.complete).toBe(true);
+  });
+});

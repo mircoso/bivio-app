@@ -1,0 +1,212 @@
+{
+  "story.title": "La notte della serra",
+  "story.description": "La prima notte di guardia in una grande serra, mentre una pianta che fiorisce ogni ventun anni sta per aprirsi.",
+
+  "stat.warmth": "Calore",
+  "stat.strength": "Forza",
+  "stat.wits": "Ingegno",
+  "stat.care": "Premura",
+
+  "item.lantern": "Lanterna",
+  "item.matches": "Scatola di fiammiferi",
+  "item.oil-can": "Oliatore",
+  "item.blanket": "Coperta di lana",
+  "item.cellar-key": "Chiavetta d’ottone",
+
+  "time.evening": "Sera",
+  "time.night": "Notte",
+  "time.small-hours": "Notte fonda",
+  "time.dawn": "Alba",
+
+  "enemy.wheel": "La ruota arrugginita",
+
+  "ending.flowering": "La fioritura",
+  "ending.leaves": "Foglie verdi",
+  "ending.hoarfrost": "La brina",
+  "ending.seed": "Il seme di Ottavia",
+
+  "secret.letter": "Il barattolo di latta",
+
+  "note.valve-order": "Sai in che ordine aprire le valvole",
+  "note.vent-closed": "Hai chiuso il riquadro del tetto",
+  "note.cat-friend": "Prezzemolo si fida di te",
+  "note.numb-hands": "Hai le mani intorpidite",
+
+  "start.text": "Il cancello dell’Orto Belvedere si chiude alle tue spalle con un colpo secco. È la tua prima notte di guardia: fino al mattino la grande serra, le sue piante e la caldaia sono affare tuo. Il termometro accanto alla porta segna tre gradi sotto zero, e scende. Sul registro dei turni, aperto sotto la tettoia, c’è una riga vuota con la data di oggi. Firma: come ti chiami?",
+
+  "office.intro": "L’ufficio sa di terra asciutta e di caffè vecchio. In mezzo alla scrivania, fermato da un sasso, c’è un biglietto: «{name}, la pianta-lanterna ha il bocciolo. Fiorisce una volta ogni ventun anni e la notte è questa, se la serra resta calda. La caldaia fa i capricci. Il resto è nel mio quaderno. Ottavia»",
+  "office.dream": "Il biglietto ti mette a disagio prima ancora che tu arrivi in fondo. Hai in mente foglie nere e vetri bianchi, come il resto di un brutto sogno.",
+  "office.familiar": "Hai l’impressione di averla già vissuta, questa notte. Soprattutto, continui a guardare il vaso crepato accanto alla porta.",
+  "office.photo": "Sulla parete, accanto alla finestra, c’è una fotografia di un fiore bianco che apre le braccia nel buio. Non ricordavi di averla vista.",
+  "office.choice.read": "Leggi il quaderno di Ottavia",
+  "office.choice.go": "Prendi la lanterna e vai nella serra",
+  "office.choice.pot": "Solleva il vaso crepato",
+
+  "logbook.text": "Il quaderno è fitto di date, semine e guerre contro le lumache. Leggi più del previsto, finché trovi quello che serve: «Se la caldaia tace: prima la ruota grande, poi la valvola azzurra, che porta l’acqua, e solo alla fine la rossa, che porta il fuoco. Mai il contrario.» Quando alzi gli occhi, l’orologio ha fatto un bel salto in avanti.",
+  "logbook.choice.go": "Chiudi il quaderno, prendi la lanterna e vai nella serra",
+
+  "cracked-pot.text": "Sotto il vaso, in un cerchio di terriccio, c’è una chiavetta d’ottone con un’etichetta: «Botola, ala nord. Per chi torna.» Non sai spiegare come facevi a saperlo. La metti in tasca.",
+  "cracked-pot.choice.read": "Leggi anche il quaderno di Ottavia",
+  "cracked-pot.choice.go": "Prendi la lanterna e vai nella serra",
+
+  "glasshouse.intro": "La grande serra è una cattedrale di ferro e vetro, e il tuo fiato fa le nuvole. Al centro, in una vasca di pietra, la pianta-lanterna regge un bocciolo grosso come un pugno, ancora chiuso. I tubi lungo i muri sono gelati.",
+  "glasshouse.open": "Lassù un riquadro del tetto è rimasto spalancato, e l’aria gelida scende dritta sulla vasca.",
+  "glasshouse.closed": "Il riquadro del tetto adesso è chiuso: sulla vasca non soffia più niente.",
+  "glasshouse.late": "Dietro i vetri il nero è diventato grigio. La notte è finita.",
+  "glasshouse.choice.boiler": "Scendi nel locale della caldaia",
+  "glasshouse.choice.vent": "Sali a chiudere il riquadro del tetto",
+  "glasshouse.choice.ferns": "Cerca che cosa fruscia tra le felci",
+  "glasshouse.choice.seedlings": "Controlla le piantine dell’ala nord",
+  "glasshouse.choice.shed": "Vai nel capanno degli attrezzi",
+  "glasshouse.choice.trapdoor": "Apri la botola con la chiavetta d’ottone",
+  "glasshouse.choice.wrap": "Avvolgi la vasca nella coperta e veglia la pianta",
+  "glasshouse.locked.wrap": "Ti servirebbero qualcosa di caldo da metterle intorno e ancora un po’ di buio.",
+  "glasshouse.choice.daybreak": "Guarda il cielo: è mattina",
+
+  "ladder.text": "La scala a pioli è lunga e il ferro è così freddo che si appiccica alle dita. Il riquadro è a sei metri da terra, con la manovella coperta di ghiaccio. Per fortuna la scala ha due ganci che si aggrappano al telaio del tetto: ti serve solo l’appoggio giusto.",
+
+  "vent-fixed.text": "Incastri un piede contro il montante, liberi la manovella a colpi di manico e giri. Il riquadro scende cigolando e si chiude. Il silenzio che resta è già un poco più tiepido.",
+  "vent-fixed.choice.down": "Scendi",
+
+  "fall.text": "Il piede scivola sul ghiaccio. Ti aggrappi al montante, perdi la presa e atterri di schiena su un mucchio di sacchi. Niente di rotto, ma ci metti un bel po’ a riprendere fiato, e intanto il freddo ti entra nelle ossa.",
+  "fall.choice.retry": "Riprova a salire",
+  "fall.choice.leave": "Lascia perdere il tetto e torna tra le piante",
+
+  "ferns.text": "Due occhi gialli. È Prezzemolo, il gatto dell’orto, raggomitolato in un vaso vuoto. Trema tanto che il vaso tintinna contro i mattoni.",
+  "ferns.choice.scarf": "Avvolgilo nella tua sciarpa",
+  "ferns.choice.leave": "Lascialo dov’è: hai altro a cui pensare",
+
+  "seedlings.text": "Nell’ala nord un centinaio di vasetti sta allineato contro il vetro, il posto peggiore di tutta la serra. Le foglioline più vicine hanno già il bordo lucido di ghiaccio.",
+  "seedlings.choice.move": "Sposta i vasetti al centro, sullo scaffale, uno per uno",
+  "seedlings.choice.leave": "Non c’è tempo: torna indietro",
+
+  "shed.intro": "Il capanno è piccolo e sa di paraffina. In un angolo c’è una stufetta.",
+  "shed.blanket": "Una coperta di lana pende da un chiodo.",
+  "shed.oil": "Sullo scaffale, tra i barattoli, c’è un oliatore.",
+  "shed.matches": "Sul ripiano più basso sta una scatola di fiammiferi.",
+  "shed.cat": "Prezzemolo ti ha seguito fin qui e si è piazzato davanti alla stufetta, come se l’avesse accesa lui.",
+  "shed.sore": "Le dita ti fanno ancora male per la ruota: un po’ di fuoco non guasterebbe.",
+  "shed.choice.oil": "Prendi l’oliatore",
+  "shed.choice.matches": "Prendi i fiammiferi",
+  "shed.choice.blanket": "Prendi la coperta",
+  "shed.choice.stove": "Accendi la stufetta e scaldati un po’",
+  "shed.choice.back": "Torna nella serra",
+
+  "boiler-room.intro": "Diciotto gradini ti portano alla caldaia, un animale di ghisa accucciato nel buio. Il fuoco è spento. Dalla parete spuntano una ruota grande come un timone e due valvole, una azzurra e una rossa.",
+  "boiler-room.stuck": "La ruota è incrostata di ruggine e brina.",
+  "boiler-room.dry": "Il mozzo è secco da anni: un po’ d’olio farebbe una bella differenza.",
+  "boiler-room.free": "La ruota, adesso, gira libera.",
+  "boiler-room.late": "L’orologio sopra la porta segna le tre passate.",
+  "boiler-room.sore": "Solo a guardarla, le mani ti dolgono ancora.",
+  "boiler-room.choice.force": "Afferra la ruota e forzala",
+  "boiler-room.choice.again": "Riprova con la ruota oliata",
+  "boiler-room.choice.oil": "Olia il mozzo, poi forza la ruota",
+  "boiler-room.choice.valves": "Vai alle valvole",
+  "boiler-room.choice.back": "Torna su nella serra",
+
+  "wheel.text": "Pianti i piedi, stringi i raggi gelati e tiri. La ruota non si muove. Poi si muove, ma nella direzione sbagliata. Sarà una faccenda lunga: o la spunti tu o la spunta lei.",
+
+  "wheel-oiled.text": "L’olio è sceso nel mozzo. Pianti i piedi, stringi i raggi gelati e tiri: stavolta la ruggine scricchiola e cede un dito alla volta. Ti resta comunque da sudare.",
+
+  "wheel-open.text": "Con un gemito che senti fin nei denti, la ruota cede e gira. Nei tubi qualcosa si risveglia. Ora tocca alle valvole.",
+  "wheel-open.choice.next": "Passa alle valvole",
+
+  "valves.text": "Due valvole, due colori. Aprirle nell’ordine sbagliato con la caldaia gelata è una pessima idea.",
+  "valves.choice.logbook": "Fai come dice il quaderno: prima l’azzurra, poi la rossa",
+  "valves.locked.logbook": "Non sai in che ordine vadano aperte.",
+  "valves.choice.blue": "Tira a indovinare: apri prima l’azzurra",
+  "valves.choice.red": "Tira a indovinare: apri prima la rossa",
+  "valves.choice.back": "Lascia stare e torna su",
+
+  "hiss.text": "Un colpo secco, poi un fischio. Da una giuntura esce un getto d’acqua gelata che ti prende in pieno. Richiudi la valvola rossa più in fretta che puoi, con le maniche incollate alle braccia.",
+  "hiss.choice.retry": "Riprova, con calma",
+
+  "furnace.intro": "L’acqua gorgoglia nei tubi. Manca solo il fuoco: il carbone è già nel focolare, lo sportello è aperto, la fiammella pilota è spenta.",
+  "furnace.again": "L’odore di carta bruciata ricorda che il primo tentativo è andato a vuoto.",
+  "furnace.choice.match": "Strofina un fiammifero",
+  "furnace.locked.match": "Non hai niente con cui accendere. Forse nel capanno.",
+  "furnace.choice.lantern": "Usa la fiamma della lanterna e un ricciolo di carta",
+  "furnace.choice.back": "Torna su nella serra",
+
+  "pilot.text": "Sganci il vetro della lanterna, arrotoli stretta una pagina di un vecchio catalogo di bulbi e avvicini la fiamma allo spioncino. Il tiraggio fa di tutto per mangiarsela: ci vogliono sveltezza e un po’ di testa.",
+
+  "lit.text": "La fiamma prende, il carbone si arrossa, la caldaia tossisce e poi canta. Uno dopo l’altro i tubi cominciano a ticchettare. Sali la scala con la faccia che scotta.",
+  "lit.choice.up": "Torna dalla pianta-lanterna",
+
+  "vigil.intro": "Ti siedi sul bordo della vasca. Il tepore sale dal pavimento, i vetri si appannano, la serra ricomincia a respirare.",
+  "vigil.closed": "Con il tetto chiuso, il caldo resta raccolto intorno al bocciolo.",
+  "vigil.draught": "Dal riquadro aperto scende ancora un filo di gelo, proprio sopra la vasca.",
+  "vigil.cat": "Prezzemolo arriva, gira due volte su se stesso e si addormenta sui tuoi piedi.",
+  "vigil.late": "Fuori è già chiaro. Se doveva succedere di notte, la notte è passata.",
+  "vigil.choice.watch": "Abbassa la lanterna e aspetta",
+  "vigil.choice.stay": "Resta accanto alla pianta fino al cambio del turno",
+
+  "swaddle.text": "Giri la coperta di lana intorno alla vasca, la rimbocchi come un letto e ci appoggi vicino la lanterna. È poco, ma è quello che hai. Ti siedi con la schiena contro la pietra e conti i respiri.",
+  "swaddle.choice.wait": "Veglia fino al mattino",
+
+  "daybreak.text": "La luce entra di taglio e mostra tutto: la brina sui vetri, le foglie più basse arricciate. La caldaia è ancora muta.",
+  "daybreak.choice.cover": "Metti la coperta intorno alla pianta, meglio tardi che mai",
+  "daybreak.choice.wait": "Aspetta che arrivi Ottavia",
+
+  "numb.text": "Le dita non rispondono più. Raggiungi il capanno quasi a tentoni, ti rannicchi accanto alla stufetta e per un po’ il mondo si spegne. Quando riapri gli occhi hai di nuovo le mani, e meno notte davanti.",
+  "numb.choice.up": "Rimettiti in piedi",
+
+  "frozen-hands.text": "Vince la ruota. Le mani si aprono da sole, rosse e poi bianche, e per scaldarle devi infilarle sotto le ascelle e camminare avanti e indietro finché il formicolio fa male.",
+  "frozen-hands.choice.back": "Torna nella serra a riprendere fiato",
+
+  "root-cellar.text": "La botola dell’ala nord si apre su pochi gradini. Sotto la serra corre un vecchio condotto di mattoni, dove arriva l’acqua di una sorgente tiepida. Un rubinetto d’ottone lo collega alla vasca della pianta-lanterna.",
+  "root-cellar.choice.tap": "Apri il rubinetto",
+  "root-cellar.choice.back": "Richiudi e torna su",
+
+  "seed-tin.text": "L’acqua tiepida comincia a scorrere sotto il pavimento. Dietro il rubinetto trovi un barattolo di latta con dentro un seme nero e lucido, e un foglio: «A chi trova questo barattolo: la pianta l’ha seminata mio padre, in una notte come la tua. Il prossimo seme tocca a te. Ottavia»",
+  "seed-tin.choice.plant": "Pianta il seme accanto alla pianta madre",
+  "seed-tin.choice.back": "Rimetti tutto al suo posto e torna nella serra",
+
+  "bloom.text": "Poco prima dell’alba il bocciolo si muove. Si apre un petalo alla volta, bianco, e dal fondo viene una luce pallida che disegna le ombre delle felci sui vetri. Dura meno di un’ora. Quando Ottavia arriva, trova sul registro il tuo nome e sotto, scritta in fretta, una sola parola: «Fiorita».",
+
+  "leaves.text": "Al cambio del turno la pianta-lanterna è viva: foglie verdi, gambo sodo. Il bocciolo però è rimasto chiuso, e presto cadrà. Ottavia lo guarda a lungo. «Tra ventun anni ci riprova», dice. «Intanto è qui.» Poi ti offre il caffè.",
+  "leaves.seed": "Sotto il pavimento, l’acqua tiepida continua a scorrere. Il seme è ancora nel barattolo, e aspetta qualcuno che decida di piantarlo.",
+
+  "frost.text": "Quando Ottavia arriva, il bocciolo pende nero sul bordo della vasca. Non ti sgrida. Si toglie il cappotto, te lo mette sulle spalle e va a guardare la caldaia. «La prima notte», dice, «insegna la serra. Domani ti faccio vedere la ruota.»",
+
+  "heir.text": "Scavi con un dito una buca piccola nella terra, adesso tiepida, e ci lasci cadere il seme. Ottavia arriva con il primo sole, vede la terra smossa e il barattolo vuoto, e per un bel pezzo non dice niente. Poi ti mette in mano il suo quaderno. «Scrivi la data», dice. «E il tuo nome, {name}.»",
+
+  "cover.alt": "Una serra di ferro e vetro nella notte, illuminata da dentro; al centro, il bocciolo chiuso di una pianta.",
+  "image.gate": "La porta della serra di notte: accanto, un termometro quasi a fondo scala; davanti, il registro dei turni aperto sotto la tettoia.",
+  "image.glasshouse": "L’interno della grande serra: archi di ferro, vetri scuri, tubi coperti di ghiaccio e, al centro, una vasca di pietra con la pianta dal bocciolo ancora chiuso.",
+  "image.ladder": "Una scala a pioli vista dal basso sale fino a un riquadro del tetto spalancato sulle stelle, con la manovella coperta di ghiaccio.",
+  "image.boiler": "La caldaia di ghisa spenta nel buio, con una grande ruota arrugginita e due valvole, una azzurra e una rossa.",
+  "image.bloom": "Il fiore bianco, completamente aperto, manda una luce pallida che disegna le ombre delle felci sui vetri.",
+
+  "place.start": "Al cancello",
+  "place.office": "L’ufficio",
+  "place.logbook": "Il registro",
+  "place.cracked-pot": "Il vaso incrinato",
+  "place.glasshouse": "La grande serra",
+  "place.ladder": "La scala",
+  "place.vent-fixed": "Lo sportello sul tetto",
+  "place.fall": "Scivolone sul ghiaccio",
+  "place.ferns": "Tra le felci",
+  "place.seedlings": "I semenzali",
+  "place.shed": "Il capanno",
+  "place.boiler-room": "La sala della caldaia",
+  "place.wheel": "Il volantino arrugginito",
+  "place.wheel-oiled": "Il volantino oliato",
+  "place.wheel-open": "Il volantino cede",
+  "place.valves": "Le due valvole",
+  "place.hiss": "Il giunto che schizza",
+  "place.furnace": "Il focolare",
+  "place.pilot": "Accendere il fuoco",
+  "place.lit": "La caldaia canta",
+  "place.vigil": "La veglia",
+  "place.swaddle": "La vasca fasciata",
+  "place.daybreak": "L’alba",
+  "place.numb": "Intirizziti",
+  "place.frozen-hands": "Le mani gelate",
+  "place.root-cellar": "Il vecchio canale",
+  "place.seed-tin": "La scatola di latta",
+  "place.bloom": "La fioritura",
+  "place.leaves": "Foglie verdi",
+  "place.frost": "La brina",
+  "place.heir": "Il nuovo seme"
+}

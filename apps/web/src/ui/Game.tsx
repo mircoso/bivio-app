@@ -1,0 +1,195 @@
+/** A game in progress: the page, what just happened, what can be done and the character sheet. */
+import type { Action, GameState } from '@bivio/engine';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Book, BookText } from '../books/catalogue';
+import type { Snapshot } from '../game/controller';
+import { mapOf } from '../game/map';
+import { Actions } from './Actions';
+import { MapPanel } from './MapPanel';
+import { useMoodTheme } from './mood';
+import { SaveStatus } from './SaveStatus';
+import { Confirm } from './Confirm';
+import { Picture } from './Picture';
+import { Sheet } from './Sheet';
+import { StepReport } from './StepReport';
+import { useBookWords } from './words';
+
+export interface GameProps {
+  book: Book;
+  text: BookText;
+  snapshot: Snapshot;
+  state: GameState;
+  acted: RefObject<boolean>;
+  onAction: (from: GameState, action: Action) => void;
+  onRestart: () => void;
+  onSaves: () => void;
+}
+
+/**
+ * Alt and M opens and closes the map; with Ctrl too it is AltGr, which types a character. Another
+ * panel or a question has the reader's attention first: the map is not put over it.
+ */
+function useMapShortcut(toggle: () => void) {
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.code === 'KeyM' && event.altKey && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        if (!document.querySelector('dialog[open]:not([data-panel="map"])')) {
+          toggle();
+        }
+      }
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  }, [toggle]);
+}
+
+/** Counts the states shown, so that each one can be told from the one before. */
+function useTurn(state: GameState): number {
+  const [turn, setTurn] = useState({ state, number: 0 });
+  if (turn.state !== state) {
+    setTurn({ state, number: turn.number + 1 });
+  }
+  return turn.number;
+}
+
+/**
+ * After an action the focus goes to the new page, unless the reader is still where they were and
+ * the control they used is still there, as when fighting round after round.
+ */
+function useFocusOnPage(state: GameState, acted: RefObject<boolean>) {
+  const page = useRef<HTMLElement>(null);
+  const section = useRef<string | null>(null);
+  useEffect(() => {
+    const moved = section.current !== state.sectionId;
+    section.current = state.sectionId;
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (acted.current && (moved || lost)) {
+      window.scrollTo(0, 0);
+      page.current?.focus({ preventScroll: true });
+    }
+  }, [state, acted]);
+  return page;
+}
+
+export function Game(props: GameProps) {
+  const { book, text, snapshot, state, acted, onAction, onRestart, onSaves } = props;
+  const [mapOpen, setMapOpen] = useState(false);
+  const [toggleMap] = useState(() => () => setMapOpen((open) => !open));
+  useMapShortcut(toggleMap);
+  const { t } = useTranslation();
+  const { marks, sentence } = useBookWords(text);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const sheetId = useId();
+  const turn = useTurn(state);
+  const page = useFocusOnPage(state, acted);
+  const { story, engine } = book;
+  const section = story.sections[state.sectionId];
+  useMoodTheme(section?.mood, section?.mood ? story.themes[section.mood] : undefined);
+  const slot = state.calendar && story.calendar?.slots[state.calendar.slot];
+  const paragraphs = engine
+    .text(state)
+    .flatMap((key) => text(key, state.variables).split('\n'))
+    .filter(Boolean);
+
+  return (
+    <div className="game">
+      <div className="tools">
+        {state.calendar && slot && (
+          <p className="clock">
+            {sentence((name) =>
+              t('reader.time', { day: state.calendar?.day, slot: name(slot.nameKey) }),
+            )}
+          </p>
+        )}
+        <button
+          type="button"
+          className="quiet sheet-toggle"
+          aria-expanded={sheetOpen}
+          aria-controls={sheetId}
+          onClick={() => setSheetOpen(!sheetOpen)}
+        >
+          {t(sheetOpen ? 'sheet.hide' : 'sheet.show')}
+        </button>
+        <button
+          type="button"
+          className="quiet"
+          title={t('map.shortcut')}
+          aria-keyshortcuts="Alt+M"
+          onClick={toggleMap}
+        >
+          {t('map.open')}
+        </button>
+        <button type="button" className="quiet" onClick={onSaves}>
+          {t('saves.open')}
+        </button>
+        {state.status === 'playing' && (
+          <button type="button" className="quiet" onClick={() => setConfirming(true)}>
+            {t('reader.newGame')}
+          </button>
+        )}
+        <SaveStatus snapshot={snapshot} />
+      </div>
+
+      {mapOpen && (
+        <MapPanel
+          data={mapOf(book, state, text, (number) => t('map.place', { number }))}
+          text={text}
+          onClose={() => setMapOpen(false)}
+        />
+      )}
+
+      <Sheet id={sheetId} open={sheetOpen} story={story} state={state} text={text} />
+
+      <div className="story">
+        {/* Always here, so that what appears in it is announced. */}
+        <div role="status" className="report">
+          {/* New nodes at every turn, so that a sentence already there is announced again. */}
+          {snapshot.step && (
+            <StepReport key={turn} story={story} step={snapshot.step} text={text} />
+          )}
+        </div>
+        <Picture
+          book={book}
+          picture={section?.image}
+          kind="scene"
+          text={text}
+          variables={state.variables}
+        />
+        <article
+          key={turn}
+          ref={page}
+          className="page"
+          tabIndex={-1}
+          {...marks}
+          data-mood={section?.mood}
+          data-turned={turn > 0}
+        >
+          {paragraphs.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
+        </article>
+        <Actions
+          book={book}
+          text={text}
+          state={state}
+          refused={snapshot.refused}
+          onAction={(action) => onAction(state, action)}
+          onRestart={onRestart}
+        />
+      </div>
+
+      {confirming && (
+        <Confirm
+          onKeep={() => setConfirming(false)}
+          onYes={() => {
+            setConfirming(false);
+            onRestart();
+          }}
+        />
+      )}
+    </div>
+  );
+}

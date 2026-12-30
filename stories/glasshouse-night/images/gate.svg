@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" fill="#111B1D"/>
+  <g fill="#EDF0EA">
+    <circle cx="40" cy="36" r="2"/><circle cx="118" cy="64" r="1.6"/><circle cx="596" cy="30" r="2"/>
+    <circle cx="540" cy="86" r="1.6"/><circle cx="78" cy="132" r="1.4"/>
+  </g>
+  <!-- Glass wall and door -->
+  <path d="M150 300V96C200 42 440 42 490 96V300Z" fill="#1A2729"/>
+  <g stroke="#1D5F74" stroke-width="5" fill="none">
+    <path d="M150 300V96C200 42 440 42 490 96V300"/>
+    <path d="M206 66V300M434 66V300M150 150H490"/>
+  </g>
+  <rect x="262" y="112" width="116" height="188" fill="#1D5F74"/>
+  <path d="M320 112V300M262 176H378" stroke="#111B1D" stroke-width="5"/>
+  <circle cx="306" cy="226" r="6" fill="#EBBB66"/>
+  <!-- Porch roof -->
+  <path d="M222 112L320 70L418 112Z" fill="#3A4C4E"/>
+  <rect x="222" y="108" width="196" height="10" fill="#46585B"/>
+  <!-- Thermometer beside the door, very low -->
+  <rect x="396" y="138" width="30" height="128" rx="14" fill="#EDF0EA"/>
+  <rect x="408" y="150" width="6" height="92" fill="#A8BBB6"/>
+  <rect x="408" y="220" width="6" height="28" fill="#9A4A2D"/>
+  <circle cx="411" cy="250" r="10" fill="#9A4A2D"/>
+  <path d="M398 164h8M398 184h8M398 204h8M398 224h8" stroke="#46585B" stroke-width="2"/>
+  <!-- Ground -->
+  <path d="M0 296C120 286 250 300 320 296C420 290 540 284 640 294V360H0Z" fill="#3A4C4E"/>
+  <!-- The register of the night watch, open on its stand -->
+  <path d="M164 360L190 292H214L196 360Z" fill="#46585B"/>
+  <path d="M82 260L196 240L206 296L92 320Z" fill="#EDF0EA"/>
+  <path d="M196 240L306 252L300 308L206 296Z" fill="#F9FBF7"/>
+  <path d="M92 320L206 296L300 308L296 316L206 304L96 328Z" fill="#7A4A06"/>
+  <g stroke="#A8BBB6" stroke-width="3" fill="none">
+    <path d="M100 270L182 255M103 283L185 268M106 296L188 281"/>
+    <path d="M214 258L290 266M216 272L292 280"/>
+  </g>
+  <path d="M218 290L280 296" stroke="#1D5F74" stroke-width="3" stroke-dasharray="6 5"/>
+  <path d="M308 292L362 262L368 272L314 300L302 304Z" fill="#EBBB66"/>
+  <!-- Frost -->
+  <path d="M30 296l6-24 6 24ZM52 298l5-16 5 16ZM560 292l7-28 7 28ZM586 292l5-18 5 18Z" fill="#A8BBB6"/>
+</svg>

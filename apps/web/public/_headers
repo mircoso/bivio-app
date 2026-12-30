@@ -1,0 +1,12 @@
+# The page, its worker and the manifest are asked about at every visit, so that a new version is
+# noticed. Nothing is given a long life, not even what has its content in its name: the rules of a
+# path reach its "not found" answers too, and a browser would remember that a file is missing. What
+# makes the app fast, and readable offline, is what its service worker keeps.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

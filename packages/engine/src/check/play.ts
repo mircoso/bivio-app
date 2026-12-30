@@ -1,0 +1,265 @@
+/**
+ * Games played through the engine: those an author wrote down, which must still reach what they
+ * say, and games played at random. Together they show that parts of a book can be played; they
+ * never show that nothing is wrong with it.
+ */
+import { z } from 'zod';
+import { emptyMemory } from '../memory';
+import { toIssues } from '../parse';
+import { rollDice } from '../rng';
+import type { Story } from '../schema';
+import type { Action, GameMemory, GameState } from '../state';
+import { highest, lowest, riggedEngine, type RiggedEngine } from './dice';
+import { finding, type CheckFinding } from './findings';
+
+const walkthroughSchema = z.strictObject({
+  name: z.string().min(1),
+  seed: z.int().default(1),
+  /** What earlier games are taken to have found: the latest ending last. */
+  endings: z.array(z.string()).default([]),
+  secrets: z.array(z.string()).default([]),
+  /** Sections earlier games are taken to have visited. */
+  visited: z.array(z.string()).default([]),
+  /**
+   * What the reader does, one step at a time, read according to the section they are in: the id
+   * of a choice; `roll`, `roll:success` or `roll:failure`; `attack`, `attack:win`, `attack:lose`
+   * or `flee`; `answer:` followed by the answer; `continue` to follow a threshold.
+   */
+  actions: z.array(z.string().min(1)).max(10_000),
+  /** Where the game must be after the last step: ended in this ending, or in this section. */
+  reach: z.union([z.strictObject({ ending: z.string() }), z.strictObject({ section: z.string() })]),
+});
+type Walkthrough = z.output<typeof walkthroughSchema>;
+
+const fileSchema = z.strictObject({ walkthroughs: z.array(walkthroughSchema) });
+
+const FILE = 'walkthroughs.json';
+
+/** How many steps a game played at random may take before it is left there. */
+const MAX_STEPS = 1000;
+
+/** What games have gone through. */
+export interface Exercised {
+  sections: Set<string>;
+  /** As `section.choice`. */
+  choices: Set<string>;
+  endings: Set<string>;
+}
+
+export const nothingExercised = (): Exercised => ({
+  sections: new Set(),
+  choices: new Set(),
+  endings: new Set(),
+});
+
+function note(into: Exercised, story: Story, state: GameState, choice?: string): void {
+  if (choice !== undefined) {
+    into.choices.add(choice);
+  }
+  into.sections.add(state.sectionId);
+  const section = story.sections[state.sectionId];
+  if (state.status === 'ended' && section?.type === 'ending') {
+    into.endings.add(section.ending);
+  }
+}
+
+/** The state after a written step, or why the step cannot be taken. */
+function step(
+  rigged: RiggedEngine,
+  state: GameState,
+  written: string,
+): GameState | 'not-possible' | 'impossible' {
+  const { engine, reduce } = rigged;
+  const story = engine.story;
+  const section = story.sections[state.sectionId];
+  const open = engine.actions(state);
+  const offers = (type: Action['type']) => open.some((action) => action.type === type);
+  const [word = '', ...rest] = written.split(':');
+  const wanted = rest.join(':');
+
+  if (offers('choose')) {
+    return open.some((action) => action.type === 'choose' && action.choice === written)
+      ? reduce(state, { type: 'choose', choice: written })
+      : 'not-possible';
+  }
+  if (word === 'continue' && written === 'continue') {
+    return offers('continue') ? reduce(state, { type: 'continue' }) : 'not-possible';
+  }
+  if (word === 'answer' && offers('answer') && written.startsWith('answer:')) {
+    return reduce(state, { type: 'answer', value: wanted });
+  }
+  if (word === 'flee' && written === 'flee') {
+    return offers('flee') ? reduce(state, { type: 'flee' }) : 'not-possible';
+  }
+  if (word === 'roll' && offers('roll') && section?.type === 'check') {
+    if (written === 'roll') {
+      return reduce(state, { type: 'roll' });
+    }
+    if (wanted !== 'success' && wanted !== 'failure') {
+      return 'not-possible';
+    }
+    const { dice } = section.check;
+    for (const values of [lowest(dice), highest(dice)]) {
+      const after = reduce(state, { type: 'roll' }, [values]);
+      if (after.lastRoll?.kind === 'check' && after.lastRoll.success === (wanted === 'success')) {
+        return after;
+      }
+    }
+    return 'impossible';
+  }
+  if (word === 'attack' && offers('attack') && story.combat) {
+    if (written === 'attack') {
+      return reduce(state, { type: 'attack' });
+    }
+    if (wanted !== 'win' && wanted !== 'lose') {
+      return 'not-possible';
+    }
+    const { dice } = story.combat;
+    const throws = [highest(dice), lowest(dice)];
+    const after = reduce(state, { type: 'attack' }, wanted === 'win' ? throws : throws.reverse());
+    const hurt = wanted === 'win' ? 'enemy' : 'hero';
+    return after.lastRoll?.kind === 'combat-round' && after.lastRoll.damaged === hurt
+      ? after
+      : 'impossible';
+  }
+  return 'not-possible';
+}
+
+/** Names a walkthrough uses that the story does not have. */
+function unknownNames(story: Story, { endings, secrets, visited, reach }: Walkthrough): boolean {
+  const known = (table: object, name: string) => Object.hasOwn(table, name);
+  return (
+    !endings.every((name) => known(story.endings, name)) ||
+    !secrets.every((name) => known(story.secrets, name)) ||
+    !visited.every((name) => known(story.sections, name)) ||
+    ('ending' in reach
+      ? !known(story.endings, reach.ending)
+      : !known(story.sections, reach.section))
+  );
+}
+
+/** Plays one walkthrough: what went wrong, if anything did. */
+function replay(
+  rigged: RiggedEngine,
+  walk: Walkthrough,
+  exercised: Exercised,
+): Record<string, string> | null {
+  const story = rigged.engine.story;
+  if (unknownNames(story, walk)) {
+    return { problem: 'unknown-name' };
+  }
+  const { endings, secrets, visited } = walk;
+  const memory = { ...emptyMemory(story.id), endings, secrets, visited };
+  let state = rigged.engine.start({ seed: walk.seed, memory });
+  note(exercised, story, state);
+  for (const [i, written] of walk.actions.entries()) {
+    const after = step(rigged, state, written);
+    if (typeof after === 'string') {
+      return { problem: after, step: String(i + 1), action: written, section: state.sectionId };
+    }
+    const chose =
+      story.sections[state.sectionId]?.type === 'choices' && state.pendingSectionId === null;
+    note(exercised, story, after, chose ? `${state.sectionId}.${written}` : undefined);
+    state = after;
+  }
+  const { reach } = walk;
+  const section = story.sections[state.sectionId];
+  const reached =
+    'section' in reach
+      ? state.sectionId === reach.section
+      : state.status === 'ended' && section?.type === 'ending' && section.ending === reach.ending;
+  return reached ? null : { problem: 'wrong-end', section: state.sectionId };
+}
+
+export interface WalkthroughResult {
+  findings: CheckFinding[];
+  passed: number;
+  total: number;
+}
+
+/** Plays the walkthroughs of a book, from the parsed content of `walkthroughs.json`. */
+export function playWalkthroughs(
+  story: Story,
+  document: unknown,
+  exercised: Exercised,
+): WalkthroughResult {
+  const parsed = fileSchema.safeParse(document);
+  if (!parsed.success) {
+    return {
+      findings: toIssues(parsed.error).map(({ path, message }) => ({
+        ...finding('invalid-walkthroughs', path, { message }),
+        location: { file: FILE, path },
+      })),
+      passed: 0,
+      total: 0,
+    };
+  }
+  const rigged = riggedEngine(story);
+  const findings = parsed.data.walkthroughs.flatMap((walk, i): CheckFinding[] => {
+    const problem = replay(rigged, walk, exercised);
+    return problem
+      ? [
+          {
+            ...finding('walkthrough-failed', '', { name: walk.name, ...problem }),
+            location: { file: FILE, path: `walkthroughs.${i}` },
+          },
+        ]
+      : [];
+  });
+  const total = parsed.data.walkthroughs.length;
+  return { findings, passed: total - findings.length, total };
+}
+
+/**
+ * Plays `games` games taking every action at random, each starting with what the earlier ones
+ * found, as a reader who plays again. The same seed plays the same games. A game that comes to a
+ * place with nothing to do is reported.
+ */
+export function playAtRandom(
+  story: Story,
+  games: number,
+  seed: number,
+  exercised: Exercised,
+): CheckFinding[] {
+  const { engine, reduce } = riggedEngine(story);
+  const stuck = new Map<string, CheckFinding>();
+  let picks = seed >>> 0;
+  const pick = <T>(list: readonly T[]): T => {
+    if (list.length === 1) {
+      return list[0] as T;
+    }
+    const rolled = rollDice(picks, { count: 1, sides: list.length });
+    picks = rolled.state;
+    return list[(rolled.values[0] as number) - 1] as T;
+  };
+
+  let memory: GameMemory = emptyMemory(story.id);
+  for (let game = 0; game < games; game += 1) {
+    // Every other game starts afresh, or what only a first game shows would be seen once.
+    if (game % 2 === 0) {
+      memory = emptyMemory(story.id);
+    }
+    let state = engine.start({ seed: (seed + game) | 0, memory });
+    note(exercised, story, state);
+    const taken: string[] = [];
+    for (let steps = 0; steps < MAX_STEPS && state.status === 'playing'; steps += 1) {
+      const open = engine.actions(state);
+      if (open.length === 0) {
+        if (!stuck.has(state.sectionId)) {
+          const details = { actions: taken.join(' > '), memory: 'a game played at random' };
+          stuck.set(state.sectionId, finding('soft-lock', `sections.${state.sectionId}`, details));
+        }
+        break;
+      }
+      const available = pick(open);
+      const action: Action =
+        available.type === 'answer' ? { type: 'answer', value: 'x' } : available;
+      const choice = action.type === 'choose' ? `${state.sectionId}.${action.choice}` : undefined;
+      taken.push(action.type === 'choose' ? action.choice : action.type);
+      state = reduce(state, action);
+      note(exercised, story, state, choice);
+    }
+    memory = state.memory;
+  }
+  return [...stuck.values()];
+}

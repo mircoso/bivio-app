@@ -1,0 +1,81 @@
+/*
+ * bivio - digital gamebooks in your browser.
+ * Copyright (C) 2026 Mirco Solato
+ * Licensed under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See LICENSE.
+ */
+import '@fontsource-variable/literata';
+import '@fontsource/alegreya-sans/400.css';
+import '@fontsource/alegreya-sans/700.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { catalogue } from './books';
+import { seedSource } from './game/seed';
+import { browserDatabase, browserKeyValueStore, browserWorkers } from './platform/storage';
+import { createInstall, isIos, isStandalone } from './pwa/install';
+import { createUpdates } from './pwa/updates';
+import { openIndexedDbStore } from './saves/indexeddb';
+import { createDonation } from './support/donation';
+import './styles.css';
+import { App } from './ui/App';
+
+const container = document.getElementById('root');
+if (!container) {
+  throw new Error('Missing #root element');
+}
+
+// Only builds made for automated tests honour a seed given in the address.
+const mayFixSeed = import.meta.env.DEV || import.meta.env.MODE === 'e2e';
+const newSeed = seedSource(window.location.search, mayFixSeed);
+
+// The development server has no service worker: there is nothing built to keep.
+const updates = createUpdates({
+  container: (import.meta.env.PROD && browserWorkers()) || undefined,
+  reload: () => window.location.reload(),
+});
+// Async, so that a browser with no database rejects like one whose database cannot be opened.
+const openStore = async () => {
+  const database = browserDatabase();
+  if (!database) {
+    throw new Error('This browser keeps no data for the page');
+  }
+  return openIndexedDbStore(database, { onOutdated: updates.replaced });
+};
+
+// Listened to before anything is drawn: the browser may say early that it can install.
+const install = createInstall({
+  target: window,
+  standalone: isStandalone(window),
+  ios: isIos(navigator),
+  storage: browserKeyValueStore(),
+});
+
+const donation = createDonation({ storage: browserKeyValueStore() });
+
+void updates.register();
+// An app left open for days would otherwise never hear of a new version.
+const HOUR = 60 * 60 * 1000;
+window.setInterval(() => void updates.check(), HOUR);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    void updates.check();
+  }
+});
+
+// Lets a test tell one build from another.
+if (import.meta.env.VITE_BUILD_ID) {
+  document.documentElement.dataset.build = import.meta.env.VITE_BUILD_ID;
+}
+
+createRoot(container).render(
+  <StrictMode>
+    <App
+      catalogue={catalogue}
+      openStore={openStore}
+      newSeed={newSeed}
+      preferredLanguages={navigator.languages}
+      updates={updates}
+      install={install}
+      donation={donation}
+    />
+  </StrictMode>,
+);

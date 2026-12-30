@@ -1,0 +1,38 @@
+/** A picture of a book: its cover, or the scene the protagonist has in front of them. */
+import type { Picture as Declared } from '@bivio/engine';
+import type { Book, BookText } from '../books/catalogue';
+import { useBookWords } from './words';
+
+/** The size each kind of picture is drawn for. Its room is kept before it arrives. */
+const SIZES = { cover: [400, 600], scene: [1280, 720] } as const;
+
+export interface PictureProps {
+  book: Book;
+  picture: Declared | undefined;
+  kind: keyof typeof SIZES;
+  text: BookText;
+  variables?: Readonly<Record<string, string>>;
+}
+
+export function Picture({ book, picture, kind, text, variables }: PictureProps) {
+  const { marks } = useBookWords(text);
+  const address = picture && book.images.get(picture.src);
+  if (!picture || address === undefined) {
+    return null;
+  }
+  const [width, height] = SIZES[kind];
+  return (
+    <img
+      // A new node for a new picture: the one before is never left in its place.
+      key={address}
+      className={`picture ${kind}`}
+      src={address}
+      alt={text(picture.altKey, variables)}
+      {...marks}
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}

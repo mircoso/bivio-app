@@ -1,0 +1,100 @@
+/** Walks over the parts of a story, keeping the path of each. */
+import type { Condition, Effect, Section, Story } from '../schema';
+
+/** A way out of a section, with the effects applied on the way. */
+export interface Exit {
+  path: string;
+  to: string;
+  effects: Effect[];
+}
+
+export function exitsOf(name: string, section: Section): Exit[] {
+  const at = `sections.${name}`;
+  const exit = (path: string, outcome: { to: string; effects: Effect[] }) => ({
+    path: `${at}.${path}`,
+    to: outcome.to,
+    effects: outcome.effects,
+  });
+  switch (section.type) {
+    case 'choices':
+      return section.choices.map((choice, i) => exit(`choices.${i}`, choice));
+    case 'check':
+      return [exit('success', section.success), exit('failure', section.failure)];
+    case 'combat':
+      return [
+        exit('victory', section.victory),
+        exit('defeat', section.defeat),
+        ...(section.flee ? [exit('flee', section.flee)] : []),
+      ];
+    case 'input':
+      return [exit('next', section.next)];
+    case 'ending':
+      return [];
+  }
+}
+
+/** A condition as written in a story, with where it is. */
+export interface Placed {
+  condition: Condition;
+  path: string;
+}
+
+/**
+ * The conditions that decide what can happen in a section: those of its choices, and those of the
+ * effects applied on entering it or leaving it. Those of its text are not among them.
+ */
+export function rulesOf(name: string, section: Section): Placed[] {
+  const choices =
+    section.type === 'choices'
+      ? section.choices.flatMap((choice, i) =>
+          choice.when
+            ? [{ condition: choice.when, path: `sections.${name}.choices.${i}.when` }]
+            : [],
+        )
+      : [];
+  const lists = [
+    { path: `sections.${name}.onEnter`, effects: section.onEnter },
+    ...exitsOf(name, section).map(({ path, effects }) => ({ path: `${path}.effects`, effects })),
+  ];
+  return [
+    ...choices,
+    ...lists.flatMap(({ path, effects }) =>
+      effects.flatMap((effect, i) =>
+        effect.when ? [{ condition: effect.when, path: `${path}.${i}.when` }] : [],
+      ),
+    ),
+  ];
+}
+
+/** Every condition of the story, the ones inside other conditions included. */
+export function conditionsOf(story: Story): Placed[] {
+  const found: Placed[] = [];
+  const add = ({ condition, path }: Placed) => {
+    found.push({ condition, path });
+    if (condition.type === 'all' || condition.type === 'any') {
+      condition.of.forEach((inner, i) => add({ condition: inner, path: `${path}.of.${i}` }));
+    } else if (condition.type === 'not') {
+      add({ condition: condition.condition, path: `${path}.condition` });
+    }
+  };
+  for (const [name, section] of Object.entries(story.sections)) {
+    section.body?.forEach((fragment, i) => {
+      if (fragment.when) {
+        add({ condition: fragment.when, path: `sections.${name}.body.${i}.when` });
+      }
+    });
+    rulesOf(name, section).forEach(add);
+  }
+  return found;
+}
+
+/** Whether anything in the story lets time pass. */
+export const movesTime = (story: Story): boolean =>
+  effectsOf(story).some((effect) => effect.type === 'advanceTime');
+
+export function effectsOf(story: Story): Effect[] {
+  return Object.entries(story.sections).flatMap(([name, section]) => [
+    ...section.onEnter,
+    ...exitsOf(name, section).flatMap((exit) => exit.effects),
+  ]);
+}

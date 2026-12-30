@@ -1,0 +1,22 @@
+node_modules/
+dist/
+dist-e2e/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+.vite/
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+
+# Local state of wrangler
+.wrangler/
+
+.public-export

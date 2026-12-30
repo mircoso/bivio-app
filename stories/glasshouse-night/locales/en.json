@@ -1,0 +1,212 @@
+{
+  "story.title": "The Glasshouse Night",
+  "story.description": "Your first night on watch in a great glasshouse, as a plant that flowers once every twenty-one years is about to open.",
+
+  "stat.warmth": "Warmth",
+  "stat.strength": "Strength",
+  "stat.wits": "Wits",
+  "stat.care": "Care",
+
+  "item.lantern": "Lantern",
+  "item.matches": "Box of matches",
+  "item.oil-can": "Oil can",
+  "item.blanket": "Wool blanket",
+  "item.cellar-key": "Small brass key",
+
+  "time.evening": "Evening",
+  "time.night": "Night",
+  "time.small-hours": "Small hours",
+  "time.dawn": "Dawn",
+
+  "enemy.wheel": "The rusted wheel",
+
+  "ending.flowering": "The Flowering",
+  "ending.leaves": "Green Leaves",
+  "ending.hoarfrost": "Hoarfrost",
+  "ending.seed": "Ottavia’s Seed",
+
+  "secret.letter": "The tin",
+
+  "note.valve-order": "You know which valve to open first",
+  "note.vent-closed": "You have shut the roof panel",
+  "note.cat-friend": "Parsley trusts you",
+  "note.numb-hands": "Your hands are numb",
+
+  "start.text": "The gate of the Belvedere Garden shuts behind you with a sharp clang. This is your first night on watch: until morning the great glasshouse, its plants and the boiler are yours to look after. The thermometer by the door reads three below zero, and falling. In the shift book, open under the porch roof, there is an empty line with today’s date. Sign it: what is your name?",
+
+  "office.intro": "The office smells of dry soil and old coffee. In the middle of the desk, held down by a pebble, lies a note: “{name}, the lantern plant is in bud. It flowers once every twenty-one years, and tonight is the night, if the glasshouse stays warm. The boiler has its moods. The rest is in my logbook. Ottavia”",
+  "office.dream": "The note makes you uneasy before you even reach the end. You keep seeing black leaves and white panes, like the tail of a bad dream.",
+  "office.familiar": "You feel you have lived through this night before. Above all, you keep looking at the cracked pot by the door.",
+  "office.photo": "On the wall by the window hangs a photograph of a white flower opening its arms in the dark. You did not remember seeing it.",
+  "office.choice.read": "Read Ottavia’s logbook",
+  "office.choice.go": "Take the lantern and go to the glasshouse",
+  "office.choice.pot": "Lift the cracked pot",
+
+  "logbook.text": "The logbook is crammed with dates, sowings and wars against slugs. You read more than you meant to, until you find what you need: “If the boiler goes quiet: first the big wheel, then the blue valve, which brings the water, and only then the red one, which brings the fire. Never the other way round.” When you look up, the clock has jumped well ahead.",
+  "logbook.choice.go": "Close the logbook, take the lantern and go to the glasshouse",
+
+  "cracked-pot.text": "Under the pot, in a ring of soil, lies a small brass key with a label: “Trapdoor, north wing. For whoever comes back.” You cannot explain how you knew. You slip it into your pocket.",
+  "cracked-pot.choice.read": "Read Ottavia’s logbook as well",
+  "cracked-pot.choice.go": "Take the lantern and go to the glasshouse",
+
+  "glasshouse.intro": "The great glasshouse is a cathedral of iron and glass, and your breath makes clouds. In the middle, in a stone basin, the lantern plant holds up a bud as big as a fist, still closed. The pipes along the walls are icy.",
+  "glasshouse.open": "High above, a panel of the roof has been left wide open, and freezing air pours straight down onto the basin.",
+  "glasshouse.closed": "The roof panel is shut now: nothing blows on the basin any more.",
+  "glasshouse.late": "Behind the panes the black has turned to grey. The night is over.",
+  "glasshouse.choice.boiler": "Go down to the boiler room",
+  "glasshouse.choice.vent": "Climb up and shut the roof panel",
+  "glasshouse.choice.ferns": "Find out what is rustling among the ferns",
+  "glasshouse.choice.seedlings": "Check the seedlings in the north wing",
+  "glasshouse.choice.shed": "Go to the tool shed",
+  "glasshouse.choice.trapdoor": "Open the trapdoor with the brass key",
+  "glasshouse.choice.wrap": "Wrap the basin in the blanket and watch over the plant",
+  "glasshouse.locked.wrap": "You would need something warm to put around it, and some darkness left.",
+  "glasshouse.choice.daybreak": "Look at the sky: it is morning",
+
+  "ladder.text": "The ladder is long and the iron is so cold that it sticks to your fingers. The panel is six metres up, its crank sheathed in ice. Luckily the ladder has two hooks that catch on the roof frame: all you need is the right foothold.",
+
+  "vent-fixed.text": "You wedge a foot against the upright, knock the crank free with the handle of a trowel and wind. The panel creaks down and shuts. The silence that follows is already a little warmer.",
+  "vent-fixed.choice.down": "Climb down",
+
+  "fall.text": "Your foot slips on the ice. You grab the upright, lose your grip and land on your back on a heap of sacks. Nothing broken, but it takes you a long while to get your breath back, and the cold creeps into your bones.",
+  "fall.choice.retry": "Try the climb again",
+  "fall.choice.leave": "Forget the roof and go back to the plants",
+
+  "ferns.text": "Two yellow eyes. It is Parsley, the garden cat, curled up in an empty pot. He shivers so hard that the pot chatters against the bricks.",
+  "ferns.choice.scarf": "Wrap him in your scarf",
+  "ferns.choice.leave": "Leave him: you have other things on your mind",
+
+  "seedlings.text": "In the north wing about a hundred little pots stand in a row against the glass, the worst place in the whole building. The leaves nearest the pane already shine with ice at the edges.",
+  "seedlings.choice.move": "Carry the pots to the shelf in the middle, one by one",
+  "seedlings.choice.leave": "There is no time: go back",
+
+  "shed.intro": "The shed is small and smells of paraffin. There is a little stove in the corner.",
+  "shed.blanket": "A wool blanket hangs from a nail.",
+  "shed.oil": "On the shelf, among the jars, there is an oil can.",
+  "shed.matches": "A box of matches sits on the lowest shelf.",
+  "shed.cat": "Parsley has followed you here and settled in front of the stove, as if he had lit it himself.",
+  "shed.sore": "Your fingers still ache from the wheel: a little fire would do them good.",
+  "shed.choice.oil": "Take the oil can",
+  "shed.choice.matches": "Take the matches",
+  "shed.choice.blanket": "Take the blanket",
+  "shed.choice.stove": "Light the stove and warm up for a while",
+  "shed.choice.back": "Go back to the glasshouse",
+
+  "boiler-room.intro": "Eighteen steps take you down to the boiler, a cast-iron animal crouching in the dark. The fire is out. From the wall stick out a wheel the size of a ship’s helm and two valves, one blue and one red.",
+  "boiler-room.stuck": "The wheel is crusted with rust and frost.",
+  "boiler-room.dry": "The hub has been dry for years: a little oil would make all the difference.",
+  "boiler-room.free": "The wheel turns freely now.",
+  "boiler-room.late": "The clock above the door says it is past three.",
+  "boiler-room.sore": "Just looking at it makes your hands ache again.",
+  "boiler-room.choice.force": "Grab the wheel and force it",
+  "boiler-room.choice.again": "Try the oiled wheel again",
+  "boiler-room.choice.oil": "Oil the hub, then force the wheel",
+  "boiler-room.choice.valves": "Go to the valves",
+  "boiler-room.choice.back": "Go back up to the glasshouse",
+
+  "wheel.text": "You plant your feet, clutch the freezing spokes and pull. The wheel does not move. Then it moves, but the wrong way. This is going to take a while: either you win or it does.",
+
+  "wheel-oiled.text": "The oil has crept into the hub. You plant your feet, clutch the freezing spokes and pull: this time the rust crackles and gives, a finger at a time. You will still have to sweat for it.",
+
+  "wheel-open.text": "With a groan you can feel in your teeth, the wheel gives way and turns. Something stirs in the pipes. Now for the valves.",
+  "wheel-open.choice.next": "Move on to the valves",
+
+  "valves.text": "Two valves, two colours. Opening them in the wrong order on a frozen boiler is a very bad idea.",
+  "valves.choice.logbook": "Do as the logbook says: the blue one first, then the red",
+  "valves.locked.logbook": "You do not know which one to open first.",
+  "valves.choice.blue": "Take a guess: open the blue one first",
+  "valves.choice.red": "Take a guess: open the red one first",
+  "valves.choice.back": "Leave them and go back up",
+
+  "hiss.text": "A sharp bang, then a whistle. A jet of icy water bursts from a joint and hits you full on. You wrench the red valve shut as fast as you can, your sleeves plastered to your arms.",
+  "hiss.choice.retry": "Try again, calmly",
+
+  "furnace.intro": "Water gurgles in the pipes. Only the fire is missing: the coal is already in the grate, the little door is open, the pilot flame is out.",
+  "furnace.again": "The smell of burnt paper reminds you that your first try came to nothing.",
+  "furnace.choice.match": "Strike a match",
+  "furnace.locked.match": "You have nothing to light it with. Maybe in the shed.",
+  "furnace.choice.lantern": "Use the lantern flame and a twist of paper",
+  "furnace.choice.back": "Go back up to the glasshouse",
+
+  "pilot.text": "You unhook the lantern glass, roll a page from an old bulb catalogue into a tight spill and carry the flame to the spy hole. The draught does its best to swallow it: this takes quick hands and a bit of thought.",
+
+  "lit.text": "The flame catches, the coal glows red, the boiler coughs and then sings. One after another the pipes start to tick. You climb the stairs with your face burning.",
+  "lit.choice.up": "Go back to the lantern plant",
+
+  "vigil.intro": "You sit on the rim of the basin. Warmth rises from the floor, the panes mist over, the glasshouse starts breathing again.",
+  "vigil.closed": "With the roof shut, the heat stays gathered around the bud.",
+  "vigil.draught": "A thread of frost still falls from the open panel, right above the basin.",
+  "vigil.cat": "Parsley turns up, circles twice and falls asleep on your feet.",
+  "vigil.late": "It is already light outside. If it was meant to happen at night, the night has gone.",
+  "vigil.choice.watch": "Turn the lantern down and wait",
+  "vigil.choice.stay": "Stay by the plant until the shift ends",
+
+  "swaddle.text": "You wind the wool blanket around the basin, tuck it in like a bed and set the lantern beside it. It is not much, but it is what you have. You sit with your back to the stone and count your breaths.",
+  "swaddle.choice.wait": "Keep watch until morning",
+
+  "daybreak.text": "The light comes in low and shows everything: frost on the panes, the lowest leaves curled up. The boiler is still silent.",
+  "daybreak.choice.cover": "Put the blanket around the plant, better late than never",
+  "daybreak.choice.wait": "Wait for Ottavia to arrive",
+
+  "numb.text": "Your fingers stop answering. You reach the shed almost by touch, huddle beside the stove and for a while the world goes out. When you open your eyes you have your hands back, and less night ahead of you.",
+  "numb.choice.up": "Get back on your feet",
+
+  "frozen-hands.text": "The wheel wins. Your hands come open by themselves, red and then white, and to warm them you have to tuck them into your armpits and pace up and down until the tingling hurts.",
+  "frozen-hands.choice.back": "Go back to the glasshouse and get your breath",
+
+  "root-cellar.text": "The trapdoor in the north wing opens onto a few steps. Under the glasshouse runs an old brick channel fed by a warm spring. A brass tap connects it to the lantern plant’s basin.",
+  "root-cellar.choice.tap": "Open the tap",
+  "root-cellar.choice.back": "Close the trapdoor and go back up",
+
+  "seed-tin.text": "Warm water starts to run under the floor. Behind the tap you find a tin holding a black, glossy seed, and a sheet of paper: “To whoever finds this tin: my father sowed the plant, on a night like yours. The next seed is up to you. Ottavia”",
+  "seed-tin.choice.plant": "Plant the seed beside the mother plant",
+  "seed-tin.choice.back": "Put everything back and return to the glasshouse",
+
+  "bloom.text": "Shortly before dawn the bud stirs. It opens one petal at a time, white, and from deep inside comes a pale light that draws the shadows of the ferns on the panes. It lasts less than an hour. When Ottavia arrives, she finds your name in the shift book and under it, scribbled in a hurry, a single word: “Flowered”.",
+
+  "leaves.text": "When the shift ends the lantern plant is alive: green leaves, firm stem. The bud, though, has stayed shut, and it will soon drop. Ottavia looks at it for a long time. “In twenty-one years it will try again,” she says. “Meanwhile it is here.” Then she offers you coffee.",
+  "leaves.seed": "Under the floor, warm water is still running. The seed is still in its tin, waiting for someone to decide to plant it.",
+
+  "frost.text": "When Ottavia arrives, the bud hangs black over the rim of the basin. She does not tell you off. She takes off her coat, puts it around your shoulders and goes to look at the boiler. “On the first night,” she says, “the glasshouse does the teaching. Tomorrow I will show you the wheel.”",
+
+  "heir.text": "With one finger you dig a small hole in the soil, warm now, and drop the seed in. Ottavia arrives with the first sun, sees the turned earth and the empty tin, and for a good while says nothing. Then she puts her logbook in your hands. “Write the date,” she says. “And your name, {name}.”",
+
+  "cover.alt": "An iron and glass house at night, lit from within; at its centre, the closed bud of a plant.",
+  "image.gate": "The door of the glasshouse at night: beside it, a thermometer nearly at the bottom of its scale; in front, the watch register open under the porch.",
+  "image.glasshouse": "Inside the great glasshouse: iron arches, dark panes, pipes hung with ice and, at the centre, a stone basin with the plant and its bud still closed.",
+  "image.ladder": "A ladder seen from below climbs to a roof pane left open on the stars, its crank crusted with ice.",
+  "image.boiler": "The cold iron boiler in the dark, with a big rusty wheel and two valves, one blue and one red.",
+  "image.bloom": "The white flower, fully open, gives a pale light that draws the shadows of the ferns on the panes.",
+
+  "place.start": "At the gate",
+  "place.office": "The office",
+  "place.logbook": "The logbook",
+  "place.cracked-pot": "The cracked pot",
+  "place.glasshouse": "The great glasshouse",
+  "place.ladder": "The ladder",
+  "place.vent-fixed": "The roof vent",
+  "place.fall": "A fall on the ice",
+  "place.ferns": "Among the ferns",
+  "place.seedlings": "The seedlings",
+  "place.shed": "The shed",
+  "place.boiler-room": "The boiler room",
+  "place.wheel": "The rusty wheel",
+  "place.wheel-oiled": "The oiled wheel",
+  "place.wheel-open": "The wheel gives way",
+  "place.valves": "The two valves",
+  "place.hiss": "The burst joint",
+  "place.furnace": "The furnace",
+  "place.pilot": "Lighting the fire",
+  "place.lit": "The boiler sings",
+  "place.vigil": "The vigil",
+  "place.swaddle": "The wrapped basin",
+  "place.daybreak": "Daybreak",
+  "place.numb": "Numb with cold",
+  "place.frozen-hands": "Frozen hands",
+  "place.root-cellar": "The old channel",
+  "place.seed-tin": "The tin box",
+  "place.bloom": "The flowering",
+  "place.leaves": "Green leaves",
+  "place.frost": "Hoarfrost",
+  "place.heir": "The new seed"
+}

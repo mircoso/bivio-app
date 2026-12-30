@@ -1,0 +1,264 @@
+{
+  "app": {
+    "name": "bivio",
+    "tagline": "Libri in cui la strada la scegli tu"
+  },
+  "language": {
+    "label": "Lingua"
+  },
+  "library": {
+    "title": "Scegli un libro",
+    "empty": "Non ci sono ancora libri.",
+    "broken": "Un libro non si è potuto aprire: {{folder}}",
+    "skipped": "Una lingua non si è potuta leggere: {{file}}",
+    "languages": "Scritto in: {{languages}}",
+    "read": "Leggi",
+    "continue": "Continua a leggere"
+  },
+  "reader": {
+    "loading": "Apro il libro",
+    "back": "Libreria",
+    "start": "Comincia a leggere",
+    "newGame": "Ricomincia",
+    "continue": "Prosegui",
+    "choices": "Che cosa puoi fare",
+    "redirect": "C’è qualcosa che non aspetta.",
+    "notFound": "Questo libro non c’è.",
+    "time": "Giorno {{day}}, {{slot}}",
+    "mayNotSave": "I progressi non vengono salvati su questo dispositivo: chiudendo la pagina andranno persi."
+  },
+  "confirm": {
+    "title": "Ricominciare?",
+    "body": "La partita in corso andrà persa. I finali raggiunti e i segreti scoperti restano.",
+    "yes": "Ricomincia",
+    "no": "Continua a leggere"
+  },
+  "input": {
+    "label": "La tua risposta",
+    "submit": "Conferma",
+    "invalid": "Scrivi da 1 a {{count}} caratteri."
+  },
+  "roll": {
+    "action": "Tira i dadi",
+    "dice": "Dadi: {{dice}}",
+    "modifier": "Modificatore: {{value}}",
+    "bonus": "{{name}}: {{value}}",
+    "underTotal": "Totale {{total}}, serviva {{target}} o meno.",
+    "overTotal": "Totale {{total}}, serviva {{target}} o più.",
+    "total": "Totale {{total}}.",
+    "success": "Ce la fai.",
+    "failure": "Non ce la fai."
+  },
+  "combat": {
+    "attack": "Combatti un assalto",
+    "flee": "Fuggi",
+    "enemyHealth": "{{name}}: restano {{health}} su {{max}}",
+    "yourHealth": "{{name}}: {{health}}",
+    "yourRoll": "Tu: {{dice}}",
+    "yourTotal": "Tu: {{dice}}, totale {{total}}",
+    "enemyTotal": "{{name}}: {{dice}}, totale {{total}}",
+    "hitEnemy": "Vai a segno.",
+    "hitYou": "Ti colpisce.",
+    "even": "Nessuno dei due passa."
+  },
+  "changes": {
+    "title": "Che cosa è cambiato",
+    "gained": "Ottieni: {{name}}",
+    "lost": "Non hai più: {{name}}",
+    "gainedMany": "Ottieni: {{name}} × {{count}}",
+    "lostMany": "Non hai più: {{name}} × {{count}}",
+    "stat": "{{name}}: da {{from}} a {{to}}",
+    "noteAdded": "Annotato: {{note}}",
+    "noteRemoved": "Non vale più: {{note}}",
+    "time": "Ora è il giorno {{day}}, {{slot}}",
+    "secret": "Segreto scoperto: {{title}}",
+    "stayed": "Sei ancora qui."
+  },
+  "sheet": {
+    "title": "Scheda del personaggio",
+    "show": "Scheda del personaggio",
+    "hide": "Chiudi la scheda",
+    "stats": "Caratteristiche",
+    "items": "Hai con te",
+    "noItems": "Ancora nulla.",
+    "notes": "Appunti",
+    "quantity": "{{name}} × {{count}}",
+    "statValue": "{{value}} su {{max}}"
+  },
+  "ending": {
+    "reached": "Hai raggiunto il finale «{{title}}».",
+    "again": "Ricomincia",
+    "library": "Torna alla libreria"
+  },
+  "locked": {
+    "label": "Chiusa:",
+    "generic": "Per ora questa strada ti è chiusa.",
+    "need": "Serve: {{needs}}",
+    "statAtLeast": "{{name}} almeno {{value}}",
+    "statAtMost": "{{name}} non oltre {{value}}",
+    "statBetween": "{{name}} tra {{min}} e {{max}}",
+    "item": "{{name}}",
+    "items": "{{name}} × {{count}}",
+    "not": "non {{need}}",
+    "visited": "essere passati prima da un altro posto",
+    "firstVisit": "che sia la prima volta che vieni qui",
+    "firstVisitEver": "che sia la prima volta in assoluto che vieni qui",
+    "returning": "che non sia la prima volta che vieni qui",
+    "returningEver": "che non sia la prima volta in assoluto che vieni qui",
+    "endingReached": "aver raggiunto il finale «{{title}}»",
+    "lastEnding": "che l’ultimo finale raggiunto sia «{{title}}»",
+    "endingsReached_one": "aver raggiunto un finale",
+    "endingsReached_other": "aver raggiunto {{count}} finali diversi",
+    "secret": "aver scoperto «{{title}}»",
+    "dayAtLeast": "dal giorno {{value}} in poi",
+    "dayAtMost": "non oltre il giorno {{value}}",
+    "dayBetween": "un giorno tra il {{min}} e il {{max}}",
+    "time": "che sia l’ora giusta: {{slot}}"
+  },
+  "outdated": {
+    "message": "Da quando l’hai aperto qui, questo libro è stato letto in un’altra scheda o finestra. Quello che hai appena fatto qui non è stato salvato.",
+    "load": "Carica la partita salvata"
+  },
+  "problem": {
+    "game": {
+      "invalid-save": "La partita salvata è danneggiata e non si può aprire.",
+      "newer-save-version": "La partita salvata è di una versione più recente di bivio. Ricarica la pagina per aggiornare, oppure ricomincia.",
+      "unsupported-save-version": "La partita salvata è troppo vecchia per essere aperta.",
+      "other-story": "La partita salvata è di un altro libro.",
+      "incompatible-save": "Il libro è cambiato da quando la partita è stata salvata, che quindi non si può aprire."
+    },
+    "memory": {
+      "invalid-save": "Il ricordo delle partite precedenti è danneggiato e non si può leggere.",
+      "newer-save-version": "Il ricordo delle partite precedenti è di una versione più recente di bivio. Ricarica la pagina per aggiornare.",
+      "unsupported-save-version": "Il ricordo delle partite precedenti è troppo vecchio per essere letto.",
+      "other-story": "Il ricordo delle partite precedenti è di un altro libro.",
+      "incompatible-save": "Il ricordo delle partite precedenti non corrisponde a questo libro."
+    },
+    "forget": "Dimentica le partite precedenti e prosegui",
+    "startOver": "Comincia una nuova partita"
+  },
+  "update": {
+    "available": "C’è una nuova versione di bivio. Le partite salvate restano.",
+    "reload": "Ricarica",
+    "later": "Più tardi",
+    "unsaved": "I progressi non vengono salvati su questo dispositivo: ricaricando si perdono.",
+    "replaced": "bivio è stato aggiornato. Ricarica per continuare.",
+    "offline": "Se questo avviso resta, collegati a internet e ricarica di nuovo."
+  },
+  "install": {
+    "title": "Installa bivio",
+    "offer": "Si apre in una finestra propria, come un’app, e i libri si leggono anche senza connessione.",
+    "ios": "Per installare bivio: tocca Condividi, poi «Aggiungi alla schermata Home». L’app installata ha partite salvate proprie: quelle cominciate nel browser restano nel browser.",
+    "action": "Installa",
+    "dismiss": "Non ora"
+  },
+  "notFound": {
+    "message": "Qui non c’è nessuna pagina.",
+    "home": "Vai alla libreria"
+  },
+  "panel": {
+    "close": "Chiudi"
+  },
+  "map": {
+    "open": "Mappa",
+    "title": "Mappa",
+    "place": "Luogo {{number}}",
+    "thisRun": "Questa partita",
+    "earlier": "Viste in partite precedenti",
+    "here": "sei qui",
+    "untaken_one": "una via non presa",
+    "untaken_other": "{{count}} vie non prese",
+    "drawing": "Disegno della mappa",
+    "showList": "Elenco",
+    "showDrawing": "Disegno",
+    "centre": "Centra su di me",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "legend": "Bordo pieno: questa partita. Bordo tratteggiato: partite precedenti. Punti: vie non prese.",
+    "shortcut": "Scorciatoia: Alt e M"
+  },
+  "save": {
+    "saved": "Salvata · {{time}}",
+    "blocked": "Non salvata: questo browser non permette all’app di conservare dati.",
+    "failed": "Non salvata: la scrittura è fallita, forse manca spazio sul dispositivo."
+  },
+  "saves": {
+    "open": "Salvataggi",
+    "title": "Salvataggi",
+    "name": "Nome del salvataggio",
+    "save": "Salva",
+    "list": "I tuoi salvataggi",
+    "none": "Nessun salvataggio.",
+    "run": "Partita {{run}}",
+    "load": "Carica “{{name}}”",
+    "rename": "Rinomina “{{name}}”",
+    "remove": "Elimina “{{name}}”",
+    "loadShort": "Carica",
+    "renameShort": "Rinomina",
+    "removeShort": "Elimina",
+    "newName": "Nuovo nome",
+    "confirmName": "Conferma",
+    "cancel": "Annulla",
+    "unnamed": "Salvataggio illeggibile",
+    "blocked": "Qui non si possono fare salvataggi: questo browser non permette all’app di conservare dati.",
+    "loadTitle": "Caricare “{{name}}”?",
+    "loadBody": "La partita in corso sarà sostituita da questo salvataggio. Finali e segreti trovati restano.",
+    "loadBodyNewer": "La partita in corso è di una versione più recente di bivio: caricando questo salvataggio andrà persa. Per tenerla, annulla e ricarica la pagina. Finali e segreti trovati restano.",
+    "loadBodyUnreadable": "La partita in corso qui non si può aprire: caricando questo salvataggio andrà persa. Finali e segreti trovati restano.",
+    "loadYes": "Carica",
+    "replaceTitle": "Sostituire “{{name}}”?",
+    "replaceBody": "Il salvataggio con questo nome sarà sostituito dalla pagina di adesso.",
+    "replaceYes": "Sostituisci",
+    "removeTitle": "Eliminare “{{name}}”?",
+    "removeBody": "Il salvataggio non si potrà recuperare.",
+    "removeYes": "Elimina",
+    "done": "Fatto.",
+    "exists": "C’è già un salvataggio con questo nome.",
+    "changed": "Il salvataggio è cambiato in un’altra finestra: ecco com’è adesso.",
+    "invalid": "Scrivi un nome di non più di {{count}} caratteri.",
+    "failed": "Non è stato possibile farlo.",
+    "damaged": "Danneggiato: si può solo eliminare.",
+    "newer": "Fatto da una versione più recente di bivio: ricarica la pagina per usarlo.",
+    "incompatible": "Il libro è cambiato: questo salvataggio non si può più caricare."
+  },
+  "found": {
+    "title": "Che cosa hai trovato",
+    "endings": "Finali raggiunti",
+    "noEndings": "Nessun finale, per ora.",
+    "unfound_one": "Ne resta uno da trovare.",
+    "unfound_other": "Ne restano {{count}} da trovare.",
+    "secrets": "Segreti",
+    "explored": "Esplorato: {{percent}}%",
+    "forget": "Dimentica tutto",
+    "forgetTitle": "Dimenticare quello che hai trovato?",
+    "forgetBody": "Finali, segreti e luoghi delle partite passate di questo libro saranno cancellati. La partita in corso e i salvataggi restano, ma ciò che è dimenticato non torna.",
+    "forgetYes": "Dimentica",
+    "keep": "Annulla",
+    "failed": "Non è stato possibile dimenticare."
+  },
+  "about": {
+    "link": "Informazioni",
+    "title": "Informazioni su bivio",
+    "version": "Versione {{version}}",
+    "licenseTitle": "Licenza",
+    "copyright": "Copyright (C) 2026 Mirco Solato",
+    "license": "Il codice di bivio è software libero sotto la GNU Affero General Public License, versione 3 o successiva: puoi usarlo, studiarlo, condividerlo e modificarlo alle sue condizioni.",
+    "warranty": "È distribuito senza alcuna garanzia.",
+    "books": "I libri non sono sotto questa licenza: per il loro materiale (storie, testi, progetti e immagini), ovunque si trovi, tutti i diritti riservati.",
+    "readLicense": "Leggi la licenza (in inglese)",
+    "sourceTitle": "Codice sorgente",
+    "source": "Sorgenti su GitHub",
+    "thirdPartyTitle": "Software e caratteri di terze parti",
+    "thirdParty": "L’app porta con sé questi, ciascuno con la propria licenza.",
+    "unavailable": "I testi delle licenze non si possono leggere. Ricarica la pagina.",
+    "licenseOf": "Licenza di {{name}}",
+    "support": "bivio è gratuito e senza pubblicità."
+  },
+  "support": {
+    "title": "Sostieni bivio",
+    "link": "Dona",
+    "invite": "bivio è gratuito e senza pubblicità. Se il libro ti è piaciuto, un caffè aiuta a portarlo avanti.",
+    "later": "Non ora",
+    "never": "Non mostrare più"
+  }
+}
