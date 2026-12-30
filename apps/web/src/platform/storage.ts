@@ -18,4 +18,7 @@ export const browserKeyValueStore = (from: Window = window) => allowed(() => fro
 
 export const browserDatabase = (from: Window = window) => allowed(() => from.indexedDB);
 
+/** The stores of files kept for reading with no network. */
+export const browserCaches = (from: Window = window) => allowed(() => from.caches);
+
 export const browserWorkers = (from: Navigator = navigator) => allowed(() => from.serviceWorker);

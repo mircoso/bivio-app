@@ -8,9 +8,15 @@ import '@fontsource/alegreya-sans/400.css';
 import '@fontsource/alegreya-sans/700.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { catalogue } from './books';
+import library from 'virtual:bivio/library';
+import { createShelf } from './books/shelf';
 import { seedSource } from './game/seed';
-import { browserDatabase, browserKeyValueStore, browserWorkers } from './platform/storage';
+import {
+  browserCaches,
+  browserDatabase,
+  browserKeyValueStore,
+  browserWorkers,
+} from './platform/storage';
 import { createInstall, isIos, isStandalone } from './pwa/install';
 import { createUpdates } from './pwa/updates';
 import { openIndexedDbStore } from './saves/indexeddb';
@@ -28,9 +34,18 @@ const mayFixSeed = import.meta.env.DEV || import.meta.env.MODE === 'e2e';
 const newSeed = seedSource(window.location.search, mayFixSeed);
 
 // The development server has no service worker: there is nothing built to keep.
+const workers = (import.meta.env.PROD && browserWorkers()) || undefined;
 const updates = createUpdates({
-  container: (import.meta.env.PROD && browserWorkers()) || undefined,
+  container: workers,
   reload: () => window.location.reload(),
+});
+const catalogue = createShelf({
+  library,
+  base: document.baseURI,
+  // Past what the browser has set aside: a "not found" it remembers must not stand in for a book.
+  fetcher: (url) => fetch(url, { cache: 'reload' }),
+  // Kept files are read offline only where a worker serves the app.
+  caches: workers ? browserCaches() : null,
 });
 // Async, so that a browser with no database rejects like one whose database cannot be opened.
 const openStore = async () => {

@@ -7,10 +7,10 @@ import notices from '../about/third-party.json';
 import { memoryStore } from '../saves/store';
 import { createDonation, type Donation } from '../support/donation';
 import { DONATE_URL, SOURCE_URL } from '../support/links';
-import { sampleBook } from '../testing/book';
+import { catalogueOf, sampleBook } from '../testing/book';
 import { App } from './App';
 
-const catalogue = { books: [sampleBook()], broken: [], skipped: [] };
+const catalogue = catalogueOf(sampleBook());
 
 function app({
   donation = createDonation({ storage: localStorage }),

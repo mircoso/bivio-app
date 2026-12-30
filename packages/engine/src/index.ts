@@ -9,6 +9,7 @@ export {
   type SaveErrorCode,
   type StoryFormatErrorCode,
 } from './errors';
+export { chartOf, type Chart, type ChartPoint, type ChartWay } from './chart';
 export { contrast, MIN_CONTRAST, TEXT_PAIRS } from './colour';
 export { isLanguageTag } from './language';
 export {
@@ -23,6 +24,7 @@ export {
 } from './memory';
 export { parseLocale, parseStory } from './parse';
 export { loadSave, SAVE_VERSION, serializeSave } from './save';
+export { isEndedSave } from './save-status';
 export {
   STORY_FORMAT_VERSION,
   type Check,
@@ -32,6 +34,7 @@ export {
   type Condition,
   type Effect,
   type Locale,
+  type MapDefinition,
   type Outcome,
   type Palette,
   type Picture,

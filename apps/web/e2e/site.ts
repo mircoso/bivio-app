@@ -13,10 +13,14 @@ export const BUILD = fileURLToPath(new URL('../dist-e2e', import.meta.url));
 const TYPES: Record<string, string> = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
   '.js': 'text/javascript',
+  '.json': 'application/json',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json',
+  '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
 
@@ -31,13 +35,20 @@ export interface Site {
    */
   lose: (file: string) => void;
   find: (file: string) => void;
+  /** While down, every connection is cut as it is when there is no network. */
+  down: (cut: boolean) => void;
   close: () => Promise<void>;
 }
 
 export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site> {
   let root = folder;
   const lost = new Set<string>();
+  let cut = false;
   const server = createServer((request, response) => {
+    if (cut) {
+      request.socket.destroy();
+      return;
+    }
     const { pathname } = new URL(request.url ?? '/', 'http://127.0.0.1');
     const file = normalize(pathname.slice(base.length) || 'index.html');
     if (!pathname.startsWith(base) || file.startsWith('..')) {
@@ -66,6 +77,12 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
     },
     lose: (file) => void lost.add(file),
     find: (file) => void lost.delete(file),
+    down: (value) => {
+      cut = value;
+      if (value) {
+        server.closeAllConnections();
+      }
+    },
     close: () =>
       new Promise((resolve) => {
         server.closeAllConnections();

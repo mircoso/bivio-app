@@ -85,6 +85,11 @@ export function conditionsOf(story: Story): Placed[] {
     });
     rulesOf(name, section).forEach(add);
   }
+  story.map?.ways.forEach((way, i) => {
+    if (way.closed?.while) {
+      add({ condition: way.closed.while, path: `map.ways.${i}.closed.while` });
+    }
+  });
   return found;
 }
 

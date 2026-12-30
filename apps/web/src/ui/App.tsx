@@ -1,7 +1,7 @@
 import { isLanguageTag } from '@bivio/engine';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import type { Catalogue } from '../books/catalogue';
+import type { Catalogue } from '../books/listing';
 import { createI18n, FALLBACK_LANGUAGE, uiLanguages } from '../i18n';
 import { matchLanguage, preferredLanguage } from '../i18n/match';
 import { browserKeyValueStore } from '../platform/storage';
@@ -139,9 +139,6 @@ export function App({
     setLanguage(chosen);
   };
 
-  const book =
-    route.bookId === null ? undefined : catalogue.books.find((b) => b.id === route.bookId);
-
   const reload = () => void updates.apply(store?.settled);
 
   if (version === 'replaced') {
@@ -171,9 +168,11 @@ export function App({
           <Reader
             key={route.bookId}
             arrived={moved}
-            book={book}
+            catalogue={catalogue}
+            bookId={route.bookId}
             view={route.view}
             onReload={reload}
+            onUnavailable={() => void updates.check()}
             store={store.store}
             newSeed={newSeed}
             language={language}

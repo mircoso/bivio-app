@@ -93,3 +93,25 @@ describe('the author guide', () => {
     expect(review.report?.complete).toBe(true);
   });
 });
+
+describe('the map of the guide', () => {
+  it('goes on the small book with nothing to report', () => {
+    const story = example(`${folder}/story.json`) as unknown as Parts;
+    const map = example('map.json') as unknown as Parts;
+    const texts = {
+      ...example(`${folder}/locales/en.json`),
+      'map.alt': 'A rocky shore with a lighthouse.',
+      'point.shore': 'The shore',
+      'point.lamp': 'The lamp',
+      'point.home': 'Home',
+    };
+
+    const review = reviewStory({
+      story: { ...story, ...map },
+      locales: { en: texts },
+      files: { 'images/coast.svg': 1000 },
+    });
+
+    expect(review.findings).toEqual([]);
+  });
+});

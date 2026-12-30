@@ -260,6 +260,10 @@ test('the new screens work with no server and no network', async ({ context, pag
   const site = await startSite();
   await page.goto(`${site.address}?seed=5`);
   await keptForOffline(page);
+  // A book is on the device from the first time it is opened.
+  await page.goto(`${site.address}?seed=5${ABOUT}`);
+  await expect(page.getByText(/Questo libro è su questo dispositivo/)).toBeVisible();
+  await page.goto(`${site.address}?seed=5`);
   await site.close();
   await context.setOffline(true);
 

@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import { run } from './run';
 
 const story = {
@@ -479,5 +480,19 @@ describe('story-check --strict', () => {
     book('one');
 
     expect(check(...args).code).toBe(2);
+  });
+});
+
+describe('the books of the end-to-end tests of the web app', () => {
+  it('are sound, with no warning', () => {
+    const lines: string[] = [];
+    const root = new URL('../../..', import.meta.url);
+
+    const code = run(['apps/web/e2e/books', '--strict'], fileURLToPath(root), (line) =>
+      lines.push(line),
+    );
+
+    expect(lines.filter((line) => /[1-9]\d* (errors|warnings)/.test(line))).toEqual([]);
+    expect(code).toBe(0);
   });
 });

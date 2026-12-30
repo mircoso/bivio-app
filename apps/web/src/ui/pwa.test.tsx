@@ -6,10 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { createInstall, type Install, type InstallEnvironment } from '../pwa/install';
 import { createUpdates, type Updates, type UpdateState } from '../pwa/updates';
 import { memoryStore, type SaveStore } from '../saves/store';
-import { sampleBook, story } from '../testing/book';
+import { catalogueOf, sampleBook, story } from '../testing/book';
 import { App } from './App';
 
-const catalogue = { books: [sampleBook()], broken: [], skipped: [] };
+const catalogue = catalogueOf(sampleBook());
 
 /** Updates that are in the state a test wants. */
 function updatesIn(initial: UpdateState = 'current') {

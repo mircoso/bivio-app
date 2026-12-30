@@ -8,6 +8,7 @@ import { DEFAULT_MAX_STATES, explore } from './explore';
 import { finding, type CheckFinding } from './findings';
 import { graphFindings } from './graph';
 import { imageFindings } from './images';
+import { mapFindings } from './map';
 import { nothingExercised, playAtRandom, playWalkthroughs } from './play';
 import { textFindings } from './texts';
 import { themeFindings } from './themes';
@@ -124,6 +125,7 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Rev
     ...triggerFindings(story),
     ...declarationFindings(story),
     ...themeFindings(story),
+    ...mapFindings(story),
   ];
   // A story with broken references cannot be played.
   if (references.length > 0) {

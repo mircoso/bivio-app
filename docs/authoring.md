@@ -172,13 +172,13 @@ paragraphs, each shown while its condition holds. It may also have `titleKey` (t
 place on the map; without one the map shows a number), `mood`, `image` and `onEnter` (effects
 applied on arriving).
 
-| `type`    | What the reader does   | Fields                                            |
-| --------- | ---------------------- | ------------------------------------------------- |
-| `choices` | Picks a way            | `choices`: `id`, `textKey`, `to`, `when`, `group` |
-| `check`   | Rolls the dice         | `check`, `success`, `failure`                     |
-| `combat`  | Fights round by round  | `enemy`, `victory`, `defeat`, optionally `flee`   |
-| `input`   | Types an answer        | `variable`, `next`                                |
-| `ending`  | Nothing: the game ends | `ending`                                          |
+| `type`    | What the reader does   | Fields                                                       |
+| --------- | ---------------------- | ------------------------------------------------------------ |
+| `choices` | Picks a way            | `choices`: `id`, `textKey`, `to`, `when`, `effects`, `group` |
+| `check`   | Rolls the dice         | `check`, `success`, `failure`                                |
+| `combat`  | Fights round by round  | `enemy`, `victory`, `defeat`, optionally `flee`              |
+| `input`   | Types an answer        | `variable`, `next`                                           |
+| `ending`  | Nothing: the game ends | `ending`                                                     |
 
 `success`, `failure`, `victory`, `defeat`, `flee` and `next` are `{ "to": "section", "effects": [] }`.
 
@@ -211,6 +211,8 @@ The `when` of a whole list of effects (of a choice, of an outcome, of `onEnter`)
 others in the same list. So two effects with opposite conditions never both apply. The list of
 `onEnter` comes later and does see what the way taken has changed.
 
+In a text, `{name}` is replaced by what the reader answered for the variable `name`.
+
 ### The first visit of a place
 
 `firstVisit` holds while the reader is in a section they had never visited before entering it, in
@@ -218,6 +220,12 @@ this game; `firstVisitEver` if no earlier game had visited it either. Both are a
 that has the condition: its text, its choices, the effects of its ways and of its `onEnter`. A way
 that leads back to the same section is a new entry, no longer the first. Use `not` for "when coming
 back". (`visited` is different: a section counts as visited as soon as it is entered.)
+
+Two consequences to write around. A choice that leads back to the same section, even one that costs
+nothing, ends the first visit, so the "coming back" text must also read well when the reader has not
+moved: if it cannot, add a keyword on the ways that leave instead. And if a threshold fires on the
+page during the first visit, the choices that ask for `firstVisit` are never offered: the reader is
+taken away, and coming back is no longer the first time.
 
 ### Entering a section
 
@@ -240,8 +248,6 @@ shown, and name one in a choice with `group`:
 
 Choices in no group come first, then each group under its heading. A group with nothing to show on a
 page (all its choices hidden) is left out there.
-
-In a text, `{name}` is replaced by what the reader answered for the variable `name`.
 
 ### Stats and thresholds
 
@@ -344,6 +350,19 @@ the day if it names none):
 - `story-check` reports a threshold whose moment no game can reach.
 - The `id` is kept in saved games: do not rename it.
 
+A threshold is not an alarm clock that rings at the exact moment, so write around it:
+
+- **An advance that skips the moment brings the page late.** A page that says night has fallen can be
+  read the next morning. Let it read the hour with `when` (`timeSlot`, `day`) and word each case; for
+  something that happens every evening, give each day its own threshold, which may share a target.
+- **A deadline holds the reader only if nothing leads back.** Give it a section of its own, used by
+  nothing else: an ending, or a page whose ways do not return to the life before. A target with ways
+  back lets the reader carry on, and a target they can also walk into spends the threshold early.
+- A deadline wins over an ending the reader chooses at the same moment. Several thresholds that hold
+  together are served in the order written, not in the order of their times: write them in time
+  order.
+- After a threshold the reader is not taken back to where they were: the target says where they go.
+
 ### The new parts together
 
 Put these in the small book above (they replace `shore` and add `dusk`), with the new texts:
@@ -444,6 +463,71 @@ in the language, with the interface in the language the reader had chosen or in 
 not empty. Names are matched with their case. Covers are shown 2:3, scenes 16:9. `altKey` is a text
 like any other, needed in every language: it is what a reader who cannot see the picture is told.
 An SVG cannot load anything from outside itself.
+
+## A geographic map
+
+A book may draw its own map: a picture, the places on it and the ways between them. The reader
+opens it from the page being read, in place of the drawing of the pages gone through. Added to the
+small book above, with a picture `images/coast.svg`:
+
+`map.json`:
+
+```json
+{
+  "map": {
+    "image": { "src": "images/coast.svg", "altKey": "map.alt", "width": 800, "height": 600 },
+    "points": [
+      { "id": "shore", "nameKey": "point.shore", "x": 200, "y": 420, "sections": ["shore"] },
+      { "id": "lamp", "nameKey": "point.lamp", "x": 420, "y": 140, "sections": ["lamp"] },
+      { "id": "home", "nameKey": "point.home", "x": 700, "y": 460, "sections": ["home"] }
+    ],
+    "ways": [
+      { "between": ["shore", "lamp"] },
+      { "between": ["shore", "home"], "closed": { "seenIn": ["stairs"] } }
+    ]
+  }
+}
+```
+
+| Field    | What it is                                                                                                                                                  |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image`  | A picture of the book (types and limits as above), with its text for those who cannot see it; `width` and `height` are the measures the places are given in |
+| `points` | `id`, `nameKey` (a short name), `x` and `y` from the top left corner, and the `sections` that are that place                                                |
+| `ways`   | `between` two places; `closed` says on which pages the reader learns it is shut (`seenIn`) and, with `while`, for how long                                  |
+
+**The picture is shown whole the first time the map is opened.** It must give nothing away: no names,
+no marks for hidden places, nothing the reader has not been told. `story-check` cannot tell what is
+in it.
+
+What the reader sees is only what they have found:
+
+- the places reached, in this game or an earlier one, and where they are now; between two places,
+  where they set out from;
+- the ways taken between them. A way is taken when the reader goes from a page of one place to a page
+  of another, directly or through pages that belong to no place (a road, say);
+- a closed way, only between two places they have reached, only after reading one of the `seenIn`
+  pages **in this game**, and only while `while` holds. It cannot ask about first visits.
+
+Nothing is said of the others: not their names, not their positions, not how many there are.
+
+A page with no place that several roads share may make it impossible to tell which was taken: the
+map then draws none, and `story-check` warns of it. Give each road pages of its own. A move made by
+a threshold (of a stat or of the calendar) is not a way taken.
+
+`story-check` refuses places outside the picture, a section in two places, a way from a place to
+itself or written twice, references to places or sections that do not exist, and a missing picture or
+name in any language. A book without `map` keeps the drawing of its pages.
+
+## How a book reaches the reader
+
+The library carries only the title, the description and the cover of each book. The rest of a book,
+with every picture it declares, is brought when it is first opened and then kept on the device: it
+reads with no network from then on. So:
+
+- what a book weighs is paid at its first opening: keep pictures small;
+- the cover comes with the app for every book: keep it smaller still;
+- a changed book is a new file. A reader who cannot fetch it yet keeps reading the version they have,
+  whole: texts and pictures of two versions are never mixed.
 
 ## Moods and themes
 

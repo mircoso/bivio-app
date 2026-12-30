@@ -4,33 +4,27 @@
  */
 import {
   createEngine,
-  fillPlaceholders,
   isLanguageTag,
   parseLocale,
   parseStory,
   type Engine,
-  type Locale,
   type Story,
 } from '@bivio/engine';
-import { matchLanguage } from '../i18n/match';
+import type { Catalogue, Listing } from './listing';
 
-export interface Book {
-  id: string;
+export { bookText, type BookText, type Catalogue } from './listing';
+
+/** A book whole: what is played. */
+export interface Book extends Listing {
   story: Story;
   engine: Engine;
-  locales: ReadonlyMap<string, Locale>;
-  /** The base language of the story first, then the others in alphabetical order. */
-  languages: string[];
-  /** The address of each picture the story declares, by the path it declares it with. */
-  images: ReadonlyMap<string, string>;
 }
 
-export interface Catalogue {
+/** A catalogue whose books are all at hand. */
+export interface WholeCatalogue extends Catalogue {
   books: Book[];
-  /** Folders that could not be read as a book. */
-  broken: string[];
-  /** Locale files left out because their name is not a language tag. */
-  skipped: string[];
+  /** The path of the `story.json` of each book, by id. */
+  paths: Map<string, string>;
 }
 
 /** The content of each file, by path. */
@@ -41,7 +35,11 @@ const LOCALE_PATH = /\/stories\/([^/]+)\/locales\/([^/]+)\.json$/;
 
 /** A picture the build has not found is left out: the book can be read without it. */
 function picturesOf(story: Story, folder: string, images: Modules): Map<string, string> {
-  const declared = [story.cover, ...Object.values(story.sections).map((section) => section.image)];
+  const declared = [
+    story.cover,
+    ...Object.values(story.sections).map((section) => section.image),
+    story.map?.image,
+  ];
   const found = new Map<string, string>();
   for (const picture of declared) {
     if (!picture) {
@@ -60,7 +58,7 @@ function picturesOf(story: Story, folder: string, images: Modules): Map<string, 
   return found;
 }
 
-function readBook(
+export function readBook(
   folder: string,
   document: unknown,
   files: ReadonlyMap<string, unknown>,
@@ -84,9 +82,31 @@ function readBook(
   };
 }
 
-export function loadCatalogue(stories: Modules, locales: Modules, images: Modules = {}): Catalogue {
+export function loadCatalogue(
+  stories: Modules,
+  locales: Modules,
+  images: Modules = {},
+): WholeCatalogue {
   const files = new Map<string, Map<string, unknown>>();
-  const catalogue: Catalogue = { books: [], broken: [], skipped: [] };
+  const books: Book[] = [];
+  const opened = (id: string) => {
+    const book = books.find((one) => one.id === id);
+    return book && { book, kept: Promise.resolve(null) };
+  };
+  const catalogue: WholeCatalogue = {
+    books,
+    paths: new Map(),
+    broken: [],
+    skipped: [],
+    peek: opened,
+    open: async (id) => {
+      const found = opened(id);
+      if (!found) {
+        throw new Error(`There is no book "${id}"`);
+      }
+      return found;
+    },
+  };
   for (const [path, texts] of Object.entries(locales)) {
     const [, folder, language] = LOCALE_PATH.exec(path) ?? [];
     if (folder === undefined || language === undefined) {
@@ -114,6 +134,7 @@ export function loadCatalogue(stories: Modules, locales: Modules, images: Module
         catalogue.broken.push(folder);
       } else {
         catalogue.books.push(book);
+        catalogue.paths.set(book.id, path);
       }
     } catch (error) {
       console.error(`The book in "${folder}" cannot be read`, error);
@@ -121,21 +142,4 @@ export function loadCatalogue(stories: Modules, locales: Modules, images: Module
     }
   }
   return catalogue;
-}
-
-export interface BookText {
-  /** The text of a key, with the answers of the reader in place of their placeholders. */
-  (key: string, variables?: Readonly<Record<string, string>>): string;
-  /** The language the texts are really in. */
-  language: string;
-}
-
-/** The texts of a book in a language, or in its base language when it does not have that one. */
-export function bookText(book: Book, language: string): BookText {
-  const chosen = matchLanguage(language, book.languages) ?? book.story.baseLanguage;
-  const texts = book.locales.get(chosen) ?? {};
-  const base = book.locales.get(book.story.baseLanguage) ?? {};
-  const text = (key: string, variables: Readonly<Record<string, string>> = {}) =>
-    fillPlaceholders(texts[key] ?? base[key] ?? '', variables);
-  return Object.assign(text, { language: chosen });
 }

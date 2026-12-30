@@ -253,6 +253,40 @@ const calendar = z.strictObject({
   triggers: z.array(timeTrigger).default([]),
 });
 
+/**
+ * A geographic map of the book, in place of the map of its sections. Only what the reader has
+ * reached is ever shown: `chartOf` decides what. The picture is shown whole, so it must tell
+ * nothing the reader has not found: the checker cannot see that.
+ */
+const mapPoint = z.strictObject({
+  id,
+  /** The short name of the place. */
+  nameKey: textKey,
+  /** Where it is in the picture, from the top left corner, in the units of its size. */
+  x: z.number(),
+  y: z.number(),
+  /** The pages that are this place: the reader has been there once they have been in one. */
+  sections: z.array(id).min(1),
+});
+
+/** A way between two places, gone either way round. */
+const mapWay = z.strictObject({
+  between: z.tuple([id, id]),
+  /**
+   * Shown as closed once the reader has been, in this game, on one of the pages that show it is,
+   * and for as long as `while` holds, when given.
+   */
+  closed: z.strictObject({ seenIn: z.array(id).min(1), while: condition.optional() }).optional(),
+});
+
+const map = z.strictObject({
+  /** The background, with its own size: the units the places are given in. */
+  image: image.extend({ width: positive, height: positive }),
+  points: z.array(mapPoint).min(1),
+  ways: z.array(mapWay).default([]),
+});
+export type MapDefinition = z.output<typeof map>;
+
 /** One round: each side rolls and adds its attack; the lower total takes damage. */
 const combatRules = z.strictObject({
   attackStat: id,
@@ -324,6 +358,7 @@ export const storySchema = z.strictObject({
   secrets: z.record(id, z.strictObject({ titleKey: textKey })).default({}),
   calendar: calendar.optional(),
   combat: combatRules.optional(),
+  map: map.optional(),
   sections: z.record(id, section),
 });
 

@@ -85,6 +85,19 @@ joined by solid lines for this game and dashed ones for earlier games. The curre
 A small ring under a place is a way not taken, with nothing said of where it goes. The same content
 is a list, which is what a screen reader is given.
 
+A book with a map of its own shows that instead: its picture, whole, fitted to the width and
+enlarged on request, with a dot for each place reached (filled in this game, dotted if only earlier)
+and a larger ringed one where the reader is, or set out from. Ways are lines with a halo of paper,
+solid or dashed as above, with a cross on the closed ones: never colour alone. Names sit on the leaf
+colour, so they read on any picture, and slide inwards near its edges. The list under it says the
+same places and ways.
+
+## Waiting for a book
+
+The title of a book is there at once, from the library's card; under it "opening the book" until it
+has arrived. A book that cannot be had says why in plain words and offers to try again; it also
+tries by itself when the network returns. Once a book is wholly on the device, its page says so.
+
 ## Pictures
 
 A picture shows what the protagonist has in front of them, never the protagonist. Flat shapes, few

@@ -4,7 +4,8 @@
  */
 import { defineConfig } from '@playwright/test';
 
-const port = 4178;
+// Another copy of the repository may be running its own tests on this machine.
+const port = Number(process.env.BIVIO_E2E_PORT ?? 4178);
 const address = `http://localhost:${port}/bivio/`;
 
 export default defineConfig({

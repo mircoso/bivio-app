@@ -26,7 +26,8 @@ type Kind =
   | 'ending'
   | 'secret'
   | 'time slot'
-  | 'group';
+  | 'group'
+  | 'point';
 
 export function findReferenceIssues(story: Story): ReferenceProblem[] {
   const issues: ReferenceProblem[] = [];
@@ -44,6 +45,7 @@ export function findReferenceIssues(story: Story): ReferenceProblem[] {
     secret: new Set(Object.keys(story.secrets)),
     'time slot': new Set(story.calendar?.slots.map((slot) => slot.id)),
     group: new Set(story.groups.map((group) => group.id)),
+    point: new Set(story.map?.points.map((point) => point.id)),
   };
 
   const need = (kind: Kind, name: string, path: Path) => {
@@ -203,6 +205,23 @@ export function findReferenceIssues(story: Story): ReferenceProblem[] {
   };
 
   need('section', story.start, ['start']);
+  const { points = [], ways = [] } = story.map ?? {};
+  unique(
+    points.map((point) => point.id),
+    (i) => ['map', 'points', i, 'id'],
+  );
+  points.forEach((point, i) => {
+    point.sections.forEach((name, j) => need('section', name, ['map', 'points', i, 'sections', j]));
+  });
+  ways.forEach(({ between, closed }, i) => {
+    between.forEach((name, j) => need('point', name, ['map', 'ways', i, 'between', j]));
+    closed?.seenIn.forEach((name, j) =>
+      need('section', name, ['map', 'ways', i, 'closed', 'seenIn', j]),
+    );
+    if (closed?.while) {
+      checkCondition(closed.while, ['map', 'ways', i, 'closed', 'while']);
+    }
+  });
   for (const [name, stat] of Object.entries(story.stats)) {
     stat.triggers.forEach((trigger, i) => {
       need('section', trigger.to, ['stats', name, 'triggers', i, 'to']);

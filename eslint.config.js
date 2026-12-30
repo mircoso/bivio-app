@@ -86,6 +86,8 @@ export default defineConfig(
     files: ['apps/web/src/**/*.{ts,tsx}'],
     ignores: [
       'apps/web/src/platform/storage.ts',
+      // The worker: it exists only where its stores of files do.
+      'apps/web/src/sw.ts',
       'apps/web/src/**/*.test.{ts,tsx}',
       'apps/web/src/testing/**',
     ],

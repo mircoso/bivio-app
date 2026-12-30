@@ -1,0 +1,97 @@
+{
+  "formatVersion": 1,
+  "id": "town-walk",
+  "baseLanguage": "it",
+  "titleKey": "title",
+  "descriptionKey": "description",
+  "start": "square",
+  "stats": {},
+  "items": {},
+  "keywords": ["gate-shut"],
+  "endings": { "home": { "titleKey": "ending.home" } },
+  "groups": [
+    { "id": "go", "titleKey": "group.go" },
+    { "id": "look", "titleKey": "group.look" }
+  ],
+  "map": {
+    "image": { "src": "images/town.svg", "altKey": "map.alt", "width": 800, "height": 600 },
+    "points": [
+      {
+        "id": "square",
+        "nameKey": "point.square",
+        "x": 400,
+        "y": 300,
+        "sections": ["square", "notice"]
+      },
+      { "id": "bakery", "nameKey": "point.bakery", "x": 120, "y": 130, "sections": ["bakery"] },
+      { "id": "tower", "nameKey": "point.tower", "x": 680, "y": 110, "sections": ["tower"] },
+      { "id": "orchard", "nameKey": "point.orchard", "x": 150, "y": 480, "sections": ["orchard"] },
+      { "id": "cellar", "nameKey": "point.cellar", "x": 640, "y": 500, "sections": ["cellar"] }
+    ],
+    "ways": [
+      { "between": ["square", "bakery"] },
+      { "between": ["square", "tower"] },
+      { "between": ["square", "orchard"], "closed": { "seenIn": ["notice"] } },
+      { "between": ["square", "cellar"] },
+      { "between": ["bakery", "tower"] }
+    ]
+  },
+  "sections": {
+    "square": {
+      "type": "choices",
+      "textKey": "square.text",
+      "choices": [
+        { "id": "bakery", "textKey": "go.bakery", "to": "bakery", "group": "go" },
+        { "id": "tower", "textKey": "go.tower", "to": "lane", "group": "go" },
+        {
+          "id": "orchard",
+          "textKey": "go.orchard",
+          "to": "orchard",
+          "group": "go",
+          "when": { "type": "not", "condition": { "type": "keyword", "keyword": "gate-shut" } },
+          "ifLocked": "hide"
+        },
+        { "id": "notice", "textKey": "look.notice", "to": "notice", "group": "look" },
+        { "id": "home", "textKey": "go.home", "to": "home" }
+      ]
+    },
+    "notice": {
+      "type": "choices",
+      "textKey": "notice.text",
+      "onEnter": [{ "type": "addKeyword", "keyword": "gate-shut" }],
+      "choices": [{ "id": "back", "textKey": "go.back", "to": "square" }]
+    },
+    "bakery": {
+      "type": "choices",
+      "textKey": "bakery.text",
+      "choices": [
+        { "id": "back", "textKey": "go.back", "to": "square", "group": "go" },
+        { "id": "tower", "textKey": "go.tower", "to": "tower", "group": "go" }
+      ]
+    },
+    "lane": {
+      "type": "choices",
+      "textKey": "lane.text",
+      "choices": [{ "id": "on", "textKey": "go.on", "to": "tower" }]
+    },
+    "tower": {
+      "type": "choices",
+      "textKey": "tower.text",
+      "choices": [{ "id": "back", "textKey": "go.back", "to": "square" }]
+    },
+    "orchard": {
+      "type": "choices",
+      "textKey": "orchard.text",
+      "choices": [
+        { "id": "cellar", "textKey": "go.cellar", "to": "cellar" },
+        { "id": "back", "textKey": "go.back", "to": "square" }
+      ]
+    },
+    "cellar": {
+      "type": "choices",
+      "textKey": "cellar.text",
+      "choices": [{ "id": "back", "textKey": "go.back", "to": "square" }]
+    },
+    "home": { "type": "ending", "textKey": "home.text", "ending": "home" }
+  }
+}

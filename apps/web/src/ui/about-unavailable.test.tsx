@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../saves/store';
-import { sampleBook } from '../testing/book';
+import { catalogueOf, sampleBook } from '../testing/book';
 import { App } from './App';
 
 vi.mock('../about/texts', () => {
@@ -15,7 +15,7 @@ describe('the page about the app without the texts of the licences', () => {
     window.location.hash = '#/about';
     render(
       <App
-        catalogue={{ books: [sampleBook()], broken: [], skipped: [] }}
+        catalogue={catalogueOf(sampleBook())}
         openStore={async () => memoryStore()}
         newSeed={() => 1}
         preferredLanguages={['it']}

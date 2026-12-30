@@ -88,6 +88,11 @@ A map, opened from the page being read (`Alt`+`M`), shows the places of this gam
 ones, the ways taken and, as a dot, each way not taken. It says nothing of where those lead, nor of
 how much is left. The same is given as a list.
 
+A book may instead draw a map of its own (see the
+[guide](docs/authoring.md#a-geographic-map)): its picture, the places reached, where the reader is,
+the ways taken and those seen to be closed, with zoom, "centre on me" and a list of places. Nothing
+of a place not reached is given to the page.
+
 A story may give each of its moods a set of colours, which the page takes while the mood lasts.
 
 The language is chosen from a list that names each one in itself, with a small flag drawn for those in
@@ -114,10 +119,18 @@ installed app.
 
 ## Offline
 
-A service worker keeps the whole app on the device at the first visit: code, fonts, icons and every
-book with its pictures. After that everything works with no connection, and nothing is ever
-requested from another site. The address has to be opened once while online; a book added later
-arrives with the next update.
+A service worker keeps the app on the device at the first visit: code, fonts, icons and the covers
+and descriptions of the books. A book itself (its story, texts and pictures) is brought the first
+time it is opened and kept from then on; its page says when it is there. A book opened once is read
+with no connection, a game in progress included; one never opened says that it needs a connection
+the first time, and arrives by itself when the network is back. Nothing is ever requested from
+another site.
+
+The books are kept in a cache of their own (`bivio-books`). A new version of the app brings, before
+it waits to be taken, the new version of each book already kept; the old one is dropped only once the
+app is the newer one and the new book is all there. A book that could not be brought is read in its
+older version, whole: texts and pictures of two versions are never mixed. Coming from a version that
+kept every book, the new one does not take its place until it has all of them.
 
 Keeping is what the browser allows: it may remove the files and the saved games of a site when the
 device runs short of space, and Safari may do so for sites not visited for some time that have not
@@ -206,12 +219,12 @@ not listed, an empty file or one too large (errors), and a file nothing shows (w
 ### What the pictures give away
 
 The reader shows only the picture of the page being read: no other one is on the page or in its
-markup. In a build the files are named after their content alone (`assets/img/<hash>.svg`), so the
-list of files kept for offline reading does not say what they show.
+markup, apart from the map of a book that draws one, which is meant to give nothing away. In a build
+the files are named after their content alone (`assets/img/<hash>.svg`).
 
-This keeps a reader from coming across later pages, not from looking for them: the whole book,
-texts, structure and picture names included, is inside the code of the app, and every picture is on
-the device from the first visit. The development server serves the files under their own names.
+This keeps a reader from coming across later pages, not from looking for them: once a book has been
+opened its texts, structure and pictures are all on the device (`books/<id>.<hash>.json`). A book
+never opened is not downloaded. The development server serves the same files.
 
 ### Fixing the dice
 
@@ -222,7 +235,7 @@ A normal build ignores it.
 ### End-to-end tests
 
 `npm run e2e` builds the app, serves it under `/bivio/` and drives it with Playwright: whole games
-in Italian and English, resuming after a reload, the map, the saves and the colours of the moods, reading with the keyboard only, an automated
+in Italian and English, resuming after a reload, the maps, the saves and the colours of the moods, books brought when first opened, reading with the keyboard only, an automated
 accessibility scan, reading with no server and no network or where the browser keeps nothing, taking
 a new version with the app open in several windows, the browser's criteria for installing, and that
 pictures and notices move nothing when they arrive. A second build, made for the update tests, goes

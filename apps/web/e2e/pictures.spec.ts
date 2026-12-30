@@ -9,7 +9,7 @@ const place = (element: Locator) =>
 async function holdPictures(page: Page) {
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/assets/img/*', async (route) => {
+  await page.route('**/assets/{covers,img}/*', async (route) => {
     await released;
     await route.continue();
   });

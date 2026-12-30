@@ -27,6 +27,12 @@
     "time": "Giorno {{day}}, {{slot}}",
     "mayNotSave": "I progressi non vengono salvati su questo dispositivo: chiudendo la pagina andranno persi."
   },
+  "book": {
+    "unavailable": "Questo libro non è ancora su questo dispositivo. Per aprirlo la prima volta serve la rete.",
+    "retry": "Riprova",
+    "kept": "Questo libro è su questo dispositivo: si legge anche senza rete.",
+    "notKept": "Non è stato possibile tenere tutto il libro su questo dispositivo. Senza rete potrebbe mancarne una parte."
+  },
   "confirm": {
     "title": "Ricominciare?",
     "body": "La partita in corso andrà persa. I finali raggiunti e i segreti scoperti restano.",
@@ -175,7 +181,13 @@
     "zoomIn": "Ingrandisci",
     "zoomOut": "Riduci",
     "legend": "Bordo pieno: questa partita. Bordo tratteggiato: partite precedenti. Punti: vie non prese.",
-    "shortcut": "Scorciatoia: Alt e M"
+    "shortcut": "Scorciatoia: Alt e M",
+    "from": "sei partito da qui",
+    "ways": "Vie",
+    "walked": "percorsa",
+    "walkedEarlier": "percorsa in una partita precedente",
+    "closed": "chiusa",
+    "chartLegend": "Linea piena: via percorsa in questa partita. Tratteggiata: in partite precedenti. Con una ✕: chiusa."
   },
   "save": {
     "saved": "Salvata · {{time}}",

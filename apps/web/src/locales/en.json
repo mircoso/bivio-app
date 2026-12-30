@@ -27,6 +27,12 @@
     "time": "Day {{day}}, {{slot}}",
     "mayNotSave": "Your progress is not being saved on this device. It will be lost when you close the page."
   },
+  "book": {
+    "unavailable": "This book is not on this device yet. Opening it the first time needs a connection.",
+    "retry": "Try again",
+    "kept": "This book is on this device: it can be read with no connection.",
+    "notKept": "Not all of this book could be kept on this device. Without a connection some of it may be missing."
+  },
   "confirm": {
     "title": "Start again?",
     "body": "The game in progress will be lost. Endings you have reached and secrets you have found are kept.",
@@ -175,7 +181,13 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "legend": "Solid border: this game. Dashed border: earlier games. Dots: ways not taken.",
-    "shortcut": "Shortcut: Alt and M"
+    "shortcut": "Shortcut: Alt and M",
+    "from": "you set out from here",
+    "ways": "Ways",
+    "walked": "taken",
+    "walkedEarlier": "taken in an earlier game",
+    "closed": "closed",
+    "chartLegend": "Solid line: a way taken in this game. Dashed: in earlier games. With a ✕: closed."
   },
   "save": {
     "saved": "Saved · {{time}}",

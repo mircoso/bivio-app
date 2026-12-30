@@ -1,5 +1,5 @@
 /** A small book that shows everything the reader screen has to deal with. */
-import { loadCatalogue, type Book } from '../books/catalogue';
+import { loadCatalogue, type Book, type WholeCatalogue } from '../books/catalogue';
 
 export const story = {
   formatVersion: 1,
@@ -197,4 +197,18 @@ export function sampleBook(): Book {
     throw new Error('The sample book does not load');
   }
   return book;
+}
+
+/** A catalogue of books all at hand. */
+export function catalogueOf(...books: Book[]): WholeCatalogue {
+  const opened = (id: string) => {
+    const book = books.find((one) => one.id === id);
+    return book && { book, kept: Promise.resolve(null) };
+  };
+  return {
+    ...loadCatalogue({}, {}),
+    books,
+    peek: opened,
+    open: async (id) => opened(id) ?? Promise.reject(new Error(`There is no book "${id}"`)),
+  };
 }

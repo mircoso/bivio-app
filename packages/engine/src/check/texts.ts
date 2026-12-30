@@ -20,6 +20,8 @@ function keysOf(story: Story): Map<string, string> {
   use(story.titleKey, 'titleKey');
   use(story.descriptionKey, 'descriptionKey');
   use(story.cover?.altKey, 'cover.altKey');
+  use(story.map?.image.altKey, 'map.image.altKey');
+  story.map?.points.forEach((point, i) => use(point.nameKey, `map.points.${i}.nameKey`));
   for (const [name, key] of Object.entries(story.keywordNames)) {
     use(key, `keywordNames.${name}`);
   }

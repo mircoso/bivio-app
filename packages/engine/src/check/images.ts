@@ -24,6 +24,7 @@ function declared(story: Story): Map<string, string> {
   for (const [name, section] of Object.entries(story.sections)) {
     use(section.image, `sections.${name}.image.src`);
   }
+  use(story.map?.image, 'map.image.src');
   return files;
 }
 

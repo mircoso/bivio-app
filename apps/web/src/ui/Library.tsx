@@ -1,7 +1,7 @@
-import { loadSave } from '@bivio/engine';
+import { isEndedSave } from '@bivio/engine';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { bookText, type Book, type Catalogue } from '../books/catalogue';
+import { bookText, type Catalogue, type Listing } from '../books/listing';
 import { skippedUiFiles } from '../i18n';
 import type { SaveStore } from '../saves/store';
 import type { Install } from '../pwa/install';
@@ -20,15 +20,6 @@ export interface LibraryProps extends LanguageProps {
   install: Install;
 }
 
-/** A game that cannot be read counts too: there is something to go back to. */
-function inProgress({ story }: Book, game: string): boolean {
-  try {
-    return loadSave(story, game).status !== 'ended';
-  } catch {
-    return true;
-  }
-}
-
 /** The books with a game in progress. */
 function useStarted({ catalogue, store }: LibraryProps): ReadonlySet<string> {
   const [started, setStarted] = useState<ReadonlySet<string>>(new Set());
@@ -37,7 +28,8 @@ function useStarted({ catalogue, store }: LibraryProps): ReadonlySet<string> {
     Promise.all(
       catalogue.books.map(async (book) => {
         const { game } = await store.read(book.id);
-        return game !== null && inProgress(book, game) ? book.id : null;
+        // A game that cannot be read counts too: there is something to go back to.
+        return game !== null && !isEndedSave(game) ? book.id : null;
       }),
     )
       .then((ids) => current && setStarted(new Set(ids.filter((id) => id !== null))))
@@ -51,7 +43,7 @@ function useStarted({ catalogue, store }: LibraryProps): ReadonlySet<string> {
 }
 
 /** One book among those to choose from. */
-function Entry({ book, language, started }: { book: Book; language: string; started: boolean }) {
+function Entry({ book, language, started }: { book: Listing; language: string; started: boolean }) {
   const { t, i18n } = useTranslation();
   const writtenIn = useWrittenIn(book);
   const text = bookText(book, language);

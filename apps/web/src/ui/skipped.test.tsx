@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../saves/store';
+import { catalogueOf } from '../testing/book';
 import { App } from './App';
 
 vi.mock('../i18n', async (original) => ({
@@ -13,7 +14,7 @@ describe('a language of the interface that is not one', () => {
     const store = memoryStore();
     render(
       <App
-        catalogue={{ books: [], broken: [], skipped: [] }}
+        catalogue={catalogueOf()}
         openStore={async () => store}
         newSeed={() => 1}
         preferredLanguages={['it-IT']}

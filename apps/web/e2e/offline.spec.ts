@@ -19,21 +19,25 @@ const files = (folder: string): string[] =>
     return statSync(path).isDirectory() ? files(path) : [path];
   });
 
-test('everything the app can show is kept, and no picture is named after what it shows', () => {
+test('the whole app is kept at once, and no book nor any picture of one', () => {
   const worker = readFileSync(join(BUILD, 'sw.js'), 'utf8');
-  const kept = [...worker.matchAll(/url:"([^"]+)"/g)].map(([, url]) => url as string);
+  const kept = [...worker.matchAll(/"url":"([^"]+)"/g)].map(([, url]) => url as string);
   const built = files(BUILD)
     .map((path) => relative(BUILD, path).replaceAll('\\', '/'))
     // The worker itself, and what is for the server: the page for missing files and the headers.
     .filter((path) => !['sw.js', '404.html', '_headers'].includes(path))
-    .filter((path) => !path.startsWith('workbox-'));
+    // The books, kept one by one as they are opened.
+    .filter((path) => !path.startsWith('books/') && !path.startsWith('assets/img/'));
   expect(readdirSync(BUILD)).toEqual(expect.arrayContaining(['404.html', '_headers']));
 
   expect(new Set(kept)).toEqual(new Set(built));
-  const pictures = kept.filter((url) => url.startsWith('assets/img/'));
+  // A picture is named after its content, not after what it shows.
+  const pictures = files(join(BUILD, 'assets', 'img'));
   expect(pictures.length).toBeGreaterThan(0);
   for (const picture of pictures) {
-    expect(picture).toMatch(/^assets\/img\/[\w-]{8}\.(svg|png|jpe?g|webp)$/);
+    expect(relative(BUILD, picture).replaceAll('\\', '/')).toMatch(
+      /^assets\/img\/[\w-]{12}\.(svg|png|jpe?g|webp)$/,
+    );
   }
 });
 
@@ -66,7 +70,7 @@ test('a file that was once answered as missing does not stop the app being kept'
 test.describe('without a connection', () => {
   test.use({ locale: 'it-IT' });
 
-  test('after one visit, books are read to the end with no server and no network', async ({
+  test('books opened once are read to the end with no server and no network', async ({
     context,
     page,
   }) => {
@@ -79,21 +83,27 @@ test.describe('without a connection', () => {
     });
     await page.goto(`${site.address}?seed=5`);
     await keptForOffline(page);
+    const links = page.getByRole('listitem').getByRole('link');
+    await expect(links.first()).toBeVisible();
+    const addresses = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+    for (const address of addresses) {
+      await page.goto(`${site.address}?seed=5${address}`);
+      await expect(page.getByText(/Questo libro è su questo dispositivo/)).toBeVisible();
+    }
+    await page.goto(`${site.address}?seed=5`);
 
     await site.close();
     await context.setOffline(true);
     await page.reload();
 
     // The library, then the page of every book in it, however many they are.
-    const links = page.getByRole('listitem').getByRole('link');
     await expect(links.first()).toBeVisible();
     for (const cover of await page.getByRole('listitem').locator('img').all()) {
       await expectDrawn(cover);
     }
-    const addresses = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
     for (const address of addresses) {
       await page.goto(`${site.address}?seed=5${address}`);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('button', { name: ui.it.start })).toBeVisible();
       for (const cover of await page.locator('img.cover').all()) {
         await expectDrawn(cover);
       }

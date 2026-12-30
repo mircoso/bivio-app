@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
 import type { Snapshot } from '../game/controller';
+import { chartData } from '../game/chart';
 import { mapOf } from '../game/map';
 import { Actions } from './Actions';
+import { ChartPanel } from './ChartPanel';
 import { MapPanel } from './MapPanel';
 import { useMoodTheme } from './mood';
 import { SaveStatus } from './SaveStatus';
@@ -89,6 +91,8 @@ export function Game(props: GameProps) {
   const section = story.sections[state.sectionId];
   useMoodTheme(section?.mood, section?.mood ? story.themes[section.mood] : undefined);
   const slot = state.calendar && story.calendar?.slots[state.calendar.slot];
+  // A book with a map of its own shows that; the others a drawing of the pages gone through.
+  const chart = mapOpen ? chartData(book, state, text) : null;
   const paragraphs = engine
     .text(state)
     .flatMap((key) => text(key, state.variables).split('\n'))
@@ -133,13 +137,16 @@ export function Game(props: GameProps) {
         <SaveStatus snapshot={snapshot} />
       </div>
 
-      {mapOpen && (
-        <MapPanel
-          data={mapOf(book, state, text, (number) => t('map.place', { number }))}
-          text={text}
-          onClose={() => setMapOpen(false)}
-        />
-      )}
+      {mapOpen &&
+        (chart ? (
+          <ChartPanel data={chart} text={text} onClose={() => setMapOpen(false)} />
+        ) : (
+          <MapPanel
+            data={mapOf(book, state, text, (number) => t('map.place', { number }))}
+            text={text}
+            onClose={() => setMapOpen(false)}
+          />
+        ))}
 
       <Sheet id={sheetId} open={sheetOpen} story={story} state={state} text={text} />
 

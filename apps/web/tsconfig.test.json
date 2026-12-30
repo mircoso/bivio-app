@@ -13,5 +13,5 @@
     "vitest.config.ts",
     "playwright.config.ts"
   ],
-  "exclude": []
+  "exclude": ["src/sw.ts"]
 }

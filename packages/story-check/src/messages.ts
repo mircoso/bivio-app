@@ -60,6 +60,16 @@ const MESSAGES: Record<CheckCode, (details: Details) => string> = {
   'threshold-never-reached': ({ threshold, target }) =>
     `no way of playing the book lets the time of the threshold "${threshold}" to "${target}" come`,
   'unused-declaration': ({ kind, name }) => `${kind} "${name}" is declared and never used`,
+  'point-outside-map': ({ x, y, width, height }) =>
+    `the point (${x}, ${y}) is outside the picture, which is ${width} by ${height}`,
+  'section-in-two-points': ({ section, point }) =>
+    `the section "${section}" is already part of the place "${point}"`,
+  'way-to-itself': ({ point }) => `a way goes from "${point}" to itself`,
+  'duplicate-way': ({ from, to }) => `there is already a way between "${from}" and "${to}"`,
+  'first-visit-in-map': () => 'a first visit is about a page, not about a way of the map',
+  'ambiguous-way': () =>
+    'several places lead here and it leads to several others: the map may not tell which way was ' +
+    'gone, and then draws none',
   'missing-image': ({ file }) => `"${file}" is not in the book`,
   'unsupported-image-type': ({ file }) => `"${file}" is not an ${TYPES} file (lower case)`,
   'empty-image': ({ file }) => `"${file}" is empty`,

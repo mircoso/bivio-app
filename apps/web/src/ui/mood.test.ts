@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { contrast, MIN_CONTRAST, TEXT_PAIRS, type Palette } from '@bivio/engine';
 import { describe, expect, it } from 'vitest';
-import { catalogue } from '../books';
+import { loadCatalogue } from '../books/catalogue';
 
 // Read as a file: the tests do not process style sheets.
 const styles = readFileSync('src/styles.css', 'utf8').replaceAll('\r', '');
@@ -21,7 +21,12 @@ function ofTheApp(): [string, Palette][] {
   ]);
 }
 
-const ofTheBooks = catalogue.books.flatMap((book) =>
+const books = loadCatalogue(
+  import.meta.glob('../../../../stories/*/story.json', { eager: true, import: 'default' }),
+  import.meta.glob('../../../../stories/*/locales/*.json', { eager: true, import: 'default' }),
+).books;
+
+const ofTheBooks = books.flatMap((book) =>
   Object.entries(book.story.themes).flatMap(([mood, theme]) =>
     (['light', 'dark'] as const).map((scheme): [string, Palette] => [
       `${book.id}, ${mood}, ${scheme}`,
