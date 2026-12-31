@@ -37,7 +37,7 @@ function expectOutside(link: HTMLElement, address: string) {
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
-const invitation = () => screen.queryByRole('region', { name: 'Sostieni bivio' });
+const invitation = () => screen.queryByRole('region', { name: 'Sostieni Bivio' });
 
 async function begin(user: ReturnType<typeof userEvent.setup>) {
   window.location.hash = '#/book/sample';
@@ -54,10 +54,10 @@ describe('the page about the app', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Informazioni' }));
 
-    const title = await screen.findByRole('heading', { level: 1, name: 'Informazioni su bivio' });
+    const title = await screen.findByRole('heading', { level: 1, name: 'Informazioni su Bivio' });
     expect(window.location.hash).toBe('#/about');
     expect(document.activeElement).toBe(title);
-    expect(document.title).toBe('Informazioni su bivio');
+    expect(document.title).toBe('Informazioni su Bivio');
     expect(screen.getByRole('link', { name: 'Libreria' }).getAttribute('href')).toBe('#/');
   });
 

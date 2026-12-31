@@ -88,7 +88,7 @@ test.describe('a book written for a newer version of the app', () => {
     await page.goto('./#/book/night-ferry');
 
     await expect(page.getByRole('alert')).toHaveText(
-      'Per leggere questo libro serve una versione più recente di bivio. ' +
+      'Per leggere questo libro serve una versione più recente di Bivio. ' +
         'Ricarica la pagina per aggiornare.',
     );
     await expectAccessible(page, 'a book that needs a newer app');

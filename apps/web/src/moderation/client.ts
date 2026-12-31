@@ -5,7 +5,7 @@ import type { Asked, ModerationList } from '../opinions/moderation';
  * Why something was not done: `closed` when there is no session, or no moderation at all, which the
  * server does not tell apart.
  */
-export type Problem = 'key' | 'limited' | 'closed' | 'unchanged' | 'failed';
+export type Problem = 'credentials' | 'limited' | 'closed' | 'unchanged' | 'failed';
 
 export interface Lists {
   waiting: ModerationList;
@@ -14,7 +14,8 @@ export interface Lists {
 
 /** None of them rejects. */
 export interface ModerationService {
-  signIn: (key: string) => Promise<Problem | null>;
+  /** The key and the code of the app go together: which one is wrong is not told. */
+  signIn: (key: string, code: string) => Promise<Problem | null>;
   signOut: () => Promise<Problem | null>;
   lists: () => Promise<Lists | Problem>;
   /** The ids of all that has changed: what is taken down takes its replies with it. */
@@ -31,7 +32,7 @@ export interface ModerationEnvironment {
 const TIMEOUT_MS = 20_000;
 
 const PROBLEMS: Record<number, Problem> = {
-  401: 'key',
+  401: 'credentials',
   404: 'closed',
   409: 'unchanged',
   429: 'limited',
@@ -71,8 +72,8 @@ export function createModerationService({
   const done = (had: object | Problem) => (typeof had === 'string' ? had : null);
 
   return {
-    signIn: async (key) =>
-      done(await ask<{ status: string }>('POST', 'session', 'status', { key })),
+    signIn: async (key, code) =>
+      done(await ask<{ status: string }>('POST', 'session', 'status', { key, code })),
     signOut: async () => done(await ask<{ status: string }>('DELETE', 'session', 'status')),
     async lists() {
       const [waiting, published] = await Promise.all([

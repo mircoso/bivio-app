@@ -40,7 +40,7 @@ describe('the books being written', () => {
 });
 
 describe('the head of the page', () => {
-  const transform = appHead('bivio').transformIndexHtml as unknown as () => { attrs: object }[];
+  const transform = appHead('Bivio').transformIndexHtml as unknown as () => { attrs: object }[];
   const tags = transform().map((tag) => tag.attrs);
 
   it('gives the colour of the browser bar by day and by night', () => {
@@ -57,7 +57,7 @@ describe('the head of the page', () => {
   });
 
   it('gives iOS its icon and the name under it', () => {
-    expect(tags).toContainEqual({ name: 'apple-mobile-web-app-title', content: 'bivio' });
+    expect(tags).toContainEqual({ name: 'apple-mobile-web-app-title', content: 'Bivio' });
     expect(tags).toContainEqual({
       rel: 'apple-touch-icon',
       href: './icons/apple-touch-icon.png',

@@ -79,6 +79,29 @@ describe('the library of a build', () => {
     }
   });
 
+  it('keeps the place on the shelf on the card alone: moving a book leaves its file as it was', () => {
+    const at = (order: number) =>
+      makeLibrary([
+        sample({
+          'sample/story.json': {
+            ...illustrated,
+            readingMinutes: 30,
+            order,
+            published: '2026-12-31',
+          },
+        }),
+      ]);
+    const library = at(10);
+    const [card] = library.data.books;
+
+    expect(card).toMatchObject({ order: 10, published: '2026-12-31', readingMinutes: 30 });
+    const written = packageOf(library) as unknown as { about: object; story: object };
+    expect(written.about).toEqual({ readingMinutes: 30 });
+    expect(written.story).not.toHaveProperty('order');
+    expect(written.story).not.toHaveProperty('published');
+    expect(at(20).data.books[0]?.file).toBe(card?.file);
+  });
+
   it('says nothing of them for a book that says nothing', () => {
     const library = makeLibrary([sample()]);
 

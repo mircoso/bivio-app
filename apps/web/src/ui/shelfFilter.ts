@@ -1,8 +1,10 @@
 /**
  * The filter of the library last shown, kept for the next visit and for the links that lead back to
- * the library. Where the browser keeps nothing, it lasts as long as the page.
+ * the library, with the page it was left at. Where the browser keeps nothing, it lasts as long as
+ * the page.
  */
 import { filterAddress, readFilter, type Filter } from '../books/filters';
+import { shelfAddress } from '../books/paging';
 import { browserKeyValueStore } from '../platform/storage';
 
 const PREFERENCE = 'bivio.shelf';
@@ -25,11 +27,12 @@ export function libraryAddress(): string {
   return last;
 }
 
-export function rememberFilter(filter: Filter): void {
+export function rememberShelf(filter: Filter, page: number): void {
   read = true;
-  last = filterAddress(filter);
+  // The page is for the way back of this visit; the next one starts from the first.
+  last = shelfAddress(filter, page);
   try {
-    browserKeyValueStore()?.setItem(PREFERENCE, last);
+    browserKeyValueStore()?.setItem(PREFERENCE, filterAddress(filter));
   } catch {
     // Still the filter of this visit.
   }

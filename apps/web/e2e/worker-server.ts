@@ -51,6 +51,8 @@ spawn(
     // Made up for these tests, on a server of this machine: it opens nothing else.
     '--var',
     `MODERATION_KEY:${process.env.BIVIO_E2E_KEY as string}`,
+    '--var',
+    `MODERATION_TOTP:${process.env.BIVIO_E2E_TOTP as string}`,
   ],
   { stdio: 'inherit', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } },
 ).on('exit', (code) => process.exit(code ?? 1));

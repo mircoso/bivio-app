@@ -8,6 +8,8 @@
   "genres": ["mystery"],
   "audience": { "minAge": 12 },
   "readingMinutes": 5,
+  "order": 10,
+  "published": "2026-12-29",
   "start": "start",
   "stats": {
     "warmth": {

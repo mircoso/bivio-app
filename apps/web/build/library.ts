@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runnerImport, type Plugin } from 'vite';
-import { ABOUT_KEYS, aboutOf } from '../src/books/about.ts';
+import { ABOUT_KEYS, aboutOf, CARD_KEYS } from '../src/books/about.ts';
 import type { Book, loadCatalogue } from '../src/books/catalogue.ts';
 import type { BookCard, BookPackage, LibraryData } from '../src/books/library.ts';
 import { forChildren } from '../src/books/audience.ts';
@@ -105,6 +105,9 @@ function published(book: Book, key: string, read: Read, files: Library['files'])
   }
 
   const about = aboutOf(book.story);
+  const inFile = Object.fromEntries(
+    Object.entries(about).filter(([name]) => !CARD_KEYS.includes(name)),
+  );
   const { story, plan } = takePlan(
     Object.fromEntries(
       Object.entries(read.stories[key] as object).filter(
@@ -114,7 +117,7 @@ function published(book: Book, key: string, read: Read, files: Library['files'])
   );
   const content: BookPackage = {
     story,
-    ...(Object.keys(about).length > 0 && { about }),
+    ...(Object.keys(inFile).length > 0 && { about: inFile }),
     ...(plan && { plan }),
     locales: Object.fromEntries(
       book.languages.map((language) => [

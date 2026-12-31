@@ -7,7 +7,7 @@
  */
 import type { Env } from './env';
 import { createLimiter, WINDOW_MS } from './limiter';
-import { sourceDigest } from './session';
+import { sourceDigest, type Secrets } from './session';
 import { sourcesOf } from './source';
 
 /** Failures of one source in ten minutes. */
@@ -23,7 +23,7 @@ const TOGETHER = 50;
 const TURNS = 20;
 
 export interface Attempt {
-  /** It was the right key: it is not counted. */
+  /** The key and the code were right: it is not counted. */
   forgiven: () => Promise<void>;
 }
 
@@ -37,13 +37,13 @@ export function createAttempts(now: () => number) {
     },
 
     /**
-     * Counts an attempt before the key is looked at, in one statement, so that of many at once no
+     * Counts an attempt before what was sent is looked at, in one statement, so that of many at once no
      * more go through than may. Null when there are none left.
      */
-    async take(env: Env, key: string, request: Request): Promise<Attempt | null> {
+    async take(env: Env, secrets: Secrets, request: Request): Promise<Attempt | null> {
       const [source, wider] = await Promise.all(
         sourcesOf(request.headers.get('cf-connecting-ip')).map(async (one) => ({
-          digest: await sourceDigest(key, one.key),
+          digest: await sourceDigest(secrets, one.key),
           max: PER_SOURCE * one.share,
         })),
       );

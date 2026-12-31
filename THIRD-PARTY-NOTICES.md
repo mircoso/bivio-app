@@ -1,6 +1,6 @@
 # Third-party notices
 
-The production build of bivio carries the libraries and fonts listed here. They keep their own
+The production build of Bivio carries the libraries and fonts listed here. They keep their own
 licenses, which allow them to be distributed with a program under the AGPL-3.0; the fonts, under the
 SIL Open Font License, travel beside the program as data.
 

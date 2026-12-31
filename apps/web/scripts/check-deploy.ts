@@ -1,14 +1,15 @@
 /**
  * What is looked at before publishing: that the database of the opinions has been created and its
  * id written in the configuration. Publishing without it would leave the opinions broken. That the
- * moderation page has no key is only said: without one there is no such page, and the rest works.
+ * moderation page has no key, or no codes, is only said: without them there is no such page, and the
+ * rest works.
  *
  *   node scripts/check-deploy.ts [wrangler.jsonc]
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { wrangler } from './wrangler.ts';
+import { secretNames, wrangler } from './wrangler.ts';
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,17 +33,28 @@ export function problemsBeforeDeploy(text: string): string[] {
       ];
 }
 
-/** What to say of the key of the moderation page; `secrets` gives what `wrangler secret list` does. */
+/** What to say of the secrets of the moderation page; `secrets` gives what `wrangler secret list` does. */
 export async function moderationWarning(secrets: () => Promise<string>): Promise<string | null> {
   try {
-    const output = await secrets();
-    const listed = JSON.parse(output.slice(output.indexOf('['))) as { name: string }[];
-    return listed.some(({ name }) => name === 'MODERATION_KEY')
+    const names = secretNames(await secrets());
+    const missing = [
+      ...(names.includes('MODERATION_KEY')
+        ? []
+        : [
+            'its key ("npx wrangler secret put MODERATION_KEY" in apps/web, with a key of 16 ' +
+              'characters or more)',
+          ]),
+      ...(names.includes('MODERATION_TOTP')
+        ? []
+        : [
+            'the codes of the authenticator app ("npm run moderation:enroll", in your own terminal)',
+          ]),
+    ];
+    return missing.length === 0
       ? null
-      : 'There will be no moderation page: its key is not set. To have it, run ' +
-          '"npx wrangler secret put MODERATION_KEY" in apps/web, with a key of 16 characters or more.';
+      : `There will be no moderation page until these are set: ${missing.join(' and ')}.`;
   } catch {
-    return 'Whether the key of the moderation page is set could not be checked. It is published all the same.';
+    return 'Whether the secrets of the moderation page are set could not be checked. It is published all the same.';
   }
 }
 

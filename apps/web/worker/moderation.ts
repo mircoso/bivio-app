@@ -1,7 +1,7 @@
 /**
- * The moderation page and its routes, under `/api/moderation/`. Without the secret, or without a
+ * The moderation page and its routes, under `/api/moderation/`. Without its two secrets, or without a
  * session, they are not there: null is given, and whoever asked is answered as at any address that
- * is not known. Only the page itself and signing in can tell that there is a key.
+ * is not known. Only the page itself and signing in can tell that they are set.
  */
 import { z } from 'zod';
 import type { Judged, ModerationList } from '../src/opinions/moderation';
@@ -11,7 +11,15 @@ import { answer, bodyOf, fromElsewhere, isJson, parsed, refuse } from './http';
 import { WINDOW_MS } from './limiter';
 import { changeSql, LISTED, PUBLISHED_SQL, WAITING_SQL, type Listed } from './moderation-rules';
 import { nameWarnings } from './names';
-import { CLOSED_SESSION, hasSession, isKey, keyOf, openedSession } from './session';
+import {
+  CLOSED_SESSION,
+  hasSession,
+  isKey,
+  openedSession,
+  secretsOf,
+  type Secrets,
+} from './session';
+import { stepOf } from './totp.ts';
 
 /** The addresses of the page, one for each language of the interface: they are the same page. */
 const PAGES = ['/moderazione', '/moderation'];
@@ -48,7 +56,7 @@ const PAGE_HEADERS = {
 const inTheClear = ({ protocol, hostname }: URL) =>
   protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(hostname);
 
-const signingIn = z.strictObject({ key: z.string() });
+const signingIn = z.strictObject({ key: z.string(), code: z.string() });
 const acting = z.union([
   z.strictObject({ action: z.enum(['approve', 'reject', 'remove']) }),
   z.strictObject({ action: z.literal('spoiler'), off: z.boolean().default(false) }),
@@ -96,6 +104,21 @@ async function read<T>(request: Request, as: z.ZodType<T>): Promise<T | Response
   return sent.success ? sent.data : refuse(400, 'invalid');
 }
 
+/**
+ * Whether the code of a step is still to be used, and from now on it is not: of many at once, one
+ * alone is told so. A step of 0 is never good, and asks the same of the database as any other.
+ */
+async function useStep(env: Env, step: number): Promise<boolean> {
+  const used = await env.DB.prepare(
+    `INSERT INTO moderation_codes (id, step) VALUES (1, ?1)
+     ON CONFLICT (id) DO UPDATE SET step = excluded.step WHERE excluded.step > moderation_codes.step
+     RETURNING step`,
+  )
+    .bind(step)
+    .first<{ step: number }>();
+  return used !== null && used.step > 0;
+}
+
 export function createModeration({ now = Date.now }: { now?: () => number } = {}) {
   const attempts = createAttempts(now);
 
@@ -106,7 +129,7 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
   const fromThePage = (request: Request) =>
     request.headers.has('origin') && !fromElsewhere(request);
 
-  async function signIn(request: Request, env: Env, key: string): Promise<Response> {
+  async function signIn(request: Request, env: Env, secrets: Secrets): Promise<Response> {
     // First, or the page of another site would use up the attempts of whoever opens it.
     if (!fromThePage(request)) {
       return refuse(403, 'origin');
@@ -119,15 +142,21 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
     if (sent instanceof Response) {
       return sent;
     }
-    const attempt = await attempts.take(env, key, request);
+    const attempt = await attempts.take(env, secrets, request);
     if (!attempt) {
       return tooMany();
     }
-    if (!(await isKey(key, sent.key))) {
-      return refuse(401, 'key');
+    // Both are always looked at, and the database asked: which one is wrong is told neither by the
+    // answer nor by how long it takes. A right code with a wrong key is not used up.
+    const [known, step] = await Promise.all([
+      isKey(secrets, sent.key),
+      stepOf(secrets.seed, sent.code, now()),
+    ]);
+    if (!(await useStep(env, known ? step : 0))) {
+      return refuse(401, 'credentials');
     }
     await attempt.forgiven();
-    return answer({ status: 'open' }, 200, { 'Set-Cookie': await openedSession(key, now()) });
+    return answer({ status: 'open' }, 200, { 'Set-Cookie': await openedSession(secrets, now()) });
   }
 
   async function act(request: Request, env: Env, id: number): Promise<Response> {
@@ -148,16 +177,16 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
   return {
     /** Null for what is not there, whoever asks being told no more than that. */
     async api(request: Request, env: Env): Promise<Response | null> {
-      const key = keyOf(env);
+      const secrets = secretsOf(env);
       const url = new URL(request.url);
       const route = `${request.method} ${url.pathname}`;
-      if (key === null || inTheClear(url)) {
+      if (secrets === null || inTheClear(url)) {
         return null;
       }
       if (route === 'POST /api/moderation/session') {
-        return signIn(request, env, key);
+        return signIn(request, env, secrets);
       }
-      if (!(await hasSession(key, request, now()))) {
+      if (!(await hasSession(secrets, request, now()))) {
         return null;
       }
       if (route === 'GET /api/moderation/pending') {
@@ -182,7 +211,7 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
     /** The page, at its two addresses alone. */
     async page(request: Request, env: Env): Promise<Response | null> {
       const url = new URL(request.url);
-      if (keyOf(env) === null || !PAGES.includes(url.pathname)) {
+      if (secretsOf(env) === null || !PAGES.includes(url.pathname)) {
         return null;
       }
       if (inTheClear(url)) {

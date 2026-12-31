@@ -403,7 +403,7 @@ describe('a language that is not one', () => {
     app({ books: catalogue(odd) });
 
     expect((await screen.findByText(/pt_BR/)).textContent).toContain('odd/locales/pt_BR.json');
-    expect(screen.getByRole('combobox').textContent).not.toContain('pt_BR');
+    expect(screen.getByRole('combobox', { name: 'Lingua' }).textContent).not.toContain('pt_BR');
   });
 
   it.each(['pt_BR', 'not a tag', ''])('saved as the preference is ignored: "%s"', async (saved) => {

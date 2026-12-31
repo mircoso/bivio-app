@@ -43,8 +43,8 @@ describe('the configuration of the hosting', () => {
     });
   });
 
-  it('does not hold the key of the moderation page, which is a secret set apart', () => {
-    expect(JSON.stringify(config())).not.toContain('MODERATION_KEY');
+  it('does not hold the secrets of the moderation page, which are set apart', () => {
+    expect(JSON.stringify(config())).not.toMatch(/MODERATION_(KEY|TOTP)/);
   });
 
   it('keeps the opinions in one database made by the migrations, and no log of requests', () => {

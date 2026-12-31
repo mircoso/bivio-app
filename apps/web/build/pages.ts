@@ -88,7 +88,7 @@ export const renderUpdating = () => `<!doctype html>
     <meta name="robots" content="noindex">
     <meta name="color-scheme" content="light dark">
     <link rel="icon" href="data:,">
-    <title>bivio</title>
+    <title>Bivio</title>
     <style>
       body { margin: 0; padding: 1.25rem; font: 1.125rem/1.5 sans-serif;
         background: ${PAGE_COLOURS.light}; }
@@ -96,7 +96,7 @@ export const renderUpdating = () => `<!doctype html>
     </style>
   </head>
   <body>
-    <h1><a href="./">bivio</a></h1>
+    <h1><a href="./">Bivio</a></h1>
     <script>
       (async () => {
         const [, tried, rest] = /^#(\\d)((?:[?#].*)?)$/.exec(location.hash) || [, '0', ''];

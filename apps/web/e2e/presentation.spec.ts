@@ -140,7 +140,7 @@ test.describe('a book in capitals', () => {
     await way(page, 'Chiudi').click();
 
     await way(page, 'Torna a casa').click();
-    const invite = page.getByRole('region', { name: 'Sostieni bivio' });
+    const invite = page.getByRole('region', { name: 'Sostieni Bivio' });
     await expect(invite).toBeVisible();
     expect(await capitalised(invite)).toEqual([]);
   });

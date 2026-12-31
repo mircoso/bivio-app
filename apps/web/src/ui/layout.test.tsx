@@ -150,7 +150,7 @@ describe('the invitation to donate', () => {
     await user.click(await screen.findByRole('button', { name: 'Comincia a leggere' }));
     await user.click(await screen.findByRole('button', { name: 'Vai a casa' }));
     await screen.findByText(/A casa/);
-    return screen.queryByRole('region', { name: 'Sostieni bivio' });
+    return screen.queryByRole('region', { name: 'Sostieni Bivio' });
   }
 
   it.each([6, 9])('is not made at the end of a book from %i', async (minAge) => {

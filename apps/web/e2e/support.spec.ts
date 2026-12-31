@@ -134,7 +134,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: ui.it.start }).click();
       const reading = new Reading(page, 'it', 5);
       await reading.play(TO_THE_BLOOM);
-      const invite = page.getByRole('region', { name: 'Sostieni bivio' });
+      const invite = page.getByRole('region', { name: 'Sostieni Bivio' });
       await expect(invite.getByRole('link', { name: 'Dona' })).toHaveAttribute('href', DONATE);
       await expectAccessible(page, 'ending with the invitation');
       // Following the page of the ending, the keyboard reaches every part of it.
@@ -186,7 +186,7 @@ test.describe('the invitation to donate and the notice of a new version', () => 
         await keptForOffline(page);
         await page.getByRole('button', { name: ui.it.start }).click();
         await new Reading(page, 'it', 5).play(TO_THE_BLOOM);
-        await expect(page.getByRole('region', { name: 'Sostieni bivio' })).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Sostieni Bivio' })).toBeVisible();
         // Before the notice appears, so that it is measured as it will be.
         await page.addStyleTag({
           content: `.update .notice { padding-block-end: calc(1rem + ${fraction}px); }`,

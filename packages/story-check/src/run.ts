@@ -1,6 +1,6 @@
 /** The `story-check` command: reads book folders and prints what `checkStory` finds. */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import {
   audienceFindings,
   duplicateKeyFindings,
@@ -288,6 +288,49 @@ function checkBook(folder: string, options: CheckOptions): Report & { work: stri
   };
 }
 
+/** The number a book asks for on its shelf, when its story gives one that can be read. */
+function orderOf(folder: string): number | undefined {
+  try {
+    const data: unknown = JSON.parse(readFileSync(join(folder, 'story.json'), 'utf8'));
+    const order = (data as { order?: unknown } | null)?.order;
+    return typeof order === 'number' ? order : undefined;
+  } catch {
+    // Already reported with the book.
+    return undefined;
+  }
+}
+
+/**
+ * No two books of a shelf, which is the folder that holds them, may ask for the same place. Says
+ * each one that does, and whether there is any.
+ */
+function sharedOrders(
+  books: readonly string[],
+  cwd: string,
+  print: (line: string) => void,
+): boolean {
+  const taken = new Map<string, string>();
+  let shared = false;
+  for (const book of books) {
+    const folder = resolve(cwd, book);
+    const order = orderOf(folder);
+    if (order === undefined) {
+      continue;
+    }
+    const place = `${dirname(folder)}\n${order}`;
+    const first = taken.get(place);
+    if (first === undefined) {
+      taken.set(place, book);
+    } else if (resolve(cwd, first) !== folder) {
+      print(
+        `${book}: error duplicate-order story.json order: ${order} is also the order of ${first}`,
+      );
+      shared = true;
+    }
+  }
+  return shared;
+}
+
 function unexploredOf({ report }: Review): Part[] {
   if (!report || report.complete) {
     return [];
@@ -337,6 +380,7 @@ export function run(args: readonly string[], cwd: string, print: (line: string) 
   }
 
   let failed = false;
+  const checked: string[] = [];
   for (const argument of command.folders) {
     const folder = resolve(cwd, argument);
     if (existsSync(folder) && !statSync(folder).isDirectory()) {
@@ -354,6 +398,7 @@ export function run(args: readonly string[], cwd: string, print: (line: string) 
       failed = true;
     }
     for (const book of books) {
+      checked.push(book);
       const {
         lines,
         work,
@@ -378,5 +423,6 @@ export function run(args: readonly string[], cwd: string, print: (line: string) 
       }
     }
   }
-  return failed ? 1 : 0;
+  const shared = sharedOrders(checked, cwd, print);
+  return failed || shared ? 1 : 0;
 }

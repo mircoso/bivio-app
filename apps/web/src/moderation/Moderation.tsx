@@ -66,21 +66,29 @@ function SignIn({ service, onOpen }: { service: ModerationService; onOpen: () =>
   const { t } = useTranslation();
   const [checking, setChecking] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const codeField = useRef<HTMLInputElement>(null);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const key = String(new FormData(event.currentTarget).get('key') ?? '');
+    const form = new FormData(event.currentTarget);
+    const [key, code] = ['key', 'code'].map((name) => String(form.get(name) ?? ''));
     setChecking(true);
     setProblem(null);
-    const why = await service.signIn(key);
+    const why = await service.signIn(key as string, code as string);
     setChecking(false);
     if (why === null) {
       onOpen();
-    } else {
-      setProblem(why);
+      return;
+    }
+    setProblem(why);
+    // It is good once and not for long: whatever went wrong, the next try has another.
+    if (codeField.current) {
+      codeField.current.value = '';
+      codeField.current.focus();
     }
   };
 
+  // Both at once: a step for each would tell whoever tries that the key was right.
   return (
     <form className="panel sign-in" onSubmit={(event) => void submit(event)}>
       <label>
@@ -90,6 +98,19 @@ function SignIn({ service, onOpen }: { service: ModerationService; onOpen: () =>
           name="key"
           required
           autoComplete="current-password"
+          autoCapitalize="none"
+          spellCheck={false}
+        />
+      </label>
+      <label>
+        {t('moderation.code')}
+        <input
+          ref={codeField}
+          type="text"
+          name="code"
+          required
+          inputMode="numeric"
+          autoComplete="one-time-code"
           autoCapitalize="none"
           spellCheck={false}
         />
@@ -130,14 +151,18 @@ function Question({
 }) {
   const { t } = useTranslation();
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
   const safe = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (now) {
-      safe.current?.focus();
+      // Taking the focus would bring the button to the middle of the window.
+      safe.current?.focus({ preventScroll: true });
+      box.current?.scrollIntoView({ block: 'nearest' });
     }
   }, [now]);
   return (
     <div
+      ref={box}
       role="group"
       aria-labelledby={id}
       style={only(now)}
@@ -396,18 +421,24 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
   /** Null until it is known whether there is a session. */
   const [open, setOpen] = useState<boolean | null>(null);
   const [lists, setLists] = useState<Lists | null>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  /** `still` when signing out did not work, and the session goes on. */
+  const [problem, setProblem] = useState<Problem | 'still' | null>(null);
+  const [leaving, setLeaving] = useState(false);
   /** Why the key is asked for again. */
   const [said, setSaid] = useState<string | null>(null);
   /** What became of the entries of these lists, by id. */
   const [outcomes, setOutcomes] = useState(NO_OUTCOMES);
-  /** The page is asking for the lists or signing out: what is pressed meanwhile is not heard. */
+  /**
+   * The page is asking for the lists or signing out: what else of the two is pressed meanwhile is not
+   * heard. The buttons of the entries still are, as long as they are there.
+   */
   const busy = useRef(false);
   /** What is being asked for each entry, by id: one thing at a time. A new map for each session. */
   const underway = useRef(new Map<number, Promise<void>>());
   const heading = useRef<HTMLHeadingElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const main = useRef<HTMLElement>(null);
+  const again = useRef<HTMLButtonElement>(null);
   const moves = useRef<Moves>(null);
 
   useEffect(() => {
@@ -424,6 +455,12 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
     moves.current = watch;
     return () => watch.stop();
   }, []);
+  useEffect(() => {
+    // The button was gone while it was tried again.
+    if (problem === 'still' && document.activeElement === document.body) {
+      again.current?.focus();
+    }
+  }, [problem]);
   /** Lets no press through to an entry which may have been meant for something else. */
   const guard = (event: MouseEvent) => {
     const entry = (event.target as Element).closest(ENTRIES);
@@ -539,14 +576,16 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
 
   const leave = () =>
     alone(async () => {
+      setLeaving(true);
       const why = await service.signOut();
+      setLeaving(false);
       // With no session there is nothing left to end.
       if (why === null || why === 'closed') {
         close(t('moderation.left'));
       } else {
-        // Whoever is leaving does not want them there; the session goes on, and brings them back.
+        // Whoever is leaving does not want them there; asked for again, they come back.
         setLists(null);
-        setProblem(why);
+        setProblem('still');
       }
     });
 
@@ -585,9 +624,15 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
           {said}
         </p>
         {problem && <p role="alert">{t(`moderation.problem.${problem}`)}</p>}
-        {open !== false && lists === null && problem === null && <p>{t('moderation.opening')}</p>}
+        {open !== false && lists === null && problem === null && (
+          <p>{t(leaving ? 'moderation.leaving' : 'moderation.opening')}</p>
+        )}
         {problem !== null && lists === null && open !== false && (
-          <button type="button" onClick={retry}>
+          <button
+            type="button"
+            ref={again}
+            onClick={problem === 'still' ? () => void leave() : retry}
+          >
             {t('moderation.retry')}
           </button>
         )}

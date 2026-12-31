@@ -1,5 +1,5 @@
-/** The controls that narrow the library, and how many books they leave. */
-import { useId, useRef, type RefObject } from 'react';
+/** The controls that narrow and order the library, and how many books are left. */
+import { useId, useRef, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NO_FILTER, type Band, type Filter } from '../books/filters';
 import type { Genre } from '@bivio/engine';
@@ -13,12 +13,14 @@ export interface FiltersProps {
   onFilter: (filter: Filter, again: boolean) => void;
   /** The first control, so that the focus can be given back to it. */
   first: RefObject<HTMLSelectElement | null>;
+  /** What else puts the books in front of the reader, such as their order. */
+  children?: ReactNode;
 }
 
 /** The value of the choice that filters nothing. */
 const ALL = '';
 
-export function Filters({ filter, genres, ages, shown, onFilter, first }: FiltersProps) {
+export function Filters({ filter, genres, ages, shown, onFilter, first, children }: FiltersProps) {
   const { t } = useTranslation();
   const id = useId();
   /**
@@ -33,7 +35,8 @@ export function Filters({ filter, genres, ages, shown, onFilter, first }: Filter
   const left = () => {
     changed.current = null;
   };
-  if (genres.length === 0 && ages.length === 0) {
+  const filtering = genres.length > 0 || ages.length > 0;
+  if (!filtering && !children) {
     return null;
   }
   return (
@@ -80,9 +83,12 @@ export function Filters({ filter, genres, ages, shown, onFilter, first }: Filter
           </select>
         </p>
       )}
-      <p className="count" role="status" data-testid="shelf-count">
-        {t('filter.count', { count: shown })}
-      </p>
+      {children}
+      {filtering && (
+        <p className="count" role="status" data-testid="shelf-count">
+          {t('filter.count', { count: shown })}
+        </p>
+      )}
     </div>
   );
 }

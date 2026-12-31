@@ -4,13 +4,12 @@
  */
 import { expect, type Page } from '@playwright/test';
 import { expectAccessible, keptForOffline, tabTo, test } from './fixtures';
-import { settled } from './moderation-page';
+import { freshCode, KEY, openSession, settled } from './moderation-page';
 
 test.use({ locale: 'it-IT' });
 // They share the queue: one after the other.
 test.describe.configure({ mode: 'default' });
 
-const KEY = process.env.BIVIO_E2E_KEY as string;
 /** A book no test of the opinions uses: what is published here is not in their way. */
 const BOOK = 'glasshouse-night';
 const OPINIONS = `./#/book/${BOOK}/opinions`;
@@ -29,6 +28,7 @@ async function sent(page: Page, name: string, text: string): Promise<void> {
 }
 
 const field = (page: Page) => page.getByLabel('Chiave');
+const code = (page: Page) => page.getByLabel('Codice dell’app');
 const enter = (page: Page) => page.getByRole('button', { name: 'Entra' });
 const waiting = (page: Page) => page.getByRole('list', { name: 'In attesa' });
 const published = (page: Page) => page.getByRole('list', { name: 'Pubblicate di recente' });
@@ -41,10 +41,17 @@ const refresh = (page: Page) => page.getByRole('button', { name: 'Aggiorna' });
 const button = (page: Page, action: string, name: string) =>
   page.getByRole('button', { name: `${action}: ${name}`, exact: true });
 
-async function signIn(page: Page): Promise<void> {
+/** With the key and the code, or with a session already there. */
+async function signIn(page: Page, how: 'form' | 'session' = 'session'): Promise<void> {
+  if (how === 'session') {
+    await openSession(page.context());
+  }
   await page.goto('./moderazione');
-  await field(page).fill(KEY);
-  await enter(page).click();
+  if (how === 'form') {
+    await field(page).fill(KEY);
+    await code(page).fill(await freshCode());
+    await enter(page).click();
+  }
   await expect(page.getByRole('heading', { name: 'In attesa' })).toBeVisible();
   await settled(page);
 }
@@ -70,7 +77,7 @@ test('an opinion sent from the site is read, published, and then taken down', as
   await expect(page.getByRole('status').filter({ hasText: 'Ricevuto' })).toBeFocused();
 
   const author = await context.newPage();
-  await signIn(author);
+  await signIn(author, 'form');
   await expect(waiting(author)).toContainText(text);
   await expect(author.locator('img')).toHaveCount(0);
   await expect(waiting(author)).toContainText('La notte della serra');
@@ -209,15 +216,24 @@ test('a second press in the same point never reaches the next entry', async ({ p
   }
 });
 
-test('a wrong key opens nothing, and the right one leaves nothing a script could read', async ({
+test('a wrong key or code opens nothing, and the right ones leave nothing a script could read', async ({
   page,
 }) => {
   await page.goto('./moderazione');
+  const refused = page.getByRole('alert').filter({ hasText: 'La chiave o il codice' });
+  const good = await freshCode();
   await field(page).fill('not-the-key-of-the-tests');
+  await code(page).fill(good);
   await enter(page).click();
-  await expect(page.getByRole('alert')).toHaveText('La chiave non è quella giusta.');
+  await expect(refused).toBeVisible();
   await field(page).fill(KEY);
-  await enter(page).click();
+  await code(page).fill(good === '000000' ? '000001' : '000000');
+  await page.keyboard.press('Enter');
+  await expect(refused).toBeVisible();
+  await expect(code(page)).toHaveValue('');
+  // The wrong key has not used it up.
+  await code(page).fill(good);
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'In attesa' })).toBeVisible();
 
   const kept = await page.evaluate(() => ({
@@ -228,11 +244,19 @@ test('a wrong key opens nothing, and the right one leaves nothing a script could
   }));
   expect(kept.cookie).toBe('');
   expect(kept.local + kept.session + kept.address).not.toContain(KEY);
-  // Sent to the routes of moderation alone.
+  // The one of the server, sent to the routes of moderation alone.
   const cookies = await page.context().cookies();
   expect(cookies).toMatchObject([
     { path: '/api/moderation', httpOnly: true, secure: true, sameSite: 'Strict' },
   ]);
+  // The same code does not open a second one.
+  await page.context().clearCookies();
+  await page.reload();
+  await field(page).fill(KEY);
+  await code(page).fill(good);
+  await enter(page).click();
+  await expect(refused).toBeVisible();
+  expect(await page.context().cookies()).toEqual([]);
 });
 
 test('it is the page of the server, never one kept on the device, and counts no visit', async ({
@@ -289,11 +313,36 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await sent(page, name, 'Parolalunghissimasenzaspazi'.repeat(4));
       await page.goto('./moderazione');
       await expect(field(page)).toBeVisible();
-      await expectAccessible(page, 'the key of moderation');
+      await expectAccessible(page, 'the way in to the moderation');
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
       await tabTo(page, field(page));
       await page.keyboard.type(KEY);
+      await page.keyboard.press('Tab');
+      await expect(code(page)).toBeFocused();
+      // Not refused by the server, which counts these: what is tried here is how it is said.
+      await page.route(
+        '**/api/moderation/session',
+        (route) => route.fulfill({ status: 401, json: { error: 'credentials' } }),
+        { times: 1 },
+      );
+      await page.keyboard.type('12');
       await page.keyboard.press('Enter');
-      await expect(page.getByRole('heading', { name: 'Moderazione' })).toBeFocused();
+      await expect(page.getByRole('alert')).toBeVisible();
+      await expect(code(page)).toBeFocused();
+      await expectAccessible(page, 'the way in, refused');
+      if (colorScheme === 'light') {
+        await page.keyboard.type(await freshCode());
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('heading', { name: 'Moderazione' })).toBeFocused();
+      } else {
+        // The keys are the same in any colour, and a code of its own would have to be waited for.
+        await openSession(page.context());
+        await page.reload();
+        await expect(page.getByRole('heading', { name: 'In attesa' })).toBeVisible();
+        await settled(page);
+      }
       await expectAccessible(page, 'what waits');
 
       await tabTo(page, button(page, 'Segna come spoiler', name));

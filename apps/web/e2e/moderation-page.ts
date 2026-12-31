@@ -1,5 +1,47 @@
-import type { Page } from '@playwright/test';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { SETTLED_MS } from '../src/moderation/moves';
+import { openedSession, secretsOf, type Secrets } from '../worker/session';
+import { codeAt, STEP_MS } from '../worker/totp';
+
+export const KEY = process.env.BIVIO_E2E_KEY as string;
+const secrets = () =>
+  secretsOf({ MODERATION_KEY: KEY, MODERATION_TOTP: process.env.BIVIO_E2E_TOTP } as Parameters<
+    typeof secretsOf
+  >[0]) as Secrets;
+
+/**
+ * A code that has not been used: each is good once, and those of earlier ones no more. The phone may
+ * be one step ahead; after that it is waited for, as whoever signs in does.
+ */
+export async function freshCode(): Promise<string> {
+  // Beside the database, which remembers it too: both are made anew at each run.
+  const file = join(process.env.BIVIO_E2E_STATE as string, 'last-step');
+  const last = existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0;
+  const now = () => Math.floor(Date.now() / STEP_MS);
+  await expect.poll(() => now() + 1, { timeout: 2 * STEP_MS }).toBeGreaterThan(last);
+  const step = Math.max(last + 1, now());
+  writeFileSync(file, String(step));
+  return codeAt(secrets().seed, step);
+}
+
+/** Opens a session without the form, as the server would: signing in has tests of its own. */
+export async function openSession(context: BrowserContext): Promise<void> {
+  const [cookie] = (await openedSession(secrets(), Date.now())).split(';') as [string];
+  const at = cookie.indexOf('=');
+  await context.addCookies([
+    {
+      name: cookie.slice(0, at),
+      value: cookie.slice(at + 1),
+      domain: 'localhost',
+      path: '/api/moderation',
+      httpOnly: true,
+      secure: true,
+      sameSite: 'Strict',
+    },
+  ]);
+}
 
 /**
  * Waits until the entries have been in one place for long enough to be pressed: the page has just

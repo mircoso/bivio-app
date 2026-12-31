@@ -159,7 +159,7 @@ test.describe('a new version', () => {
     await expect(page.getByText(/nuova versione/)).toHaveCount(0);
 
     // The other window is older than what now runs.
-    await expect(other.getByRole('alert')).toContainText('bivio è stato aggiornato');
+    await expect(other.getByRole('alert')).toContainText('Bivio è stato aggiornato');
     await expect(other.getByRole('list')).toHaveCount(0);
     await expectAccessible(other, 'the page is out of date');
     await other.getByRole('button', { name: 'Ricarica' }).click();
@@ -269,7 +269,7 @@ test.describe('a new version', () => {
     await expect(build(tab)).toHaveAttribute('data-build', 'next');
     await inTab.play(some(6, 8));
 
-    await expect(installed.getByRole('alert')).toContainText('bivio è stato aggiornato');
+    await expect(installed.getByRole('alert')).toContainText('Bivio è stato aggiornato');
     await installed.getByRole('button', { name: 'Ricarica' }).click();
 
     await expect(build(installed)).toHaveAttribute('data-build', 'next');
@@ -305,7 +305,7 @@ test.describe('a new version', () => {
     await page.getByRole('button', { name: 'Ricarica' }).click();
     await expect(build(page)).toHaveAttribute('data-build', 'next');
 
-    await expect(forced.getByRole('alert')).toContainText('bivio è stato aggiornato');
+    await expect(forced.getByRole('alert')).toContainText('Bivio è stato aggiornato');
     await expect(forced.getByRole('article')).toHaveCount(0);
     await forced.getByRole('button', { name: 'Ricarica' }).click();
     await expect(build(forced)).toHaveAttribute('data-build', 'next');
@@ -334,7 +334,7 @@ test.describe('a new version', () => {
         }),
     );
 
-    await expect(page.getByRole('alert')).toContainText('bivio è stato aggiornato');
+    await expect(page.getByRole('alert')).toContainText('Bivio è stato aggiornato');
     await expect(page.getByRole('article')).toHaveCount(0);
 
     // Not reloaded yet into a newer app: it must not offer to start over.

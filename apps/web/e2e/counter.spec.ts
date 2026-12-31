@@ -66,7 +66,7 @@ async function aWholeVisit(page: Page): Promise<void> {
   await page.goto(`./?seed=5${ABOUT}`);
   await page.getByRole('button', { name: ui.it.start }).click();
   await new Reading(page, 'it', 5).play(TO_THE_BLOOM);
-  const invite = page.getByRole('region', { name: 'Sostieni bivio' });
+  const invite = page.getByRole('region', { name: 'Sostieni Bivio' });
   const opened = page.waitForEvent('popup');
   await invite.getByRole('link', { name: 'Dona' }).click();
   await (await opened).close();

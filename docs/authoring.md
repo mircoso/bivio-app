@@ -154,6 +154,7 @@ them by key, and every language gives the text of each key.
 | `cover`                      | A picture for the library and the page of the book                       |
 | `genres`, `audience`         | What the library shows and filters by (see below)                        |
 | `readingMinutes`             | How long one reading lasts, shown to whoever chooses                     |
+| `order`, `published`         | Where the book stands in the library (see below)                         |
 | `layout`, `letters`          | How the book asks to be shown to a beginning reader (see below)          |
 | `start`                      | The first section                                                        |
 | `stats`                      | Numbers the rules read and change (see below)                            |
@@ -236,6 +237,33 @@ as the app says it. One language with such a key asks it of all of them.
 
 An app installed before these fields existed keeps reading the book: the published file keeps them
 apart from the story.
+
+### Where the book stands in the library
+
+Both fields are optional.
+
+`on-the-shelf.json`, fields added to `story.json`:
+
+```json
+{
+  "order": 35,
+  "published": "2026-12-31"
+}
+```
+
+- `order`: a whole number from 1, the place of the book in the order the library recommends, lowest
+  first. No two books of the same folder may have the same one: `story-check` refuses it. Books
+  without a number follow those with one, by title. Number them 10, 20, 30, so that a later book can go
+  between two without renumbering the others.
+- `published`: the day the book was published, as `YYYY-MM-DD`. Readers can put the newest first;
+  books without a date come last.
+
+The reader can also sort by title, age (`audience.minAge`) and reading time (`readingMinutes`);
+what a book does not say puts it last, and ties follow the recommended order. A title is sorted
+without the article it begins with, in Italian and in English. The library shows twelve books a page.
+
+These two fields are on the card of the library alone, not in the published file of the book: moving
+a book does not have its readers bring it again.
 
 ### Sections
 

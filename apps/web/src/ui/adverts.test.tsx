@@ -113,6 +113,33 @@ describe('the advert of the library', () => {
     expect(slot()).toBeNull();
   });
 
+  it('is not on a page of grown books when a book for children is on another', async () => {
+    const books = Array.from({ length: 12 }, (_, i) => book(`grown-${i + 10}`, 14));
+    app(catalogueOf(...books, book('young', 6)));
+    await screen.findByRole('heading', { name: 'grown-10' });
+
+    expect(screen.queryByRole('heading', { name: 'young' })).toBeNull();
+    expect(slot()).toBeNull();
+  });
+
+  it('is made anew at each page, so it does not come to one turned to with no network', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const { user } = app(
+      catalogueOf(...Array.from({ length: 14 }, (_, i) => book(`b-${i + 10}`, 14))),
+    );
+    await advert();
+    online.mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event('offline')));
+    // The room of the screen already read is kept.
+    expect(slot()).not.toBeNull();
+
+    await user.click(screen.getByRole('link', { name: 'Pagina successiva' }));
+    await screen.findByRole('heading', { name: 'b-22' });
+
+    expect(slot()).toBeNull();
+    online.mockRestore();
+  });
+
   it('comes when the reader asks for books for 14 and up, and goes again', async () => {
     const { user } = app(mixed(6));
     await listed();
@@ -143,7 +170,7 @@ describe('the advert of the library', () => {
 
     // A screen shown anew has no place for it.
     act(() => void (window.location.hash = '#/about'));
-    await screen.findByRole('heading', { level: 1, name: 'Informazioni su bivio' });
+    await screen.findByRole('heading', { level: 1, name: 'Informazioni su Bivio' });
     act(() => void (window.location.hash = ''));
     await listed();
     expect(slot()).toBeNull();
@@ -177,7 +204,7 @@ describe('the advert of the library', () => {
     expect(followed).toHaveBeenCalledWith({ id: 'shop', slot: 'library' });
 
     act(() => void (window.location.hash = '#/about'));
-    await waitFor(() => expect(screen.getByRole('main').textContent).toContain('bivio è gratuito'));
+    await waitFor(() => expect(screen.getByRole('main').textContent).toContain('Bivio è gratuito'));
     expect(screen.getByRole('main').textContent).not.toContain('senza pubblicità');
   });
 });
@@ -189,7 +216,7 @@ describe('the advert of an ending', () => {
     await finish(user);
 
     const region = await advert();
-    const invite = screen.getByRole('region', { name: 'Sostieni bivio' });
+    const invite = screen.getByRole('region', { name: 'Sostieni Bivio' });
     expect(invite.compareDocumentPosition(region)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(invite.textContent).not.toContain('senza pubblicità');
     // Not the one just finished, nor the one for 16 and up.
@@ -207,7 +234,7 @@ describe('the advert of an ending', () => {
     const { user } = app(catalogueOf(book('mine', minAge), book('other', 14)));
     await finish(user);
 
-    await screen.findByRole('region', { name: 'Sostieni bivio' });
+    await screen.findByRole('region', { name: 'Sostieni Bivio' });
     expect(slot()).toBeNull();
   });
 });

@@ -862,3 +862,43 @@ describe('the books of the end-to-end tests of the web app', () => {
     expect(code).toBe(0);
   });
 });
+
+describe('the order of the books of a shelf', () => {
+  const at = (folder: string, order?: number) =>
+    book(folder, { ...story, id: folder.replace('/', '-'), ...(order && { order }) });
+
+  it('accepts books with numbers of their own, and books with none', () => {
+    at('shelf/one', 1);
+    at('shelf/two', 2);
+    at('shelf/three');
+    at('shelf/four');
+
+    expect(check('shelf', '--strict').code).toBe(0);
+  });
+
+  it('refuses two books of a shelf with the same number', () => {
+    at('shelf/one', 1);
+    at('shelf/two', 1);
+
+    const { code, output } = check('shelf');
+
+    expect(code).toBe(1);
+    expect(output.replaceAll('\\', '/')).toContain(
+      'shelf/two: error duplicate-order story.json order: 1 is also the order of shelf/one',
+    );
+  });
+
+  it('sees it in books given one by one', () => {
+    at('shelf/one', 4);
+    at('shelf/two', 4);
+
+    expect(check('shelf/one', 'shelf/two').code).toBe(1);
+  });
+
+  it('keeps each shelf apart: a draft may take the number of a published book', () => {
+    at('stories/one', 1);
+    at('drafts/two', 1);
+
+    expect(check('stories', 'drafts').code).toBe(0);
+  });
+});

@@ -21,6 +21,7 @@ export function configFor(worker: boolean) {
     process.env.VITE_OPINIONS = 'on';
     process.env.BIVIO_E2E_STATE ??= join(tmpdir(), `bivio-d1-${port}`);
     process.env.BIVIO_E2E_KEY = 'a-made-up-key-of-the-tests';
+    process.env.BIVIO_E2E_TOTP = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
     // The local runtime asks nothing of the network.
     process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false';
     process.env.WRANGLER_SEND_METRICS = 'false';

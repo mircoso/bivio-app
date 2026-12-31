@@ -206,11 +206,51 @@ for (const width of [320, 360, 390, 768]) {
       await give(noServer);
       await expect(page.getByRole('alert')).toBeVisible();
       await expect(entries(page)).toHaveCount(0);
-      await page.getByRole('button', { name: 'Riprova' }).click();
+      await page.getByRole('button', { name: 'Aggiorna' }).click();
       await expect(entries(page)).toHaveCount(PENDING.length + PUBLISHED.length);
     });
   });
 }
+
+test('a question at the bottom of the window moves the page by what it needs alone', async ({
+  page,
+}) => {
+  await opened(page);
+  const eraser = button(page, 'Rifiuta', 'Tre');
+  // The button is the last thing that is seen.
+  await eraser.evaluate((found) => {
+    window.scrollBy(0, found.getBoundingClientRect().bottom - window.innerHeight + 4);
+  });
+  const from = await page.evaluate(() => window.scrollY);
+
+  await eraser.click();
+
+  const question = page.getByRole('group');
+  await expect(question.getByRole('button', { name: 'Annulla' })).toBeFocused();
+  const { bottom, top, height, moved } = await question.evaluate(
+    (found, before) => ({
+      bottom: found.getBoundingClientRect().bottom,
+      top: found.getBoundingClientRect().top,
+      height: window.innerHeight,
+      moved: window.scrollY - before,
+    }),
+    from,
+  );
+  expect(moved).toBeGreaterThan(0);
+  expect(top).toBeGreaterThanOrEqual(0);
+  // All of it is seen, and nothing more has come in under it.
+  expect(Math.abs(height - bottom)).toBeLessThanOrEqual(1);
+});
+
+test('a question that is all in the window does not move the page', async ({ page }) => {
+  await opened(page);
+  const from = await page.evaluate(() => window.scrollY);
+
+  await button(page, 'Rifiuta', 'Uno').click();
+
+  await expect(page.getByRole('group').getByRole('button', { name: 'Annulla' })).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(from);
+});
 
 test('a press on an entry that has just moved is not heard, whatever has moved it', async ({
   page,

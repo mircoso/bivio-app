@@ -9,6 +9,7 @@ import { Moderation } from './Moderation';
 import { moderationTexts } from './texts';
 
 const KEY = 'a-made-up-key-of-the-tests';
+const CODE = '123456';
 
 const review: Judged = {
   id: 3,
@@ -59,8 +60,9 @@ const error = (status: number, why: string) => Response.json({ error: why }, { s
 
 function respond(method: string, path: string, body: unknown): Response {
   if (path === 'session' && method === 'POST') {
-    open = (body as { key: string }).key === KEY;
-    return open ? Response.json({ status: 'open' }) : error(401, 'key');
+    const { key, code } = body as { key: string; code: string };
+    open = key === KEY && code === CODE;
+    return open ? Response.json({ status: 'open' }) : error(401, 'credentials');
   }
   if (!open) {
     return error(404, 'unknown');
@@ -119,6 +121,9 @@ const latest = () => screen.findByRole('list', { name: /Pubblicate/ });
 const button = (name: string, inside: HTMLElement = document.body) =>
   within(inside).getByRole('button', { name });
 
+const keyField = () => screen.findByLabelText<HTMLInputElement>('Chiave');
+const codeField = () => screen.getByLabelText<HTMLInputElement>('Codice dell’app');
+
 async function signedIn() {
   open = true;
   const user = show();
@@ -149,23 +154,41 @@ describe('the texts of the moderation page', () => {
 });
 
 describe('the way in', () => {
-  it('asks for the key, and keeps it nowhere', async () => {
+  it('asks for the key and the code together, and keeps them nowhere', async () => {
     const user = show();
-    const field = (await screen.findByLabelText('Chiave')) as HTMLInputElement;
-    expect(field.type).toBe('password');
+    const key = await keyField();
+    const code = codeField();
+    expect(key.type).toBe('password');
+    expect(code.type).toBe('text');
+    expect(code.inputMode).toBe('numeric');
+    expect(code.getAttribute('autocomplete')).toBe('one-time-code');
+    expect([key.required, code.required]).toEqual([true, true]);
 
-    await user.type(field, `${KEY}{Enter}`);
+    await user.type(key, KEY);
+    await user.type(code, `${CODE}{Enter}`);
 
     expect(await queue()).toBeDefined();
-    expect(changes()).toEqual([{ method: 'POST', path: 'session', body: { key: KEY } }]);
+    expect(changes()).toEqual([
+      { method: 'POST', path: 'session', body: { key: KEY, code: CODE } },
+    ]);
     expect(screen.queryByLabelText('Chiave')).toBeNull();
-    expect(JSON.stringify({ ...localStorage })).not.toContain(KEY);
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain(KEY);
     expect(window.location.href).not.toContain(KEY);
     expect(screen.getByRole('heading', { level: 1 })).toBe(document.activeElement);
   });
 
+  it('takes the code as the app shows it, in two halves', async () => {
+    const user = show();
+    await user.type(await keyField(), KEY);
+    await user.type(codeField(), '123 456');
+
+    expect(codeField().value).toBe('123 456');
+    await user.keyboard('{Enter}');
+    expect(changes()).toMatchObject([{ body: { code: '123 456' } }]);
+  });
+
   it.each<[string, () => Response | Promise<Response>, RegExp]>([
-    ['a wrong key', () => error(401, 'key'), /non è quella giusta/],
+    ['a wrong key or code', () => error(401, 'credentials'), /chiave o il codice/],
     ['too many attempts', () => error(429, 'limited'), /dieci minuti/],
     ['no moderation on the server', () => error(404, 'unknown'), /non è attiva/],
     ['a failure', () => new Response('no', { status: 500 }), /non risponde/],
@@ -174,14 +197,29 @@ describe('the way in', () => {
   ])('says what happened with %s, and lets try again', async (_case, response, words) => {
     instead['POST session'] = response;
     const user = show();
-    await user.type(await screen.findByLabelText('Chiave'), 'x{Enter}');
+    await user.type(await keyField(), KEY);
+    await user.type(codeField(), `${CODE}{Enter}`);
 
     expect((await screen.findByRole('alert')).textContent).toMatch(words);
+    // The code is good once and for a short while: another is asked for, and the key stays.
+    expect((await keyField()).value).toBe(KEY);
+    expect(codeField().value).toBe('');
+    expect(document.activeElement).toBe(codeField());
 
     instead = {};
-    await user.clear(screen.getByLabelText('Chiave'));
-    await user.type(screen.getByLabelText('Chiave'), `${KEY}{Enter}`);
+    await user.type(codeField(), `${CODE}{Enter}`);
     expect(await queue()).toBeDefined();
+  });
+
+  it('brings whoever pressed the button back to the code, when it is refused', async () => {
+    instead['POST session'] = () => error(401, 'credentials');
+    const user = show();
+    await user.type(await keyField(), KEY);
+    await user.type(codeField(), CODE);
+    await user.click(button('Entra'));
+
+    await screen.findByRole('alert');
+    expect(document.activeElement).toBe(codeField());
   });
 
   it('is not asked for while the session holds', async () => {
@@ -469,7 +507,8 @@ describe('an action that is not done', () => {
     await screen.findByText('Sei uscito.');
     answer(error(404, 'unknown'));
     // Asked after it, and answered: that answer has long been heard.
-    await user.type(screen.getByLabelText('Chiave'), 'x{Enter}');
+    await user.type(await keyField(), 'x');
+    await user.type(codeField(), 'x{Enter}');
     await screen.findByRole('alert');
 
     expect(screen.getByText('Sei uscito.')).toBeDefined();
@@ -499,17 +538,52 @@ describe('the way out', () => {
     expect(document.body.textContent).not.toContain('Ada');
   });
 
-  it('says when it could not be ended, since the session goes on', async () => {
+  it('says that the session goes on when it could not be ended, and tries to end it again', async () => {
     const user = await signedIn();
     instead['DELETE session'] = () => Promise.reject(new TypeError('no network'));
 
     await user.click(button('Esci'));
 
-    expect((await screen.findByRole('alert')).textContent).toMatch(/non risponde/);
-    // What it says would move the entries: they go, and come back when they are asked for.
+    expect((await screen.findByRole('alert')).textContent).toMatch(/ancora aperta/);
+    // What it says would move the entries: they go.
     expect(screen.queryByRole('list')).toBeNull();
     await user.click(button('Riprova'));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/ancora aperta/);
+    expect(document.activeElement).toBe(button('Riprova'));
+    expect(changes()).toHaveLength(2);
+    expect(sent.filter(({ method }) => method === 'GET')).toHaveLength(2);
+
+    instead = {};
+    await user.click(button('Riprova'));
+    expect(await screen.findByText('Sei uscito.')).toBeDefined();
+    expect(await keyField()).toBeDefined();
+  });
+
+  it('goes back to the lists when it could not be ended, if they are asked for', async () => {
+    const user = await signedIn();
+    instead['DELETE session'] = () => new Response('no', { status: 500 });
+    await user.click(button('Esci'));
+    await screen.findByRole('alert');
+
+    await user.click(button('Aggiorna'));
+
     expect(await queue()).toBeDefined();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('does not say that it is loading while it is leaving', async () => {
+    const user = await signedIn();
+    instead['DELETE session'] = () => Promise.reject(new TypeError('no network'));
+    await user.click(button('Esci'));
+    await screen.findByRole('alert');
+    let answer: (response: Response) => void = () => undefined;
+    instead['DELETE session'] = () => new Promise((resolve) => (answer = resolve));
+
+    await user.click(button('Riprova'));
+
+    expect(screen.getByText('Chiudo la sessione')).toBeDefined();
+    expect(screen.queryByText('Carico le opinioni')).toBeNull();
+    answer(Response.json({ status: 'closed' }));
+    expect(await screen.findByText('Sei uscito.')).toBeDefined();
   });
 });

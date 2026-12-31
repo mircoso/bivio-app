@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "bivio",
+    "name": "Bivio",
     "tagline": "Books where the way is yours to choose"
   },
   "language": {
@@ -13,7 +13,8 @@
     "skipped": "A language could not be read: {{file}}",
     "languages": "Written in {{languages}}",
     "read": "Read",
-    "continue": "Continue reading"
+    "continue": "Continue reading",
+    "list": "Books"
   },
   "reader": {
     "loading": "Opening the book",
@@ -29,7 +30,7 @@
   },
   "book": {
     "unavailable": "This book is not on this device yet. Opening it the first time needs a connection.",
-    "needsUpdate": "This book needs a newer version of bivio. Reload the page to update.",
+    "needsUpdate": "This book needs a newer version of Bivio. Reload the page to update.",
     "retry": "Try again",
     "kept": "This book is on this device: it can be read with no connection.",
     "notKept": "Not all of this book could be kept on this device. Without a connection some of it may be missing.",
@@ -141,14 +142,14 @@
   "problem": {
     "game": {
       "invalid-save": "The saved game is damaged and cannot be opened.",
-      "newer-save-version": "The saved game was made by a newer version of bivio. Reload the page to update, or start again.",
+      "newer-save-version": "The saved game was made by a newer version of Bivio. Reload the page to update, or start again.",
       "unsupported-save-version": "The saved game is too old to be opened.",
       "other-story": "The saved game belongs to another book.",
       "incompatible-save": "This book has changed since the game was saved, so the game cannot be opened."
     },
     "memory": {
       "invalid-save": "What you found in earlier games is damaged and cannot be read.",
-      "newer-save-version": "What you found in earlier games was saved by a newer version of bivio. Reload the page to update.",
+      "newer-save-version": "What you found in earlier games was saved by a newer version of Bivio. Reload the page to update.",
       "unsupported-save-version": "What you found in earlier games is too old to be read.",
       "other-story": "What was found in earlier games belongs to another book.",
       "incompatible-save": "What you found in earlier games does not match this book."
@@ -157,18 +158,18 @@
     "startOver": "Start a new game"
   },
   "update": {
-    "available": "A new version of bivio is ready. Your saved games are kept.",
-    "held": "The new version cannot come in while bivio is open in other windows. Close them, then press Reload again. Your saved games are kept.",
+    "available": "A new version of Bivio is ready. Your saved games are kept.",
+    "held": "The new version cannot come in while Bivio is open in other windows. Close them, then press Reload again. Your saved games are kept.",
     "reload": "Reload",
     "later": "Later",
     "unsaved": "Your progress is not being saved on this device: reloading loses it.",
-    "replaced": "bivio has been updated. Reload to go on.",
+    "replaced": "Bivio has been updated. Reload to go on.",
     "offline": "If this message stays, connect to the internet and reload again."
   },
   "install": {
-    "title": "Install bivio",
+    "title": "Install Bivio",
     "offer": "It opens in a window of its own, like an app, and its books can be read offline.",
-    "ios": "To install bivio: tap Share, then “Add to Home Screen”. The installed app keeps its own saved games: those started in the browser stay in the browser.",
+    "ios": "To install Bivio: tap Share, then “Add to Home Screen”. The installed app keeps its own saved games: those started in the browser stay in the browser.",
     "action": "Install",
     "dismiss": "Not now"
   },
@@ -233,7 +234,7 @@
     "blocked": "Saves cannot be made here: this browser does not let the app keep data.",
     "loadTitle": "Load “{{name}}”?",
     "loadBody": "The game in progress will be replaced by this save. Endings reached and secrets found are kept.",
-    "loadBodyNewer": "The game in progress is from a newer version of bivio: loading this save will lose it. To keep it, cancel and reload the page. Endings and secrets found stay.",
+    "loadBodyNewer": "The game in progress is from a newer version of Bivio: loading this save will lose it. To keep it, cancel and reload the page. Endings and secrets found stay.",
     "loadBodyUnreadable": "The game in progress cannot be opened here: loading this save will lose it. Endings and secrets found stay.",
     "loadYes": "Load",
     "replaceTitle": "Replace “{{name}}”?",
@@ -248,7 +249,7 @@
     "invalid": "Write a name of no more than {{count}} characters.",
     "failed": "It could not be done.",
     "damaged": "Damaged: it can only be deleted.",
-    "newer": "Made by a newer version of bivio: reload the page to use it.",
+    "newer": "Made by a newer version of Bivio: reload the page to use it.",
     "incompatible": "The book has changed: this save can no longer be loaded."
   },
   "found": {
@@ -268,11 +269,11 @@
   },
   "about": {
     "link": "About",
-    "title": "About bivio",
+    "title": "About Bivio",
     "version": "Version {{version}}",
     "licenseTitle": "Licence",
     "copyright": "Copyright (C) 2026 Mirco Solato",
-    "license": "The code of bivio is free software under the GNU Affero General Public License, version 3 or later: you may use, study, share and change it on its terms.",
+    "license": "The code of Bivio is free software under the GNU Affero General Public License, version 3 or later: you may use, study, share and change it on its terms.",
     "warranty": "It comes with no warranty.",
     "books": "The books are not under that licence: all rights in their material (stories, texts, designs and pictures) are reserved, wherever it is.",
     "readLicense": "Read the licence",
@@ -282,18 +283,18 @@
     "thirdParty": "The app carries these, each under its own licence.",
     "unavailable": "The texts of the licences cannot be read. Reload the page.",
     "licenseOf": "Licence of {{name}}",
-    "support": "bivio is free and has no advertising."
+    "support": "Bivio is free and has no advertising."
   },
   "support": {
-    "title": "Support bivio",
+    "title": "Support Bivio",
     "link": "Donate",
-    "invite": "bivio is free and has no advertising. If you enjoyed the book, a coffee helps keep it going.",
+    "invite": "Bivio is free and has no advertising. If you enjoyed the book, a coffee helps keep it going.",
     "later": "Not now",
     "never": "Do not show again"
   },
   "visits": {
     "title": "Visit counting",
-    "what": "On its official site bivio counts visits anonymously with GoatCounter: how many times it is opened or installed, which books are opened and read to an ending (not which ending), and how many times the link to donate is used. No cookies; never texts, names, choices or saved games. With each count the service receives the network address, the kind of browser and its language and, when the app is opened, the site you came from. It states that it does not store the address or the full identification of the browser, which it keeps in memory for at most 8 hours to tell repeated visits apart, and that it stores totals only: by browser, system, language, country or region and site of origin. Copies published elsewhere do not contact the counter.",
+    "what": "On its official site Bivio counts visits anonymously with GoatCounter: how many times it is opened or installed, which books are opened and read to an ending (not which ending), and how many times the link to donate is used. No cookies; never texts, names, choices or saved games. With each count the service receives the network address, the kind of browser and its language and, when the app is opened, the site you came from. It states that it does not store the address or the full identification of the browser, which it keeps in memory for at most 8 hours to tell repeated visits apart, and that it stores totals only: by browser, system, language, country or region and site of origin. Copies published elsewhere do not contact the counter.",
     "off": "In this copy counting is switched off: nothing is counted.",
     "notKept": "The browser does not let the choice be kept: it lasts until you close or reload the page.",
     "exclude": "Do not count my visits",
@@ -316,7 +317,7 @@
     "reply": "Reply",
     "replyTo": "Reply to {{name}}",
     "repliesTo": "Replies to {{name}}",
-    "notice": "If it is approved, the text, the stars and the name you choose become public, for anyone to see. It is read before it appears, and may not be published at all. With them the book, the language and the date are kept, without your address or anything else about you, in a Cloudflare database in the European Union held by the author of bivio. What is erased may stay in backup copies for up to 7 days. Do not write personal data, yours or anyone else’s. For the little ones, a grown-up writes.",
+    "notice": "If it is approved, the text, the stars and the name you choose become public, for anyone to see. It is read before it appears, and may not be published at all. With them the book, the language and the date are kept, without your address or anything else about you, in a Cloudflare database in the European Union held by the author of Bivio. What is erased may stay in backup copies for up to 7 days. Do not write personal data, yours or anyone else’s. For the little ones, a grown-up writes.",
     "removal": "To have something taken down, write to",
     "removalPublic": "or, in public:",
     "takeDown": "Ask to have a contribution removed",
@@ -383,5 +384,19 @@
     "note": "Saved games, starting the book again and the library are here: they are for whoever reads along.",
     "back": "Back to the book",
     "confirm": "I am a grown-up"
+  },
+  "sort": {
+    "label": "Sort by",
+    "recommended": "Recommended",
+    "title": "Title",
+    "age": "Age (youngest first)",
+    "time": "Reading time (shortest first)",
+    "newest": "Newest first"
+  },
+  "pager": {
+    "label": "Pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "place": "Page {{page}} of {{pages}}"
   }
 }

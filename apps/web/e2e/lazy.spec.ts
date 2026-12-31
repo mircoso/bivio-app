@@ -206,7 +206,7 @@ test.describe('a book', () => {
     await expect(page.locator('html')).toHaveAttribute('data-build', 'next');
     await expect(page.getByRole('article')).toContainText('La piazza è animata.');
     await expect.poll(() => onDevice(page)).toEqual(allOf(next, 'town-walk'));
-    await expect(other.getByRole('alert')).toContainText('bivio è stato aggiornato');
+    await expect(other.getByRole('alert')).toContainText('Bivio è stato aggiornato');
     await other.getByRole('button', { name: 'Ricarica' }).click();
     await expect(other.getByRole('listitem').first()).toBeVisible();
     await other.goto(`${site.address}?seed=5${TOWN}/read`);

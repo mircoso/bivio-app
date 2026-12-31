@@ -11,8 +11,8 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // The worker answers these alone: every other address is served as a file. The last two are the
-    // moderation page, which is there only once its key has been set (`MODERATION_KEY`, a secret
-    // that is never written here: README, "Moderating").
+    // moderation page, which is there only once its key and its codes have been set (`MODERATION_KEY`
+    // and `MODERATION_TOTP`, secrets that are never written here: README, "Moderating").
     "run_worker_first": ["/api/*", "/moderation*", "/moderazione*"],
     // A missing file is answered with 404.html and 404. Never with the home page and 200: the
     // service worker would keep that page in the file's place.

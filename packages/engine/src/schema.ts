@@ -456,6 +456,10 @@ export const storySchema = z.strictObject({
   sounds: sounds.optional(),
   /** How long one reading lasts, from the start to an ending. */
   readingMinutes: z.int().min(1).max(6000).optional(),
+  /** The place the author gives the book in a list of books: see `docs/authoring.md`. */
+  order: z.int().min(1).optional(),
+  /** The day the book was published, such as `2026-12-31`. */
+  published: z.iso.date().optional(),
   start: id,
   stats: z.record(statName, stat).default({}),
   /** `max` is the most that can be carried: what effects add beyond it is lost. */

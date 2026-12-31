@@ -3,13 +3,15 @@
     "title": "Moderation",
     "opening": "Loading the opinions",
     "key": "Key",
+    "code": "Code from the app",
     "enter": "Sign in",
-    "entering": "Checking the key",
+    "entering": "Checking",
     "leave": "Sign out",
+    "leaving": "Closing the session",
     "refresh": "Refresh",
     "retry": "Try again",
     "left": "You have signed out.",
-    "over": "The session is over: enter the key again.",
+    "over": "The session is over: sign in again.",
     "waiting": "Waiting",
     "noneWaiting": "Nothing is waiting.",
     "moreWaiting": "These are the oldest: once you have decided on these, press “Refresh” for the others.",
@@ -53,9 +55,10 @@
       }
     },
     "problem": {
-      "key": "That is not the right key.",
+      "credentials": "The key or the code is not right. A code works only once: if you have used it, wait for the next one.",
+      "still": "You are not signed out: the session is still open. Check the network and try again.",
       "limited": "Too many attempts: try again in ten minutes.",
-      "closed": "Moderation is not switched on here: its key is not set on the server.",
+      "closed": "Moderation is not switched on here: the key or the secret of the codes is missing on the server.",
       "unchanged": "Nothing has changed: press “Refresh” to see how it is now.",
       "failed": "The server is not answering: check the network and try again."
     }

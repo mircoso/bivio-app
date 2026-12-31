@@ -3,13 +3,15 @@
     "title": "Moderazione",
     "opening": "Carico le opinioni",
     "key": "Chiave",
+    "code": "Codice dell’app",
     "enter": "Entra",
-    "entering": "Controllo la chiave",
+    "entering": "Controllo",
     "leave": "Esci",
+    "leaving": "Chiudo la sessione",
     "refresh": "Aggiorna",
     "retry": "Riprova",
     "left": "Sei uscito.",
-    "over": "La sessione è finita: scrivi di nuovo la chiave.",
+    "over": "La sessione è finita: entra di nuovo.",
     "waiting": "In attesa",
     "noneWaiting": "Non c’è niente in attesa.",
     "moreWaiting": "Queste sono le più vecchie: quando avrai deciso su queste, premi «Aggiorna» per avere le altre.",
@@ -53,9 +55,10 @@
       }
     },
     "problem": {
-      "key": "La chiave non è quella giusta.",
+      "credentials": "La chiave o il codice non sono giusti. Un codice vale una volta sola: se l’hai già usato, aspetta il prossimo.",
+      "still": "Non sei uscito: la sessione è ancora aperta. Controlla la rete e riprova.",
       "limited": "Troppi tentativi: riprova fra dieci minuti.",
-      "closed": "Qui la moderazione non è attiva: la chiave non è impostata sul server.",
+      "closed": "Qui la moderazione non è attiva: sul server mancano la chiave o il segreto dei codici.",
       "unchanged": "Non è cambiato niente: premi «Aggiorna» per vedere com’è ora.",
       "failed": "Il server non risponde: controlla la rete e riprova."
     }

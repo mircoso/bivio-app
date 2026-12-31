@@ -159,7 +159,7 @@ describe('opening a book', () => {
     const user = app({ catalogue, updates });
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Per leggere questo libro serve una versione più recente di bivio. Ricarica la pagina per aggiornare.',
+      'Per leggere questo libro serve una versione più recente di Bivio. Ricarica la pagina per aggiornare.',
     );
     // Asking again would bring the same file.
     expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();

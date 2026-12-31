@@ -18,7 +18,12 @@ export default defineConfig(({ mode }) => {
   // The build the end-to-end tests run against has books of its own besides.
   // The tests of new versions give their second build other ones.
   const ofTests = process.env.BIVIO_E2E_BOOKS ?? here('./e2e/books');
-  const books = [...bookFolders(mode, here('../..')), ...(mode === 'e2e' ? [ofTests] : [])];
+  // The tests of the library count its books: for them a build has those of the tests alone.
+  const invented = mode === 'e2e' && process.env.BIVIO_E2E_INVENTED_ONLY === '1';
+  const books = [
+    ...(invented ? [] : bookFolders(mode, here('../..'))),
+    ...(mode === 'e2e' ? [ofTests] : []),
+  ];
   // Development and test builds carry the adverts, to switch them on by the address.
   const forTrying = mode === 'development' || mode === 'e2e';
   const withAds = ADS.provider !== 'none' || forTrying;

@@ -54,8 +54,8 @@ async function expectFits(page: Page, size: string, where: string) {
 /** To the ending of the short book, for readers of 14 and up. */
 async function toTheShortEnding(page: Page, address: string, language: 'it' | 'en' = 'it') {
   const words = {
-    it: { page: 'La porta è chiusa', open: 'Apri la porta', invite: 'Sostieni bivio' },
-    en: { page: 'The door is shut', open: 'Open the door', invite: 'Support bivio' },
+    it: { page: 'La porta è chiusa', open: 'Apri la porta', invite: 'Sostieni Bivio' },
+    en: { page: 'The door is shut', open: 'Open the door', invite: 'Support Bivio' },
   }[language];
   await page.goto(`./${address}${SHORT}`);
   // A game of an earlier visit is taken up again; after an ending the reader is asked how.
@@ -242,7 +242,7 @@ test.describe('adverts and children', () => {
     await page.goto(`./${WITH}&seed=5${ABOUT}`);
     await page.getByRole('button', { name: ui.it.start }).click();
     await new Reading(page, 'it', 5).play(TO_THE_BLOOM);
-    await expect(page.getByRole('region', { name: 'Sostieni bivio' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Sostieni Bivio' })).toBeVisible();
     await expect(slot(page)).toHaveCount(0);
 
     await page.goto(`./${WITH}#/`);

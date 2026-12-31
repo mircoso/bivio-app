@@ -12,16 +12,16 @@ const token = (name: string) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(st
 
 describe('the web app manifest', () => {
   const manifest = buildManifest({
-    it: app('bivio', 'Libri'),
-    en: app('bivio', 'Books'),
+    it: app('Bivio', 'Libri'),
+    en: app('Bivio', 'Books'),
     'pt-BR': app('encruzilhada', 'Livros'),
   });
 
   it('is in English, with what differs given for each other language', () => {
     expect(manifest).toMatchObject({
       lang: 'en',
-      name: 'bivio',
-      short_name: 'bivio',
+      name: 'Bivio',
+      short_name: 'Bivio',
       description: 'Books',
       name_localized: { 'pt-BR': 'encruzilhada' },
       short_name_localized: { 'pt-BR': 'encruzilhada' },
@@ -30,7 +30,7 @@ describe('the web app manifest', () => {
   });
 
   it('gives nothing for a language that says the same as the default', () => {
-    const same = buildManifest({ it: app('bivio', 'Libri'), en: app('bivio', 'Books') });
+    const same = buildManifest({ it: app('Bivio', 'Libri'), en: app('Bivio', 'Books') });
 
     expect(Object.keys(same)).not.toContain('name_localized');
     expect(Object.keys(same)).not.toContain('short_name_localized');

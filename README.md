@@ -1,4 +1,4 @@
-# bivio
+# Bivio
 
 A web app (installable PWA) for playing multiple digital gamebooks.
 
@@ -229,18 +229,21 @@ commands for who has the repository at hand.
 
 #### The page
 
-It is at `/moderazione` (or `/moderation`, the same page), on a phone too. **It is there only once its
-key has been set**: until then it and its routes answer 404, as any address that is not there, and
+It is at `/moderazione` (or `/moderation`, the same page), on a phone too. It asks for two things
+together: **a key**, and **the code that an authenticator app shows** (Google Authenticator or any
+other), so that neither a key that got out nor a phone alone lets anyone in. **It is there only once
+both have been set**: until then it and its routes answer 404, as any address that is not there, and
 the rest of the site works as always. Nothing links to it, search engines are asked to leave it out,
 it is not kept on the device and it counts no visit.
 
-To set the key the first time, from `apps/web`:
+To set them the first time, from `apps/web`, once the app has been published:
 
 ```sh
 npx wrangler login                                        # once
-npx wrangler d1 migrations apply bivio --remote           # the table that limits the attempts
-npm run deploy                                            # a version that has the page
+npx wrangler d1 migrations apply bivio --remote           # the tables of the attempts and the codes
 npx wrangler secret put MODERATION_KEY                    # asks for the key, without showing it
+npm --prefix ../.. run moderation:enroll                  # sets up the codes, see below
+npm run deploy                                            # last: from now on the page asks for both
 ```
 
 - The key is chosen by the author, kept by Cloudflare as a secret of the Worker, and known to nobody
@@ -248,11 +251,25 @@ npx wrangler secret put MODERATION_KEY                    # asks for the key, wi
   16 characters**, or it is taken as not set. Let a password manager make a long random one, and keep
   it there: the page lets it fill the key in.
 - It works at once, with no new publication, and the ones that follow keep it. `npm run deploy` says
-  when it is missing, and publishes all the same.
-- **To change it**, or to sign out every device at once (a phone that was lost), run the last command
+  when it or the secret of the codes is missing, and publishes all the same.
+- **To change it**, or to sign out every device at once, run `npx wrangler secret put MODERATION_KEY`
   again with another key: every open session ends. Never put back a key used before: the sessions
   opened with it less than twelve hours ago would hold again. **To switch the page off**,
   `npx wrangler secret delete MODERATION_KEY`.
+- **The codes** are set up by `npm run moderation:enroll`, which makes a secret on this computer, shows
+  it as a QR code to scan with the app, asks for the code the app shows, and only if it is right hands
+  the secret to Cloudflare. With a wrong code nothing is set. The entry in the app is called "Bivio".
+  **The QR code is the secret**: whoever sees it, or a picture or a recording of it, can make the same
+  codes for ever. Run it yourself, in a terminal window of your own that is not shared or recorded, at
+  least 80 columns by 30 rows, and clear or close the window after. The secret is written in no file,
+  argument, environment or log.
+- **With a new phone, or a lost one**, run `npm run moderation:enroll` again: the old codes stop
+  working and every open session ends. Delete the old entry from the app. There are no spare codes: in
+  the meantime there are [the commands](#the-commands), which use the login of Cloudflare. If the app
+  copies its entries to an account (Google Authenticator can), whoever gets into that account has them
+  too.
+- A code works once, and for about a minute and a half; the clock of the phone may be half a minute
+  off. If a right code is refused, wait for the next one.
 - The key is taken over an encrypted connection only: the page asked with `http://` sends to
   `https://`, its routes answer 404, and a browser that has been there asks for `https://` by itself
   for a year. Turn on "Always Use HTTPS" too (Cloudflare's dashboard, the domain, SSL/TLS, Edge
@@ -261,13 +278,18 @@ npx wrangler secret put MODERATION_KEY                    # asks for the key, wi
   site, accept the new version with "Reload", and try again.
 
 Signing in lasts twelve hours in that browser, in a cookie that no script can read; "Sign out" takes
-the cookie away. A source that gives five wrong keys in ten minutes is kept out until they are over,
-the right key included; fifty from all sources together keep everyone out in the same way. Little is
-needed for that: ten IPv4 addresses, or one common allotment of IPv6 (a /48), and fifty requests every
-ten minutes. It keeps the author from signing in and does nothing else: sessions already open go on,
-and so do the commands. The failures are counted in the database, so for every
-instance of the server alike, under a digest of the address that only the key can make, and are
-deleted at the first attempt after ten minutes.
+the cookie away. A source that gives a wrong key or a wrong code five times in ten minutes is kept
+out until they are over, the right ones included. Which of the two was wrong is never told. Fifty
+failures from all sources together keep everyone out in the same way. Little is needed for that: ten
+IPv4 addresses, or one common allotment of IPv6 (a /48), and fifty requests every ten minutes. It
+keeps the author from signing in and does nothing else: sessions already open go on, and so do the
+commands. The failures are counted in the database, so for every instance of the server alike, under
+a digest of the address that only the secrets can make, and are deleted at the first attempt after
+ten minutes.
+
+**If "Too many attempts" appears and it was not you, change the key.** Whoever has the key can still
+guess at the codes, slowly: at the most that the limit allows, about 2% of the times in a day. With
+another key they start again from nothing.
 
 | Button            | What it does                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
@@ -329,7 +351,9 @@ npx wrangler dev --infer-origin-from-routes=false
 ```
 
 `npm run dev` has no server, so it shows no opinions. To try the moderation page, add
-`--var MODERATION_KEY:<a key made up for this>` to the last command: never the real one. Without
+`--var MODERATION_KEY:<a key made up for this> --var MODERATION_TOTP:<32 of the letters A-Z and the
+figures 2-7, made up too>` to the last command, never the real ones, and write the second by hand in
+the authenticator app. Without
 `--infer-origin-from-routes=false` the Worker takes the request for one to the real site without
 encryption, and the page sends there.
 
@@ -494,8 +518,10 @@ A normal build ignores it.
 in Italian and English, resuming after a reload, the maps, the saves and the colours of the moods, books brought when first opened, reading with the keyboard only, an automated
 accessibility scan, reading with no server and no network or where the browser keeps nothing, taking
 a new version with the app open in several windows, the browser's criteria for installing, and that
-pictures and notices move nothing when they arrive. A second build, made for the update tests, goes
-to a temporary folder. On a developer's machine it uses the installed Microsoft Edge; where `CI` is
+pictures and notices move nothing when they arrive. More builds go to temporary folders: a newer
+version, for the update tests, and two libraries made only of the invented books of `e2e/books`, one
+of a few and one of several pages, so that the tests of the library do not depend on how many real
+books there are. On a developer's machine it uses the installed Microsoft Edge; where `CI` is
 set it uses Playwright's Chromium (`npx playwright install --with-deps chromium`).
 
 ## Adverts
@@ -525,7 +551,7 @@ while a book is read, nor in maps, saves, dialogs or the page about the app.
 only while every book it lists says so. A book that declares no age is for everybody. **With no
 network** a screen has no place for an advert; one already shown keeps the room, empty.
 
-With adverts on, the two texts that say bivio has no advertising are replaced (`without` in the
+With adverts on, the two texts that say Bivio has no advertising are replaced (`without` in the
 texts of the adverts). There is no advert on the pages of the opinions. `advertHooks` in the
 configuration does nothing: the [counter of visits](#privacy) is told nothing of the adverts, so
 following the donation advert is not counted as a use of the link to donate.
@@ -636,7 +662,7 @@ end-to-end tests cannot reach GoatCounter.
 
 ## Support the project
 
-bivio is free, with no advertising as published (see [Adverts](#adverts)) and no cookies. The library has a discreet link to donate, and at
+Bivio is free, with no advertising as published (see [Adverts](#adverts)) and no cookies. The library has a discreet link to donate, and at
 an ending the app may show a small invitation, once a day at most, that can be switched off for good.
 Nothing is asked for while a book is being read, and nothing is requested from the payment site until
 the link is opened. If you enjoy it, you can offer the author a coffee:

@@ -34,6 +34,27 @@ self.addEventListener('message', (event) => {
 });
 `;
 
+/** The test books, and as many copies of one of them as asked, each with a title of its own. */
+async function addCopies(folder: string, count: number) {
+  const books = fileURLToPath(new URL('./books', import.meta.url));
+  await cp(books, folder, { recursive: true });
+  const original = join(books, 'short-night');
+  for (let number = 1; number <= count; number += 1) {
+    const label = String(number).padStart(2, '0');
+    const copy = join(folder, `shelf-${label}`);
+    await cp(original, copy, { recursive: true });
+    const edit = async (file: string, change: object) => {
+      const at = join(copy, file);
+      const read = JSON.parse(await readFile(at, 'utf8')) as object;
+      await writeFile(at, JSON.stringify({ ...read, ...change }));
+    };
+    // Numbered from the last to the first: the recommended order is not that of the titles.
+    await edit('story.json', { id: `shelf-${label}`, order: count - number + 1 });
+    await edit('locales/it.json', { title: `Scaffale ${label}` });
+    await edit('locales/en.json', { title: `Shelf ${label}` });
+  }
+}
+
 export default async function setup() {
   const folder = await mkdtemp(join(tmpdir(), 'bivio-next-'));
   // The newer books: the square of the test town has changed.
@@ -43,12 +64,30 @@ export default async function setup() {
   const italian = await readFile(texts, 'utf8');
   await writeFile(texts, italian.replace('La piazza è tranquilla.', 'La piazza è animata.'));
 
-  execSync(`npx vite build --mode e2e --outDir "${folder}" --emptyOutDir`, {
-    cwd: fileURLToPath(new URL('..', import.meta.url)),
-    env: { ...process.env, VITE_BUILD_ID: 'next', BIVIO_E2E_BOOKS: books },
-    stdio: 'pipe',
-  });
+  /** With `alone`, the build has the books of the folder and none of the repository. */
+  const build = (out: string, of: string, id: string, alone = false) =>
+    execSync(`npx vite build --mode e2e --outDir "${out}" --emptyOutDir`, {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      env: {
+        ...process.env,
+        VITE_BUILD_ID: id,
+        BIVIO_E2E_BOOKS: of,
+        BIVIO_E2E_INVENTED_ONLY: alone ? '1' : '0',
+      },
+      stdio: 'pipe',
+    });
+  build(folder, books, 'next');
   process.env.BIVIO_NEXT_BUILD = folder;
+  // Libraries whose number of books is known, however many real ones there are: the four test
+  // books, and with them enough copies of one of theirs for three pages.
+  const few = await mkdtemp(join(tmpdir(), 'bivio-few-'));
+  build(few, fileURLToPath(new URL('./books', import.meta.url)), 'few', true);
+  process.env.BIVIO_FEW_BUILD = few;
+  const shelf = await mkdtemp(join(tmpdir(), 'bivio-shelf-'));
+  await addCopies(shelf, 22);
+  const crowded = await mkdtemp(join(tmpdir(), 'bivio-crowded-'));
+  build(crowded, shelf, 'crowded', true);
+  process.env.BIVIO_CROWDED_BUILD = crowded;
   const clinging = await mkdtemp(join(tmpdir(), 'bivio-clinging-'));
   await cp(BUILD, clinging, { recursive: true });
   await appendFile(join(clinging, 'sw.js'), CLINGING);
@@ -57,5 +96,8 @@ export default async function setup() {
     await rm(folder, { recursive: true, force: true });
     await rm(clinging, { recursive: true, force: true });
     await rm(books, { recursive: true, force: true });
+    await rm(few, { recursive: true, force: true });
+    await rm(crowded, { recursive: true, force: true });
+    await rm(shelf, { recursive: true, force: true });
   };
 }

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "bivio",
+    "name": "Bivio",
     "tagline": "Libri in cui la strada la scegli tu"
   },
   "language": {
@@ -13,7 +13,8 @@
     "skipped": "Una lingua non si è potuta leggere: {{file}}",
     "languages": "Scritto in: {{languages}}",
     "read": "Leggi",
-    "continue": "Continua a leggere"
+    "continue": "Continua a leggere",
+    "list": "Libri"
   },
   "reader": {
     "loading": "Apro il libro",
@@ -29,7 +30,7 @@
   },
   "book": {
     "unavailable": "Questo libro non è ancora su questo dispositivo. Per aprirlo la prima volta serve la rete.",
-    "needsUpdate": "Per leggere questo libro serve una versione più recente di bivio. Ricarica la pagina per aggiornare.",
+    "needsUpdate": "Per leggere questo libro serve una versione più recente di Bivio. Ricarica la pagina per aggiornare.",
     "retry": "Riprova",
     "kept": "Questo libro è su questo dispositivo: si legge anche senza rete.",
     "notKept": "Non è stato possibile tenere tutto il libro su questo dispositivo. Senza rete potrebbe mancarne una parte.",
@@ -141,14 +142,14 @@
   "problem": {
     "game": {
       "invalid-save": "La partita salvata è danneggiata e non si può aprire.",
-      "newer-save-version": "La partita salvata è di una versione più recente di bivio. Ricarica la pagina per aggiornare, oppure ricomincia.",
+      "newer-save-version": "La partita salvata è di una versione più recente di Bivio. Ricarica la pagina per aggiornare, oppure ricomincia.",
       "unsupported-save-version": "La partita salvata è troppo vecchia per essere aperta.",
       "other-story": "La partita salvata è di un altro libro.",
       "incompatible-save": "Il libro è cambiato da quando la partita è stata salvata, che quindi non si può aprire."
     },
     "memory": {
       "invalid-save": "Il ricordo delle partite precedenti è danneggiato e non si può leggere.",
-      "newer-save-version": "Il ricordo delle partite precedenti è di una versione più recente di bivio. Ricarica la pagina per aggiornare.",
+      "newer-save-version": "Il ricordo delle partite precedenti è di una versione più recente di Bivio. Ricarica la pagina per aggiornare.",
       "unsupported-save-version": "Il ricordo delle partite precedenti è troppo vecchio per essere letto.",
       "other-story": "Il ricordo delle partite precedenti è di un altro libro.",
       "incompatible-save": "Il ricordo delle partite precedenti non corrisponde a questo libro."
@@ -157,18 +158,18 @@
     "startOver": "Comincia una nuova partita"
   },
   "update": {
-    "available": "C’è una nuova versione di bivio. Le partite salvate restano.",
-    "held": "La nuova versione non riesce a entrare mentre bivio è aperto in altre finestre. Chiudile, poi premi di nuovo Ricarica. Le partite salvate restano.",
+    "available": "C’è una nuova versione di Bivio. Le partite salvate restano.",
+    "held": "La nuova versione non riesce a entrare mentre Bivio è aperto in altre finestre. Chiudile, poi premi di nuovo Ricarica. Le partite salvate restano.",
     "reload": "Ricarica",
     "later": "Più tardi",
     "unsaved": "I progressi non vengono salvati su questo dispositivo: ricaricando si perdono.",
-    "replaced": "bivio è stato aggiornato. Ricarica per continuare.",
+    "replaced": "Bivio è stato aggiornato. Ricarica per continuare.",
     "offline": "Se questo avviso resta, collegati a internet e ricarica di nuovo."
   },
   "install": {
-    "title": "Installa bivio",
+    "title": "Installa Bivio",
     "offer": "Si apre in una finestra propria, come un’app, e i libri si leggono anche senza connessione.",
-    "ios": "Per installare bivio: tocca Condividi, poi «Aggiungi alla schermata Home». L’app installata ha partite salvate proprie: quelle cominciate nel browser restano nel browser.",
+    "ios": "Per installare Bivio: tocca Condividi, poi «Aggiungi alla schermata Home». L’app installata ha partite salvate proprie: quelle cominciate nel browser restano nel browser.",
     "action": "Installa",
     "dismiss": "Non ora"
   },
@@ -233,7 +234,7 @@
     "blocked": "Qui non si possono fare salvataggi: questo browser non permette all’app di conservare dati.",
     "loadTitle": "Caricare “{{name}}”?",
     "loadBody": "La partita in corso sarà sostituita da questo salvataggio. Finali e segreti trovati restano.",
-    "loadBodyNewer": "La partita in corso è di una versione più recente di bivio: caricando questo salvataggio andrà persa. Per tenerla, annulla e ricarica la pagina. Finali e segreti trovati restano.",
+    "loadBodyNewer": "La partita in corso è di una versione più recente di Bivio: caricando questo salvataggio andrà persa. Per tenerla, annulla e ricarica la pagina. Finali e segreti trovati restano.",
     "loadBodyUnreadable": "La partita in corso qui non si può aprire: caricando questo salvataggio andrà persa. Finali e segreti trovati restano.",
     "loadYes": "Carica",
     "replaceTitle": "Sostituire “{{name}}”?",
@@ -248,7 +249,7 @@
     "invalid": "Scrivi un nome di non più di {{count}} caratteri.",
     "failed": "Non è stato possibile farlo.",
     "damaged": "Danneggiato: si può solo eliminare.",
-    "newer": "Fatto da una versione più recente di bivio: ricarica la pagina per usarlo.",
+    "newer": "Fatto da una versione più recente di Bivio: ricarica la pagina per usarlo.",
     "incompatible": "Il libro è cambiato: questo salvataggio non si può più caricare."
   },
   "found": {
@@ -268,11 +269,11 @@
   },
   "about": {
     "link": "Informazioni",
-    "title": "Informazioni su bivio",
+    "title": "Informazioni su Bivio",
     "version": "Versione {{version}}",
     "licenseTitle": "Licenza",
     "copyright": "Copyright (C) 2026 Mirco Solato",
-    "license": "Il codice di bivio è software libero sotto la GNU Affero General Public License, versione 3 o successiva: puoi usarlo, studiarlo, condividerlo e modificarlo alle sue condizioni.",
+    "license": "Il codice di Bivio è software libero sotto la GNU Affero General Public License, versione 3 o successiva: puoi usarlo, studiarlo, condividerlo e modificarlo alle sue condizioni.",
     "warranty": "È distribuito senza alcuna garanzia.",
     "books": "I libri non sono sotto questa licenza: per il loro materiale (storie, testi, progetti e immagini), ovunque si trovi, tutti i diritti riservati.",
     "readLicense": "Leggi la licenza (in inglese)",
@@ -282,18 +283,18 @@
     "thirdParty": "L’app porta con sé questi, ciascuno con la propria licenza.",
     "unavailable": "I testi delle licenze non si possono leggere. Ricarica la pagina.",
     "licenseOf": "Licenza di {{name}}",
-    "support": "bivio è gratuito e senza pubblicità."
+    "support": "Bivio è gratuito e senza pubblicità."
   },
   "support": {
-    "title": "Sostieni bivio",
+    "title": "Sostieni Bivio",
     "link": "Dona",
-    "invite": "bivio è gratuito e senza pubblicità. Se il libro ti è piaciuto, un caffè aiuta a portarlo avanti.",
+    "invite": "Bivio è gratuito e senza pubblicità. Se il libro ti è piaciuto, un caffè aiuta a portarlo avanti.",
     "later": "Non ora",
     "never": "Non mostrare più"
   },
   "visits": {
     "title": "Conteggio delle visite",
-    "what": "Sul sito ufficiale bivio conta le visite in modo anonimo con GoatCounter: quante volte è aperto o installato, quali libri vengono aperti e letti fino a un finale (non quale finale) e quante volte si usa il collegamento per donare. Nessun cookie; mai testi, nomi, scelte o partite salvate. Con ogni conteggio il servizio riceve l’indirizzo di rete, il tipo di browser e la lingua e, all’apertura, il sito da cui arrivi. Dichiara di non conservare l’indirizzo né l’identificazione completa del browser, che tiene in memoria al massimo 8 ore per riconoscere le visite ripetute, e di conservare solo totali: per browser, sistema, lingua, paese o zona e sito di provenienza. Le copie pubblicate altrove non contattano il contatore.",
+    "what": "Sul sito ufficiale Bivio conta le visite in modo anonimo con GoatCounter: quante volte è aperto o installato, quali libri vengono aperti e letti fino a un finale (non quale finale) e quante volte si usa il collegamento per donare. Nessun cookie; mai testi, nomi, scelte o partite salvate. Con ogni conteggio il servizio riceve l’indirizzo di rete, il tipo di browser e la lingua e, all’apertura, il sito da cui arrivi. Dichiara di non conservare l’indirizzo né l’identificazione completa del browser, che tiene in memoria al massimo 8 ore per riconoscere le visite ripetute, e di conservare solo totali: per browser, sistema, lingua, paese o zona e sito di provenienza. Le copie pubblicate altrove non contattano il contatore.",
     "off": "In questa copia il conteggio è spento: non viene contato nulla.",
     "notKept": "Il browser non permette di conservare la scelta: vale finché non chiudi o ricarichi la pagina.",
     "exclude": "Non contare le mie visite",
@@ -316,7 +317,7 @@
     "reply": "Rispondi",
     "replyTo": "Rispondi a {{name}}",
     "repliesTo": "Risposte a {{name}}",
-    "notice": "Se il contributo viene approvato, il testo, le stelle e il nome che scegli saranno pubblici, visibili a chiunque: viene letto prima di comparire e può anche non essere pubblicato. Con loro si conservano il libro, la lingua e la data, senza indirizzo né altro su di te, in un database Cloudflare nell’Unione europea tenuto dall’autore di bivio. Ciò che viene cancellato può restare nelle copie di sicurezza fino a 7 giorni. Non scrivere dati personali, né tuoi né di altri. Per i più piccoli scrive un adulto.",
+    "notice": "Se il contributo viene approvato, il testo, le stelle e il nome che scegli saranno pubblici, visibili a chiunque: viene letto prima di comparire e può anche non essere pubblicato. Con loro si conservano il libro, la lingua e la data, senza indirizzo né altro su di te, in un database Cloudflare nell’Unione europea tenuto dall’autore di Bivio. Ciò che viene cancellato può restare nelle copie di sicurezza fino a 7 giorni. Non scrivere dati personali, né tuoi né di altri. Per i più piccoli scrive un adulto.",
     "removal": "Per far togliere qualcosa scrivi a",
     "removalPublic": "oppure, in pubblico:",
     "takeDown": "Chiedi di togliere un contributo",
@@ -383,5 +384,19 @@
     "note": "Qui ci sono i salvataggi, il libro da capo e la libreria: servono a chi accompagna la lettura.",
     "back": "Torna al libro",
     "confirm": "Sono un grande"
+  },
+  "sort": {
+    "label": "Ordina per",
+    "recommended": "Consigliati",
+    "title": "Titolo",
+    "age": "Età (dai più piccoli)",
+    "time": "Durata (dai più brevi)",
+    "newest": "Più recenti"
+  },
+  "pager": {
+    "label": "Pagine",
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva",
+    "place": "Pagina {{page}} di {{pages}}"
   }
 }

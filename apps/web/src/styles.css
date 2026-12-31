@@ -449,6 +449,30 @@ button.way:active::before {
   color: var(--soft);
 }
 
+/* The top of the list is scrolled to when a page is turned: a little room above it. */
+.books {
+  scroll-margin-block-start: 1rem;
+}
+
+/* The pages of the library: where the reader is, then the ways, each as wide as there is room. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-block: 1rem;
+  font-size: var(--base);
+}
+
+.pager p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--soft);
+}
+
+.pager .next {
+  margin-inline-start: auto;
+}
+
 /* Pictures: the room for each is kept before it arrives, so that nothing moves when it does. */
 
 .picture {

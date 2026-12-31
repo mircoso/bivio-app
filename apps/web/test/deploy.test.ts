@@ -62,7 +62,9 @@ describe('the key of the moderation page, before publishing', () => {
     Promise.resolve(JSON.stringify(names.map((name) => ({ name, type: 'secret_text' }))));
 
   it('is not spoken of when it is set', async () => {
-    expect(await moderationWarning(() => secrets('OTHER', 'MODERATION_KEY'))).toBeNull();
+    expect(
+      await moderationWarning(() => secrets('OTHER', 'MODERATION_KEY', 'MODERATION_TOTP')),
+    ).toBeNull();
   });
 
   it.each([
@@ -73,6 +75,19 @@ describe('the key of the moderation page, before publishing', () => {
 
     expect(warning).toContain('no moderation page');
     expect(warning).toContain('npx wrangler secret put MODERATION_KEY');
+    expect(warning).toContain('npm run moderation:enroll');
+  });
+
+  it('of its two secrets only the one that is missing is asked for', async () => {
+    const codes = await moderationWarning(() => secrets('MODERATION_KEY'));
+    expect(codes).toContain('no moderation page');
+    expect(codes).toContain('npm run moderation:enroll');
+    expect(codes).not.toContain('secret put MODERATION_KEY');
+
+    const key = await moderationWarning(() => secrets('MODERATION_TOTP'));
+    expect(key).toContain('no moderation page');
+    expect(key).toContain('npx wrangler secret put MODERATION_KEY');
+    expect(key).not.toContain('moderation:enroll');
   });
 
   it.each([

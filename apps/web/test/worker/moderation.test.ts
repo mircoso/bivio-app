@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModerationList } from '../../src/opinions/moderation';
 import type { Env } from '../../worker/env';
 import { createWorker } from '../../worker/index';
-import { equalBytes } from '../../worker/session';
+import { equalBytes } from '../../worker/bytes';
+import { codeAt, seedOf, STEP_MS } from '../../worker/totp';
 import { memoryDatabase } from './database';
 
 const HOST = 'https://bivio.test';
@@ -12,6 +13,9 @@ const BOOK = 'glasshouse-night';
 /** Made up for these tests: it opens nothing. */
 const KEY = 'a-made-up-key-of-the-tests';
 const OTHER_KEY = 'another-made-up-key-of-the-tests';
+/** The secrets of the codes are as made up as the keys. */
+const TOTP = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+const OTHER_TOTP = 'MZXW6YTBOJTG633CMFZGM33PMJQXE3LN';
 const SOURCE = '203.0.113.7';
 const HOUR = 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
@@ -44,6 +48,7 @@ beforeEach(() => {
       },
     },
     MODERATION_KEY: KEY,
+    MODERATION_TOTP: TOTP,
   };
   now = Date.parse('2026-12-31T10:00:00Z');
   worker = createWorker({ now: () => now });
@@ -92,8 +97,19 @@ function ask(
   );
 }
 
-const signIn = (key: unknown = KEY, how: Asked = {}) =>
-  ask('/api/moderation/session', { method: 'POST', body: { key }, ...how });
+/** The code the app shows, now or so many steps away. */
+const codeOf = (away = 0, secret = TOTP) =>
+  codeAt(seedOf(secret) as Uint8Array<ArrayBuffer>, Math.floor(now / STEP_MS) + away);
+
+/** Sends the two as the page does. */
+const send = (key: unknown, code: unknown, how: Asked = {}) =>
+  ask('/api/moderation/session', { method: 'POST', body: { key, code }, ...how });
+
+/** Signs in with a right code, which counts as not used yet: that it is good once is tried apart. */
+async function signIn(key: unknown = KEY, how: Asked = {}) {
+  database.sqlite.exec('DELETE FROM moderation_codes');
+  return send(key, await codeOf(0, env.MODERATION_TOTP), how);
+}
 
 const cookieOf = (response: Response) =>
   (response.headers.get('set-cookie') ?? '').split(';')[0] as string;
@@ -154,7 +170,7 @@ const whole = async (response: Response) => ({
 
 /** Every address of the moderation, asked in the way that would work. */
 const ROUTES: [string, string, unknown?][] = [
-  ['POST', '/api/moderation/session', { key: KEY }],
+  ['POST', '/api/moderation/session', { key: KEY, code: '123456' }],
   ['DELETE', '/api/moderation/session'],
   ['GET', '/api/moderation/pending'],
   ['GET', '/api/moderation/published'],
@@ -194,6 +210,36 @@ describe('without the secret', () => {
       expect(await whole(await ask(path)), path).toEqual(await whole(await ask('/nothing')));
     }
     expect(row(id).status).toBe('pending');
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['empty', ''],
+    ['not in base32', 'this-is-not-base32-at-all-18'],
+    ['too short', TOTP.slice(0, 24)],
+  ])('nor is it without that of the codes, with the key set: %s', async (_case, secret) => {
+    const id = stored();
+    const cookie = await session();
+    const code = await codeOf();
+    if (secret === undefined) {
+      delete env.MODERATION_TOTP;
+    } else {
+      env.MODERATION_TOTP = secret;
+    }
+
+    // The key alone, or with anything, does not open: there is no way back to it.
+    for (const body of [{ key: KEY, code }, { key: KEY, code: '' }, { key: KEY }]) {
+      expect((await ask('/api/moderation/session', { method: 'POST', body })).status).toBe(404);
+    }
+    for (const [method, path, body] of ROUTES) {
+      const unknown = await whole(await ask('/api/nothing', { method, body }));
+      expect(await whole(await ask(path, { method, body, cookie })), path).toEqual(unknown);
+    }
+    for (const path of ['/moderazione', '/moderation']) {
+      expect(await whole(await ask(path)), path).toEqual(await whole(await ask('/nothing')));
+    }
+    expect(row(id).status).toBe('pending');
+    expect(attempts()).toEqual([]);
   });
 
   it('the opinions work as with it', async () => {
@@ -364,6 +410,7 @@ describe('signing in', () => {
     await signIn('a-wrong-key-of-the-tests');
 
     expect(said).not.toContain(KEY);
+    expect(said).not.toContain(TOTP);
     expect(JSON.stringify(attempts())).not.toMatch(/key-of-the-tests/);
   });
 
@@ -383,16 +430,19 @@ describe('signing in', () => {
     const response = await signIn(key);
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: 'key' });
+    expect(await response.json()).toEqual({ error: 'credentials' });
     expect(response.headers.get('set-cookie')).toBeNull();
   });
 
   it.each<[string, Asked, number, string]>([
-    ['a key that is not a text', { body: { key: 5 } }, 400, 'invalid'],
-    ['a field more', { body: { key: KEY, more: 1 } }, 400, 'invalid'],
+    ['a key that is not a text', { body: { key: 5, code: '123456' } }, 400, 'invalid'],
+    ['a code that is not a text', { body: { key: KEY, code: 123456 } }, 400, 'invalid'],
+    ['the key alone', { body: { key: KEY } }, 400, 'invalid'],
+    ['a code alone', { body: { code: '123456' } }, 400, 'invalid'],
+    ['a field more', { body: { key: KEY, code: '123456', more: 1 } }, 400, 'invalid'],
     ['broken JSON', { body: '{' }, 400, 'invalid'],
     ['a list', { body: [KEY] }, 400, 'invalid'],
-    ['a huge body', { body: { key: 'a'.repeat(20_000) } }, 413, 'large'],
+    ['a huge body', { body: { key: 'a'.repeat(20_000), code: '' } }, 413, 'large'],
     ['a form', { headers: { 'content-type': 'application/x-www-form-urlencoded' } }, 415, 'type'],
   ])('refuses %s', async (_case, how, status, error) => {
     const response = await signIn(KEY, how);
@@ -413,6 +463,136 @@ describe('signing in', () => {
     expect(response.headers.get('set-cookie')).toBeNull();
     expect(errors).toHaveBeenCalled();
     expect(JSON.stringify(errors.mock.calls)).not.toContain(KEY);
+  });
+});
+
+describe('the code', () => {
+  const used = () =>
+    database.sqlite.prepare('SELECT * FROM moderation_codes').all() as { step: number }[];
+
+  it.each([-1, 0, 1])('of the app opens a session, %s steps away', async (away) => {
+    expect((await send(KEY, await codeOf(away))).status).toBe(200);
+  });
+
+  it('is told apart from no other refusal: a wrong key, a wrong code, both, one used', async () => {
+    const good = await codeOf();
+    const wrongCode = good === '000000' ? '000001' : '000000';
+    const refusals = [
+      await send(OTHER_KEY, good, { source: '192.0.2.1' }),
+      await send(KEY, wrongCode, { source: '192.0.2.2' }),
+      await send(OTHER_KEY, wrongCode, { source: '192.0.2.3' }),
+      await send(KEY, '', { source: '192.0.2.4' }),
+      await send(KEY, await codeOf(-2), { source: '192.0.2.5' }),
+      await send(KEY, await codeOf(2), { source: '192.0.2.6' }),
+      await send(KEY, await codeOf(0, OTHER_TOTP), { source: '192.0.2.7' }),
+    ];
+    // None of them has used the code up.
+    expect((await send(KEY, good)).status).toBe(200);
+    refusals.push(await send(KEY, good, { source: '192.0.2.8' }));
+
+    const told = await Promise.all(refusals.map(whole));
+    expect(told[0]).toMatchObject({ status: 401, body: '{"error":"credentials"}' });
+    for (const one of told) {
+      expect(one).toEqual(told[0]);
+    }
+    // Each has been counted, and what signed in has not.
+    expect(attempts()).toHaveLength(refusals.length);
+  });
+
+  it('takes the same work to refuse, whichever is wrong', async () => {
+    const good = await codeOf();
+    const signing = vi.spyOn(crypto.subtle, 'sign');
+    const work = [];
+    for (const [key, code] of [
+      [OTHER_KEY, good],
+      [KEY, '000000'],
+      [OTHER_KEY, 'x'],
+      ['', ''],
+    ]) {
+      signing.mockClear();
+      queries = 0;
+      await send(key, code);
+      work.push([signing.mock.calls.length, queries]);
+    }
+    signing.mockRestore();
+
+    expect(new Set(work.map((one) => one.join())).size, JSON.stringify(work)).toBe(1);
+  });
+
+  it('that is wrong counts with the wrong keys, and stops the right ones after five', async () => {
+    for (let turn = 0; turn < 5; turn += 1) {
+      const key = turn % 2 === 0 ? KEY : OTHER_KEY;
+      expect((await send(key, 'wrong!')).status).toBe(401);
+    }
+
+    expect((await send(KEY, await codeOf())).status).toBe(429);
+  });
+
+  it('is good once', async () => {
+    const code = await codeOf();
+
+    expect((await send(KEY, code)).status).toBe(200);
+    expect((await send(KEY, code)).status).toBe(401);
+    now += STEP_MS;
+    expect((await send(KEY, code)).status).toBe(401);
+    expect((await send(KEY, await codeOf())).status).toBe(200);
+  });
+
+  it('is not good once a later one has been used', async () => {
+    const [before, current, next] = [await codeOf(-1), await codeOf(), await codeOf(1)];
+
+    expect((await send(KEY, next)).status).toBe(200);
+    expect((await send(KEY, current)).status).toBe(401);
+    expect((await send(KEY, before)).status).toBe(401);
+    expect(used()).toHaveLength(1);
+  });
+
+  it('opens one session alone when it is sent many times at once', async () => {
+    const code = await codeOf();
+    const answers = await Promise.all(
+      Array.from({ length: 30 }, (_, turn) => {
+        worker = createWorker({ now: () => now });
+        return send(KEY, code, { source: `192.0.2.${turn}` });
+      }),
+    );
+
+    expect(answers.filter(({ status }) => status === 200)).toHaveLength(1);
+    expect(answers.filter(({ status }) => status === 401)).toHaveLength(29);
+    expect(answers.filter(({ headers }) => headers.has('set-cookie'))).toHaveLength(1);
+  });
+
+  it('opens nothing before the migration that remembers those used', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    database.sqlite.exec('DROP TABLE moderation_codes');
+    const code = await codeOf();
+
+    // Whatever is sent: it does not tell that the key and the code were right.
+    for (const [key, sent] of [
+      [KEY, code],
+      [OTHER_KEY, code],
+      [KEY, '000000'],
+    ]) {
+      const response = await send(key, sent);
+      expect(response.status).toBe(500);
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(await response.json()).toEqual({ error: 'failed' });
+    }
+    const said = JSON.stringify(errors.mock.calls);
+    for (const secret of [KEY, TOTP, code]) {
+      expect(said).not.toContain(secret);
+    }
+  });
+
+  it('is of the new secret alone once it has been set again, and open sessions end', async () => {
+    const cookie = await session();
+    now += STEP_MS;
+    const old = await codeOf();
+
+    env.MODERATION_TOTP = OTHER_TOTP;
+
+    expect((await ask('/api/moderation/pending', { cookie })).status).toBe(404);
+    expect((await send(KEY, old)).status).toBe(401);
+    expect((await send(KEY, await codeOf(0, OTHER_TOTP))).status).toBe(200);
   });
 });
 

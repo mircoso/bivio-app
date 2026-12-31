@@ -28,4 +28,9 @@ export interface Env {
   RESERVED_NAMES?: string;
   /** The key of the moderation page, a secret: without it there is no such page. */
   MODERATION_KEY?: string;
+  /**
+   * What the codes asked for with the key are made from, in base32: a secret too, and without it
+   * there is no such page either.
+   */
+  MODERATION_TOTP?: string;
 }

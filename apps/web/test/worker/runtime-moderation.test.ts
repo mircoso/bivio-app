@@ -11,15 +11,21 @@ import { fileURLToPath } from 'node:url';
 import { createTestHarness } from 'wrangler';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hostingOf } from '../../scripts/hosting';
+import { codeAt, seedOf, STEP_MS } from '../../worker/totp';
 
 const app = fileURLToPath(new URL('../..', import.meta.url));
 /** Made up for these tests: it opens nothing. */
 const KEY = 'a-made-up-key-of-the-tests';
+const TOTP = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+const code = () =>
+  codeAt(seedOf(TOTP) as Uint8Array<ArrayBuffer>, Math.floor(Date.now() / STEP_MS));
 
 let folder: string;
 const servers: ReturnType<typeof createTestHarness>[] = [];
 let withKey: string;
 let without: string;
+/** With the key and not the secret of the codes. */
+let keyAlone: string;
 
 async function start(vars: Record<string, string>): Promise<string> {
   const config = { ...hostingOf(app, join(folder, 'dist')), vars };
@@ -38,7 +44,8 @@ beforeAll(async () => {
   await writeFile(join(files, '404.html'), '<!doctype html><title>no page</title>');
   await writeFile(join(files, 'moderation.html'), '<!doctype html><title>the page</title>');
   await writeFile(join(files, 'known-books.json'), JSON.stringify({ 'glasshouse-night': true }));
-  withKey = await start({ MODERATION_KEY: KEY });
+  withKey = await start({ MODERATION_KEY: KEY, MODERATION_TOTP: TOTP });
+  keyAlone = await start({ MODERATION_KEY: KEY });
   without = await start({});
 }, 120_000);
 
@@ -137,6 +144,7 @@ describe('over a connection that is not encrypted, at the name of the site', () 
   });
 
   it('the key is not taken', async () => {
+    const sent = JSON.stringify({ key: KEY, code: await code() });
     const { status, headers } = await new Promise<{ status: number; headers: object }>(
       (resolve, reject) => {
         ask(
@@ -152,7 +160,7 @@ describe('over a connection that is not encrypted, at the name of the site', () 
           },
         )
           .on('error', reject)
-          .end(JSON.stringify({ key: KEY }));
+          .end(sent);
       },
     );
 
@@ -162,11 +170,11 @@ describe('over a connection that is not encrypted, at the name of the site', () 
 });
 
 describe('the routes', () => {
-  const session = (origin: string, key: string, source = '198.51.100.1') =>
+  const session = async (origin: string, key: string, source = '198.51.100.1') =>
     fetch(`${origin}/api/moderation/session`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin, 'cf-connecting-ip': source },
-      body: JSON.stringify({ key }),
+      body: JSON.stringify({ key, code: await code() }),
     });
 
   it('take the key, list what waits and act on it, on the real database', async () => {
@@ -198,6 +206,32 @@ describe('the routes', () => {
     expect(await (await act('remove')).json()).toEqual({ changed: [1] });
   });
 
+  it('take a code once, however many come at once', async () => {
+    // The code of the step after: the test before may have used that of now.
+    const next = await codeAt(
+      seedOf(TOTP) as Uint8Array<ArrayBuffer>,
+      Math.floor(Date.now() / STEP_MS) + 1,
+    );
+    const answers = await Promise.all(
+      Array.from({ length: 10 }, (_, turn) =>
+        fetch(`${withKey}/api/moderation/session`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            origin: withKey,
+            'cf-connecting-ip': `203.0.113.${turn}`,
+          },
+          body: JSON.stringify({ key: KEY, code: next }),
+        }),
+      ),
+    );
+
+    expect(answers.map(({ status }) => status).sort()).toEqual([
+      200,
+      ...Array<number>(9).fill(401),
+    ]);
+  });
+
   it('stop a source after five wrong keys, however many come at once', async () => {
     const answers = await Promise.all(
       Array.from({ length: 12 }, () => session(withKey, 'a-wrong-key', '198.51.100.2')),
@@ -208,6 +242,11 @@ describe('the routes', () => {
       ...Array<number>(7).fill(429),
     ]);
     expect((await session(withKey, KEY, '198.51.100.2')).status).toBe(429);
+  });
+
+  it('are not opened by the key alone where the codes have no secret', async () => {
+    expect((await session(keyAlone, KEY)).status).toBe(404);
+    expect((await get(keyAlone, '/moderazione', NAVIGATING)).status).toBe(404);
   });
 
   it('are not there without the key', async () => {

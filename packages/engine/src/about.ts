@@ -6,7 +6,17 @@ import { GENRES } from './genres';
 import { storySchema, type Story } from './schema';
 
 export type About = Partial<
-  Pick<Story, 'genres' | 'audience' | 'layout' | 'letters' | 'sounds' | 'readingMinutes'>
+  Pick<
+    Story,
+    | 'genres'
+    | 'audience'
+    | 'layout'
+    | 'letters'
+    | 'sounds'
+    | 'readingMinutes'
+    | 'order'
+    | 'published'
+  >
 >;
 
 export function readAbout(data: unknown): About {
@@ -18,7 +28,16 @@ export function readAbout(data: unknown): About {
     ...source,
     genres: known.length > 0 ? known : undefined,
   };
-  const keys = ['genres', 'audience', 'layout', 'letters', 'sounds', 'readingMinutes'] as const;
+  const keys = [
+    'genres',
+    'audience',
+    'layout',
+    'letters',
+    'sounds',
+    'readingMinutes',
+    'order',
+    'published',
+  ] as const;
   return Object.fromEntries(
     keys.flatMap((key) => {
       const read = storySchema.shape[key].safeParse(fields[key]);

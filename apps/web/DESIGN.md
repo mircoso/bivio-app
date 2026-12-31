@@ -1,6 +1,6 @@
 # Design note: the reader
 
-bivio means a fork in the road. The app is a gamebook held in one hand: you read a page, you
+Bivio means a fork in the road. The app is a gamebook held in one hand: you read a page, you
 reach a fork, you take a branch. Everything on screen serves that, mostly by staying out of the way
 of the text.
 
@@ -135,7 +135,7 @@ drawn into PNG files by the build. The window takes `paper` as its colour.
 
 Notices about installing and new versions are panels in `leaf`, and never act by themselves. The one
 about a new version may appear at any moment, so it sits at the foot of the screen and moves nothing:
-the end of the page can be scrolled clear of it. When the version asked for cannot come in because bivio
+the end of the page can be scrolled clear of it. When the version asked for cannot come in because Bivio
 is open in other windows, the same panel says to close them, and the reading goes on meanwhile. If it is
 only slow, the app steps aside for a moment on `updating.html`, the name alone on `paper`, and comes back
 where it was.
@@ -197,6 +197,8 @@ nothing is said of it when it cannot be had.
 ## Moderation
 
 A page of its own for the author, in the same clothes: the queue first, what is published under it.
+The way in is one step: the key and the code of the authenticator app are asked for and refused
+together, since a step for each would tell whoever tries that the key was right.
 What must be judged comes in the order it is needed: who and when, of which book, what is unusual in
 the name, what it answers, the words. Publishing is the one full button of each entry; what erases is
 quiet, asks first, and puts the safe answer first. After each action the entry stays where it is and says

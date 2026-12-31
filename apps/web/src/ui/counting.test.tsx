@@ -82,7 +82,7 @@ describe('what the screens count', () => {
 
     await toTheEnding(user);
 
-    await screen.findByRole('region', { name: 'Sostieni bivio' });
+    await screen.findByRole('region', { name: 'Sostieni Bivio' });
     expect(counted).toEqual(['/open/sample', '/ending/sample']);
   });
 
@@ -109,7 +109,7 @@ describe('what the screens count', () => {
     await screen.findByRole('link', { name: 'Informazioni' });
     await user.click(screen.getByRole('link', { name: 'Dona' }));
     await user.click(screen.getByRole('link', { name: 'Informazioni' }));
-    await screen.findByRole('heading', { level: 1, name: 'Informazioni su bivio' });
+    await screen.findByRole('heading', { level: 1, name: 'Informazioni su Bivio' });
     await user.pointer({
       keys: '[MouseMiddle]',
       target: screen.getByRole('link', { name: 'Dona' }),
