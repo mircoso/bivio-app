@@ -561,7 +561,7 @@ The code is in [`apps/web/src/counter`](apps/web/src/counter), and is loaded onl
 something to count.
 
 **Where it counts.** The address of the counter is the constant `COUNTER_ENDPOINT` in
-[`settings.ts`](apps/web/src/counter/settings.ts), `https://mircoso.goatcounter.com/count`; while it
+[`settings.ts`](apps/web/src/counter/settings.ts), `https://bivio.goatcounter.com/count`; while it
 is empty the counter is off and no request is ever made. It counts only when the app is served from a
 host listed in `OFFICIAL_HOSTS`, next to it. A copy published elsewhere sends nothing as it is; to
 count its own visits it sets an address and hosts of its own there. The browser used by the

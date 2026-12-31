@@ -9,6 +9,7 @@ import {
   fillPlaceholders,
   parseLocale,
   parseStory,
+  serializeSave,
   type Action,
   type GameMemory,
   type GameState,
@@ -67,6 +68,26 @@ function actionOf(move: string): Action {
 export const TO_THE_BLOOM =
   'answer:Ada read go ferns scarf vent roll down shed oil matches back boiler oil attack attack attack next logbook match up watch';
 
+/** The game in progress that the device has of a book, as the app wrote it. */
+export const savedGame = (page: Page, book: string) =>
+  page.evaluate(
+    (id) =>
+      new Promise<string | undefined>((resolve, reject) => {
+        const request = indexedDB.open('bivio');
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const database = request.result;
+          const get = database.transaction('game').objectStore('game').get(id);
+          get.onerror = () => reject(get.error);
+          get.onsuccess = () => {
+            database.close();
+            resolve(get.result as string | undefined);
+          };
+        };
+      }),
+    book,
+  );
+
 export class Reading {
   private state: GameState;
   private readonly seed: number;
@@ -103,6 +124,14 @@ export class Reading {
         await expect(this.article).toContainText(paragraph);
       }
     }
+  }
+
+  /**
+   * The device has the game as it is at this point. A step is shown a few milliseconds before
+   * it is written: a page left in between would lose it.
+   */
+  async expectSaved(): Promise<void> {
+    await expect.poll(() => savedGame(this.page, story.id)).toBe(serializeSave(this.state));
   }
 
   /** The control a reader uses to make a move. */

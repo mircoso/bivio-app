@@ -111,6 +111,7 @@ test('the same plan is there after a reload', async ({ page }) => {
   await reading.play('answer:Ada go shed back ferns');
   const before = await told(page);
 
+  await reading.expectSaved();
   await page.reload();
   await expect(reading.article).toBeVisible();
 

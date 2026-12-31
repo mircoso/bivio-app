@@ -7,7 +7,7 @@
  * The only address the app asks anything of on its own: `https://<code>.goatcounter.com/count`.
  * Empty, the counter is off and no request is ever made.
  */
-export const COUNTER_ENDPOINT: string = 'https://mircoso.goatcounter.com/count';
+export const COUNTER_ENDPOINT: string = 'https://bivio.goatcounter.com/count';
 
 /**
  * The addresses of the official site, whose visits are counted: a copy published elsewhere never

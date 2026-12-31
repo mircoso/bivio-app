@@ -95,13 +95,7 @@ test('switched on, asks the counter and nothing else, and says only what is list
   await expect
     .poll(() => names(asked))
     // One load of the page, one visit: going from screen to screen is not another.
-    .toEqual([
-      '/bivio/',
-      '/bivio/open/glasshouse-night',
-      '/bivio/ending/glasshouse-night',
-      '/bivio/donate',
-      '/bivio/install',
-    ]);
+    .toEqual(['/', '/open/glasshouse-night', '/ending/glasshouse-night', '/donate', '/install']);
   expect(asked.filter((address) => !address.startsWith(`${ENDPOINT}?`))).toEqual([DONATE]);
   for (const params of counts(asked)) {
     expect([...params.keys()].filter((key) => !['p', 't', 'e', 'rnd'].includes(key))).toEqual([]);
@@ -140,7 +134,7 @@ test('counts nothing more once the reader says so, on this device', async ({
   const asked = await elsewhere(context, baseURL);
   await countingOn(context);
   await page.goto('./#/about');
-  await expect.poll(() => names(asked)).toEqual(['/bivio/']);
+  await expect.poll(() => names(asked)).toEqual(['/']);
 
   await page.getByRole('checkbox', { name: 'Non contare le mie visite' }).check();
   await page.reload();
@@ -149,7 +143,7 @@ test('counts nothing more once the reader says so, on this device', async ({
   await expect(page.getByRole('button', { name: ui.it.start })).toBeVisible();
   await installed(page);
 
-  expect(names(asked)).toEqual(['/bivio/']);
+  expect(names(asked)).toEqual(['/']);
 });
 
 test('keeps nothing to be sent later, with no network', async ({ context, page, baseURL }) => {
@@ -157,7 +151,7 @@ test('keeps nothing to be sent later, with no network', async ({ context, page, 
   await countingOn(context);
   await page.goto('./');
   await keptForOffline(page);
-  await expect.poll(() => names(asked)).toEqual(['/bivio/']);
+  await expect.poll(() => names(asked)).toEqual(['/']);
 
   await context.setOffline(true);
   await installed(page);
@@ -165,5 +159,5 @@ test('keeps nothing to be sent later, with no network', async ({ context, page, 
   await page.getByRole('link', { name: 'Informazioni' }).click();
   await page.getByRole('link', { name: 'Dona' }).click();
 
-  await expect.poll(() => names(asked)).toEqual(['/bivio/', '/bivio/donate']);
+  await expect.poll(() => names(asked)).toEqual(['/', '/donate']);
 });

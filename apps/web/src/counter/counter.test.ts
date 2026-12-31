@@ -83,8 +83,8 @@ describe('what is counted', () => {
     const app = counting();
     app.counter.visit(true);
 
-    expect(web.sent.map(said)).toEqual([{ p: '/bivio/', t: 'Web page' }]);
-    expect(app.sent.map(said)).toEqual([{ p: '/bivio/installed-app', t: 'Installed app' }]);
+    expect(web.sent.map(said)).toEqual([{ p: '/', t: 'Web page' }]);
+    expect(app.sent.map(said)).toEqual([{ p: '/installed-app', t: 'Installed app' }]);
   });
 
   it('is the installing, a book opened, an ending reached and the donate link', () => {
@@ -96,8 +96,8 @@ describe('what is counted', () => {
     counter.donate();
 
     const event = (name: string) => ({
-      p: `/bivio/${name}`,
-      t: `/bivio/${name}`,
+      p: `/${name}`,
+      t: `/${name}`,
       e: 'true',
     });
     expect(sent.map(said)).toEqual([
@@ -114,8 +114,8 @@ describe('what is counted', () => {
     counter.opened('a&r=x#y');
 
     expect(said(sent[0] as string)).toEqual({
-      p: '/bivio/open/a&r=x#y',
-      t: '/bivio/open/a&r=x#y',
+      p: '/open/a&r=x#y',
+      t: '/open/a&r=x#y',
       e: 'true',
     });
   });
@@ -220,7 +220,7 @@ describe('the counter stays silent', () => {
     navigator.onLine = true;
     counter.donate();
 
-    expect(sent.map((one) => said(one).p)).toEqual(['/bivio/donate']);
+    expect(sent.map((one) => said(one).p)).toEqual(['/donate']);
   });
 });
 
@@ -328,7 +328,7 @@ describe('counting never gets in the way', () => {
       window.Image = original;
     }
 
-    expect(asked.map((one) => said(one).p)).toEqual(['/bivio/donate']);
+    expect(asked.map((one) => said(one).p)).toEqual(['/donate']);
   });
 
   it('is nothing at all where none is given', () => {
@@ -342,7 +342,7 @@ describe('what a build counts with', () => {
   const override = { bivioTestCounter: { endpoint: ENDPOINT, officialHosts: ['localhost'] } };
 
   it('has one address, that of the site of the app on GoatCounter', () => {
-    expect(COUNTER_ENDPOINT).toBe('https://mircoso.goatcounter.com/count');
+    expect(COUNTER_ENDPOINT).toBe('https://bivio.goatcounter.com/count');
   });
 
   /** A counter as a build makes it, on a host; what it would ask is taken note of, never asked. */
@@ -370,12 +370,12 @@ describe('what a build counts with', () => {
       new Set([COUNTER_ENDPOINT]),
     );
     expect(asked.map(({ searchParams }) => searchParams.get('p'))).toEqual([
-      '/bivio/',
-      '/bivio/installed-app',
-      '/bivio/install',
-      '/bivio/open/glasshouse-night',
-      '/bivio/ending/glasshouse-night',
-      '/bivio/donate',
+      '/',
+      '/installed-app',
+      '/install',
+      '/open/glasshouse-night',
+      '/ending/glasshouse-night',
+      '/donate',
     ]);
   });
 

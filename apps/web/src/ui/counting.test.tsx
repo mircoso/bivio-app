@@ -73,7 +73,7 @@ describe('what the screens count', () => {
     await user.click(await screen.findByRole('button', { name: 'Comincia a leggere' }));
     await screen.findByRole('textbox');
 
-    expect(counted).toEqual(['/bivio/open/sample']);
+    expect(counted).toEqual(['/open/sample']);
   });
 
   it('is the ending once, by the book alone, and neither the name nor the choices', async () => {
@@ -83,7 +83,7 @@ describe('what the screens count', () => {
     await toTheEnding(user);
 
     await screen.findByRole('region', { name: 'Sostieni bivio' });
-    expect(counted).toEqual(['/bivio/open/sample', '/bivio/ending/sample']);
+    expect(counted).toEqual(['/open/sample', '/ending/sample']);
   });
 
   it('is not an ending read again from the saved game', async () => {
@@ -96,7 +96,7 @@ describe('what the screens count', () => {
     const again = app({ store: first.store });
 
     await screen.findByRole('article');
-    expect(again.counted).toEqual(['/bivio/open/sample']);
+    expect(again.counted).toEqual(['/open/sample']);
   });
 
   it('is the link to donate, wherever it is used', async () => {
@@ -115,7 +115,7 @@ describe('what the screens count', () => {
       target: screen.getByRole('link', { name: 'Dona' }),
     });
 
-    expect(counted.filter((one) => one === '/bivio/donate')).toHaveLength(3);
+    expect(counted.filter((one) => one === '/donate')).toHaveLength(3);
   });
 });
 

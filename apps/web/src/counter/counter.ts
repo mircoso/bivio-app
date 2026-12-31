@@ -12,9 +12,6 @@ import type { Counter } from './deferred';
 import { createPreference, type Preference, type RefusingWindow } from './preference';
 import { countsOn, type CounterSettings } from './settings';
 
-/** The site on GoatCounter is the author's, for more than this app: its names all start so. */
-const PREFIX = '/bivio';
-
 /** What is read of the browser. */
 export interface CountedWindow extends RefusingWindow {
   location: { hostname: string; origin: string };
@@ -81,7 +78,7 @@ export function createCounter({
     }
   };
 
-  const event = (name: string) => count(`${PREFIX}/${name}`, `${PREFIX}/${name}`, { e: 'true' });
+  const event = (name: string) => count(`/${name}`, `/${name}`, { e: 'true' });
 
   return {
     ...preference,
@@ -89,7 +86,7 @@ export function createCounter({
     visit(installed) {
       const origin = cameFrom(window, officialHosts);
       count(
-        `${PREFIX}/${installed ? 'installed-app' : ''}`,
+        `/${installed ? 'installed-app' : ''}`,
         installed ? 'Installed app' : 'Web page',
         origin === null ? {} : { r: origin },
       );

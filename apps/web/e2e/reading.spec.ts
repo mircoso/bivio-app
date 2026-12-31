@@ -51,6 +51,7 @@ test.describe('saved games', () => {
     const sheet = page.getByRole('complementary', { name: ui.it.sheet });
     const shown = [await reading.article.innerText(), await sheet.innerText()];
 
+    await reading.expectSaved();
     // Another seed in the address changes nothing for a game already started.
     await page.goto(`./?seed=99${READ}`);
     await page.reload();

@@ -1,6 +1,6 @@
 /** A book in chapters played across the beginning of the second: what is taken there, and saved. */
 import { expect, type Page } from '@playwright/test';
-import { expectAccessible, test } from './fixtures';
+import { expectAccessible, savedGame, test } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const article = (page: Page) => page.getByRole('article');
@@ -8,6 +8,15 @@ const sheet = (page: Page) => page.getByRole('complementary', { name: 'Scheda de
 const saves = (page: Page) => page.getByRole('dialog', { name: 'Salvataggi' });
 
 test.use({ locale: 'it-IT', viewport: { width: 1280, height: 900 } });
+
+/** The device has the game at this page: until then, a page left at once would lose the step. */
+const expectSavedAt = (page: Page, section: string) =>
+  expect
+    .poll(async () => {
+      const game = await savedGame(page, 'night-ferry');
+      return game && (JSON.parse(game) as { state: { sectionId: string } }).state.sectionId;
+    })
+    .toBe(section);
 
 /** On the island only the name, the ticket and whether there is a debt have been brought. */
 async function expectOnTheIsland(page: Page, warmth: number) {
@@ -42,6 +51,7 @@ test('a new chapter begins with what it carries, and goes on after saving and re
   await expectAccessible(page, 'the first page of a chapter');
 
   // Closed and opened again, the game goes on from here.
+  await expectSavedAt(page, 'landing');
   await page.reload();
   await expectOnTheIsland(page, 5);
 
@@ -56,6 +66,7 @@ test('a new chapter begins with what it carries, and goes on after saving and re
   await button(page, 'Mostra il biglietto').click();
   await expect(article(page)).toContainText('La porta era aperta.');
 
+  await expectSavedAt(page, 'home');
   await page.reload();
   await button(page, 'Salvataggi').click();
   await saves(page).getByRole('button', { name: 'Carica “Sbarco”' }).click();
