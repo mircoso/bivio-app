@@ -5,7 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { appIcons } from './build/icons.ts';
 import { KEPT_OFFLINE, libraryPlugin } from './build/library.ts';
 import { buildManifest, readInterfaceTexts } from './build/manifest.ts';
+import { adsOffPlugin } from './build/ads.ts';
 import { appHead, notFoundPage } from './build/pages.ts';
+import { ADS } from './src/support/ads.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -19,11 +21,21 @@ export default defineConfig(({ mode }) => {
   // Books being written are read while developing and testing, and are in no published build.
   const drafts = mode === 'development' || mode === 'e2e' ? [here('../../drafts')] : [];
   const books = [here('../../stories'), ...drafts, ...(mode === 'e2e' ? [ofTests] : [])];
+  // Development and test builds carry the adverts, to switch them on by the address.
+  const forTrying = mode === 'development' || mode === 'e2e';
+  const withAds = ADS.provider !== 'none' || forTrying;
+  // `build/house-state.ts` sets the variable: a published build never reads it.
+  const adsOfRun = forTrying && process.env.BIVIO_ADS === 'house' ? 'house' : null;
   return {
+    define: {
+      __WITH_ADS__: JSON.stringify(withAds),
+      __ADS_OF_RUN__: JSON.stringify(adsOfRun),
+    },
     // Relative addresses: the build works from any folder of a server.
     base: './',
     plugins: [
       react(),
+      ...(withAds ? [] : [adsOffPlugin()]),
       libraryPlugin(books),
       appIcons(),
       appHead(manifest.name ?? ''),

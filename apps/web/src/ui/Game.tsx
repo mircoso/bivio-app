@@ -1,5 +1,5 @@
 /** A game in progress: the page, what just happened, what can be done and the character sheet. */
-import type { Action, GameState } from '@bivio/engine';
+import { splitSounds, type Action, type GameState } from '@bivio/engine';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
@@ -9,6 +9,9 @@ import { mapOf } from '../game/map';
 import { Actions } from './Actions';
 import { ChartPanel } from './ChartPanel';
 import { MapPanel } from './MapPanel';
+import { Panel } from './Panel';
+import { GrownUps } from './GrownUps';
+import { OWN, useOwnWords } from './own-words';
 import { useMoodTheme } from './mood';
 import { SaveStatus } from './SaveStatus';
 import { Confirm } from './Confirm';
@@ -16,6 +19,9 @@ import { Picture } from './Picture';
 import { Sheet, sheetUsed } from './Sheet';
 import { StepReport } from './StepReport';
 import { useBookWords } from './words';
+
+/** How the panel of the sheet is told from the others. */
+const SHEET_PANEL = 'sheet';
 
 export interface GameProps {
   book: Book;
@@ -87,6 +93,7 @@ export function Game(props: GameProps) {
   useMapShortcut(toggleMap, hasMap);
   const { t } = useTranslation();
   const { marks, sentence } = useBookWords(text);
+  const own = useOwnWords(text);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const sheetId = useId();
@@ -125,10 +132,14 @@ export function Game(props: GameProps) {
           type="button"
           className="quiet sheet-toggle"
           aria-expanded={sheetOpen}
-          aria-controls={sheetId}
+          // In a picture book the sheet comes over the page, where a child sees it open.
+          aria-haspopup={inPictures ? 'dialog' : undefined}
+          aria-controls={inPictures ? undefined : sheetId}
           onClick={() => setSheetOpen(!sheetOpen)}
         >
-          {t(sheetOpen ? 'sheet.hide' : 'sheet.show')}
+          {sheetOpen && !inPictures
+            ? own(OWN.sheetClose, t('sheet.hide'))
+            : own(OWN.sheetOpen, t('sheet.show'))}
         </button>
       )}
       {hasMap && (
@@ -139,18 +150,40 @@ export function Game(props: GameProps) {
           aria-keyshortcuts="Alt+M"
           onClick={toggleMap}
         >
-          {t('map.open')}
+          {own(OWN.mapOpen, t('map.open'))}
         </button>
       )}
-      <button type="button" className="quiet" onClick={onSaves}>
-        {t('saves.open')}
-      </button>
-      {state.status === 'playing' && (
-        <button type="button" className="quiet" onClick={() => setConfirming(true)}>
-          {t('reader.newGame')}
-        </button>
+      {inPictures ? (
+        <>
+          <GrownUps
+            onSaves={onSaves}
+            onRestart={state.status === 'playing' ? () => setConfirming(true) : undefined}
+          >
+            <SaveStatus snapshot={snapshot} />
+          </GrownUps>
+          {/* A game that is not being kept is told to whoever is reading, child or not. */}
+          {snapshot.notSaved && <SaveStatus snapshot={snapshot} />}
+        </>
+      ) : (
+        <>
+          <button type="button" className="quiet" onClick={onSaves}>
+            {t('saves.open')}
+          </button>
+          {state.status === 'playing' && (
+            <button type="button" className="quiet" onClick={() => setConfirming(true)}>
+              {t('reader.newGame')}
+            </button>
+          )}
+          <SaveStatus snapshot={snapshot} />
+        </>
       )}
-      <SaveStatus snapshot={snapshot} />
+    </div>
+  );
+  const report = (
+    // Always here, so that what appears in it is announced.
+    <div role="status" className="report">
+      {/* New nodes at every turn, so that a sentence already there is announced again. */}
+      {snapshot.step && <StepReport key={turn} story={story} step={snapshot.step} text={text} />}
     </div>
   );
   const sheet = hasSheet && (
@@ -163,7 +196,12 @@ export function Game(props: GameProps) {
 
       {mapOpen &&
         (chart ? (
-          <ChartPanel data={chart} text={text} onClose={() => setMapOpen(false)} />
+          <ChartPanel
+            data={chart}
+            text={text}
+            simple={inPictures}
+            onClose={() => setMapOpen(false)}
+          />
         ) : (
           <MapPanel
             data={mapOf(book, state, text, (number) => t('map.place', { number }))}
@@ -176,13 +214,8 @@ export function Game(props: GameProps) {
 
       <div className="story">
         {inPictures && scene}
-        {/* Always here, so that what appears in it is announced. */}
-        <div role="status" className="report">
-          {/* New nodes at every turn, so that a sentence already there is announced again. */}
-          {snapshot.step && (
-            <StepReport key={turn} story={story} step={snapshot.step} text={text} />
-          )}
-        </div>
+        {/* For a child the page comes first: what has changed is said after it. */}
+        {!inPictures && report}
         {!inPictures && scene}
         <article
           key={turn}
@@ -194,9 +227,20 @@ export function Game(props: GameProps) {
           data-turned={turn > 0}
         >
           {paragraphs.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
+            <p key={index}>
+              {splitSounds(paragraph, story.sounds).map((piece, at) =>
+                piece.size ? (
+                  <span key={at} className="sound" data-size={piece.size}>
+                    {piece.text}
+                  </span>
+                ) : (
+                  piece.text
+                ),
+              )}
+            </p>
           ))}
         </article>
+        {inPictures && report}
         <Actions
           book={book}
           text={text}
@@ -208,7 +252,16 @@ export function Game(props: GameProps) {
       </div>
 
       {inPictures && tools}
-      {inPictures && sheet}
+      {inPictures && sheetOpen && (
+        <Panel
+          title={own(OWN.sheetTitle, t('sheet.title'))}
+          closeLabel={own(OWN.sheetClose, t('panel.close'))}
+          name={SHEET_PANEL}
+          onClose={() => setSheetOpen(false)}
+        >
+          {sheet}
+        </Panel>
+      )}
 
       {confirming && (
         <Confirm

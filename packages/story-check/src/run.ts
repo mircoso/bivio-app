@@ -2,24 +2,31 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
+  audienceFindings,
   duplicateKeyFindings,
   reviewStory,
   type CheckFinding,
   type CheckOptions,
+  type Coverage,
+  type Multiplier,
   type PictureSize,
   type Review,
+  type Thing,
 } from '@bivio/engine/check';
 import { describeFinding } from './messages';
 import { pictureSize } from './pictures';
 
 const USAGE = `Usage: npm run story-check -- <story folder>... [options]
 A folder without story.json is read as a folder of stories, each in its own subfolder.
-  --max-states N    how many states the exploration may look at before it stops
+  --max-states N    how many states the exploration may look at before it stops: for a book in
+                    chapters, in each of them
   --random-games N  play N games at random (1000 when the exploration stops, else none)
   --seed N          which games are played at random (1)
-  --strict          fail when the exploration of a book is incomplete
+  --strict          fail when the exploration of a book, or of a chapter, is incomplete
   --min-coverage N  with --strict, accept such a book if the walkthroughs and random games went
-                    through N% (1 to 100) of its sections, choices and endings`;
+                    through N% (1 to 100) of its sections, choices and endings; for a book in
+                    chapters, of those of each chapter not known whole: not explored whole, or
+                    leading to one that is not`;
 
 const OPTIONS: Record<string, { name: keyof CheckOptions; least: number }> = {
   '--max-states': { name: 'maxStates', least: 1 },
@@ -72,7 +79,7 @@ function read(args: readonly string[]): Command | null {
 }
 
 /** Whether playing went through at least the asked share of every part of the book. */
-function playedEnough(coverage: Coverage, percent: number | undefined): boolean {
+function playedEnough(coverage: Coverage | null, percent: number | undefined): boolean {
   return (
     percent !== undefined &&
     coverage !== null &&
@@ -80,28 +87,91 @@ function playedEnough(coverage: Coverage, percent: number | undefined): boolean 
   );
 }
 
-type Coverage = NonNullable<Review['report']>['coverage'];
-
 interface Report {
   lines: string[];
   errors: number;
   warnings: number;
-  /** Some states were not looked at. */
-  incomplete?: boolean;
-  coverage?: Coverage;
+  /** The parts some states of which were not looked at: the chapters, or the whole of the book. */
+  incomplete?: Part[];
+}
+
+interface Part {
+  /** The name of a chapter; none for the whole book. */
+  chapter?: string;
+  /** All its states were looked at: only its dead ends may be missing. */
+  seen: boolean;
+  coverage: Coverage | null;
 }
 
 const count = (number: number, word: string) => `${number} ${word}${number === 1 ? '' : 's'}`;
+
+const sharesOf = ({ sections, choices, endings }: Coverage) =>
+  `played: sections ${sections.done} of ${sections.total}, choices ${choices.done} of ` +
+  `${choices.total}, endings ${endings.done} of ${endings.total}`;
+
+function thingOf({ kind, name }: Thing): string {
+  switch (kind) {
+    case 'calendar':
+      return 'the time';
+    case 'memory':
+      return 'what earlier games found';
+    case 'section':
+      return `the visit to "${name}"`;
+    default:
+      return `the ${kind} "${name}"`;
+  }
+}
+
+const joined = (words: string[]) =>
+  [words.slice(0, -1).join(', '), ...words.slice(-1)].filter(Boolean).join(' and ');
+
+/** What makes the entries many, and what varies too but adds next to nothing to the rest. */
+function multipliedBy(multiplied: readonly Multiplier[]): string[] {
+  const rounded = multiplied.map(({ things, times }) => ({
+    what: joined(things.map(thingOf)) + (things.length > 1 ? ' together' : ''),
+    times: Number(times.toFixed(1)),
+  }));
+  const some = rounded.filter(({ times }) => times > 1);
+  const none = rounded.filter(({ times }) => times <= 1).map(({ what }) => what);
+  return [
+    ...(some.length > 0
+      ? [`multiplied by ${some.map(({ what, times }) => `${what} (×${times})`).join(', ')}`]
+      : []),
+    ...(none.length > 0 ? [`next to nothing more by itself: ${none.join(', ')}`] : []),
+  ];
+}
+
+/** What each chapter came to: how many states lead into it, and what makes them many. */
+function chaptersOf({ chapters }: NonNullable<Review['report']>): string[] {
+  return (chapters ?? []).map((chapter, i) => {
+    const { id, states, entries, allEntries, seen, complete, multiplied, coverage } = chapter;
+    const known = complete
+      ? 'all of them'
+      : seen
+        ? 'all seen, DEAD ENDS NOT ALL KNOWN (a chapter it leads to is INCOMPLETE)'
+        : 'INCOMPLETE';
+    return [
+      `chapter "${id}": ${i === 0 ? 'started' : 'entered'} in ` +
+        `${allEntries ? '' : 'at least '}${count(entries, 'state')}, ` +
+        `${count(states, 'state')}: ${known}`,
+      ...multipliedBy(multiplied),
+      ...(!complete && coverage ? [sharesOf(coverage)] : []),
+    ].join('; ');
+  });
+}
 
 /** What was done to find the findings, one line each. */
 function workOf({ report }: Review): string[] {
   if (!report) {
     return [];
   }
-  const { states, maxStates, complete, walkthroughs, random, coverage, reading } = report;
+  const { states, maxStates, complete, walkthroughs, random, coverage, reading, chapters } = report;
+  const room = chapters
+    ? ` in ${count(chapters.length, 'chapter')}, of at most ${maxStates} in each`
+    : ` of at most ${maxStates}`;
   const lines = [
-    `explored ${count(states, 'state')} of at most ${maxStates}: ` +
-      (complete ? 'all of them' : 'INCOMPLETE'),
+    `explored ${count(states, 'state')}${room}: ${complete ? 'all of them' : 'INCOMPLETE'}`,
+    ...chaptersOf(report),
   ];
   if (walkthroughs) {
     lines.push(`walkthroughs: ${walkthroughs.passed} of ${walkthroughs.total} passed`);
@@ -116,12 +186,7 @@ function workOf({ report }: Review): string[] {
     lines.push(`random play: ${count(random.games, 'game')}, seed ${random.seed}`);
   }
   if (coverage) {
-    const { sections, choices, endings } = coverage;
-    lines.push(
-      `played: sections ${sections.done} of ${sections.total}, choices ${choices.done} of ` +
-        `${choices.total}, endings ${endings.done} of ${endings.total} ` +
-        '(having played a part does not prove it has no fault)',
-    );
+    lines.push(`${sharesOf(coverage)} (having played a part does not prove it has no fault)`);
   }
   return lines;
 }
@@ -212,16 +277,52 @@ function checkBook(folder: string, options: CheckOptions): Report & { work: stri
     { story, locales, files: images, pictureSizes: sizesOf(folder, images), walkthroughs },
     options,
   );
-  const findings = [...duplicates, ...review.findings];
+  const findings = [...duplicates, ...audienceFindings(story), ...review.findings];
   const errors = findings.filter((found) => found.level === 'error').length;
   return {
     lines: findings.map(describeFinding),
     work: [...workOf(review), ...weightOf(images)],
     errors,
     warnings: findings.length - errors,
-    incomplete: review.report?.complete === false,
-    coverage: review.report?.coverage ?? null,
+    incomplete: unexploredOf(review),
   };
+}
+
+function unexploredOf({ report }: Review): Part[] {
+  if (!report || report.complete) {
+    return [];
+  }
+  const { chapters, coverage } = report;
+  return chapters
+    ? chapters.flatMap((chapter) =>
+        chapter.complete
+          ? []
+          : [{ chapter: chapter.id, seen: chapter.seen, coverage: chapter.coverage }],
+      )
+    : [{ seen: false, coverage }];
+}
+
+/** Why parts of a book are not accepted. */
+function lackOf(lacking: readonly Part[], minCoverage: number | undefined): string {
+  const say = (what: string, parts: readonly Part[]) => {
+    const names = parts.flatMap(({ chapter }) => (chapter ? [`"${chapter}"`] : []));
+    const where = ` of the chapter${names.length === 1 ? '' : 's'} ${names.join(', ')}`;
+    return parts.length === 0 ? [] : [what + (names.length > 0 ? where : '')];
+  };
+  return (
+    minCoverage === undefined
+      ? [
+          ...say(
+            'not every state was explored',
+            lacking.filter(({ seen }) => !seen),
+          ),
+          ...say(
+            'not every dead end is known',
+            lacking.filter(({ seen }) => seen),
+          ),
+        ]
+      : say(`less than ${minCoverage}% was played`, lacking)
+  ).join('; ');
 }
 
 /**
@@ -253,25 +354,25 @@ export function run(args: readonly string[], cwd: string, print: (line: string) 
       failed = true;
     }
     for (const book of books) {
-      const { lines, work, errors, warnings, incomplete, coverage } = checkBook(
-        resolve(cwd, book),
-        command.options,
-      );
+      const {
+        lines,
+        work,
+        errors,
+        warnings,
+        incomplete = [],
+      } = checkBook(resolve(cwd, book), command.options);
       lines.forEach((line) => print(`  ${line}`));
       work.forEach((line) => print(`${book}: ${line}`));
-      const unchecked = incomplete ? ', NOT ALL CHECKED' : '';
+      const unchecked = incomplete.length > 0 ? ', NOT ALL CHECKED' : '';
       print(`${book}: ${count(errors, 'error')}, ${count(warnings, 'warning')}${unchecked}`);
       failed ||= errors > 0;
-      if (command.strict && incomplete) {
+      if (command.strict && incomplete.length > 0) {
         const { minCoverage } = command;
-        if (playedEnough(coverage ?? null, minCoverage)) {
+        const lacking = incomplete.filter(({ coverage }) => !playedEnough(coverage, minCoverage));
+        if (lacking.length === 0) {
           print(`${book}: accepted by --strict: at least ${minCoverage}% was played`);
         } else {
-          const why =
-            minCoverage === undefined
-              ? 'not every state was explored'
-              : `less than ${minCoverage}% was played`;
-          print(`${book}: failed by --strict: ${why}`);
+          print(`${book}: failed by --strict: ${lackOf(lacking, minCoverage)}`);
           failed = true;
         }
       }

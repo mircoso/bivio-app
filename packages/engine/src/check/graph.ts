@@ -1,4 +1,5 @@
 /** Where the reader can get to, whatever the conditions say. */
+import { chaptersOf } from '../chapters';
 import { within } from '../conditions';
 import type { Effect, Section, Story } from '../schema';
 import { isDue, timeTriggersOf } from '../time';
@@ -56,29 +57,37 @@ export function graphFindings(story: Story): CheckFinding[] {
     triggers.map((trigger) => ({ stat, to: trigger.to, holdsAtStart: within(initial, trigger) })),
   );
 
-  // A threshold can apply anywhere, so its target needs no other way in.
+  // A threshold can apply anywhere it works, so its target needs no other way in.
   const timed = reachableTimeTriggers(story);
+  const chapters = chaptersOf(story);
+  const redirects = [...triggers, ...timed].map((trigger) => trigger.to);
   const reachable = new Set<string>();
-  const queue = [story.start, ...[...triggers, ...timed].map((trigger) => trigger.to)];
+  const queue = [story.start];
   for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
-    if (exits.has(name) && !reachable.has(name)) {
-      reachable.add(name);
-      queue.push(...(exits.get(name) ?? []));
+    const here = name;
+    if (exits.has(here) && !reachable.has(here)) {
+      reachable.add(here);
+      queue.push(...(exits.get(here) ?? []));
+      queue.push(...redirects.filter((to) => chapters.works(to, here)));
     }
   }
 
   const passing = timedSections(story);
 
   // Towards an ending, a threshold counts only from the sections that can bring its stat there,
-  // or from all of them when the stat starts inside its range.
+  // or from all of them when the stat starts inside its range. A chapter may begin with one that
+  // already holds, brought there by what it carries.
   const ways = new Map(
     sections.map(([name, section]) => {
       const changed = statsChangedIn(story, name, section);
-      const redirects = [
-        ...triggers.filter((trigger) => changed.has(trigger.stat) || trigger.holdsAtStart),
-        ...timed.filter((trigger) => passing.has(name) || trigger.holdsAtStart),
-      ];
-      return [name, [...(exits.get(name) ?? []), ...redirects.map((trigger) => trigger.to)]];
+      const arrived = chapters.openedBy(name) !== null;
+      const taken = [
+        ...triggers.filter(
+          (trigger) => changed.has(trigger.stat) || trigger.holdsAtStart || arrived,
+        ),
+        ...timed.filter((trigger) => passing.has(name) || trigger.holdsAtStart || arrived),
+      ].filter((trigger) => chapters.works(trigger.to, name));
+      return [name, [...(exits.get(name) ?? []), ...taken.map((trigger) => trigger.to)]];
     }),
   );
   const canEnd = new Set(

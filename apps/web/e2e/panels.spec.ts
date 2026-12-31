@@ -35,6 +35,19 @@ async function save(page: Page, name: string) {
   await expect(saves(page).getByRole('button', { name: `Carica “${name}”` })).toBeVisible();
 }
 
+/** Hands the app the demo book as it was before it had a map of its own. */
+async function withoutItsMap(page: Page) {
+  await page.route(/\/books\/glasshouse-night\.[^/]*\.json$/, async (route) => {
+    const file = (await (await route.fetch()).json()) as {
+      story: { map?: unknown };
+      plan?: unknown;
+    };
+    delete file.story.map;
+    delete file.plan;
+    await route.fulfill({ json: file });
+  });
+}
+
 test.use({ locale: 'it-IT', contextOptions: { reducedMotion: 'reduce' } });
 
 test.describe('the map', () => {
@@ -73,34 +86,41 @@ test.describe('the map', () => {
     });
   }
 
-  test('draws the places apart, and brings the current one into view', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    const reading = await begin(page);
-    await reading.play(TO_THE_BLOOM.split(' ').slice(0, 19).join(' '));
-    await page.keyboard.press('Alt+KeyM');
+  // A book with no map of its own has the road gone through drawn for it.
+  test.describe('of a book that draws none', () => {
+    // The book is handed over by the test: a worker would answer before it could.
+    test.use({ serviceWorkers: 'block' });
 
-    const places = map(page).locator('.map-place');
-    const boxes = await places.evaluateAll((all) =>
-      all.map((place) => place.getBoundingClientRect().toJSON() as DOMRect),
-    );
-    expect(boxes.length).toBeGreaterThan(8);
-    for (const [i, one] of boxes.entries()) {
-      for (const other of boxes.slice(i + 1)) {
-        const apart =
-          one.right <= other.left ||
-          other.right <= one.left ||
-          one.bottom <= other.top ||
-          other.bottom <= one.top;
-        expect(apart).toBe(true);
+    test('draws the places apart, and brings the current one into view', async ({ page }) => {
+      await withoutItsMap(page);
+      await page.setViewportSize({ width: 320, height: 640 });
+      const reading = await begin(page);
+      await reading.play(TO_THE_BLOOM.split(' ').slice(0, 19).join(' '));
+      await page.keyboard.press('Alt+KeyM');
+
+      const places = map(page).locator('.map-place');
+      const boxes = await places.evaluateAll((all) =>
+        all.map((place) => place.getBoundingClientRect().toJSON() as DOMRect),
+      );
+      expect(boxes.length).toBeGreaterThan(8);
+      for (const [i, one] of boxes.entries()) {
+        for (const other of boxes.slice(i + 1)) {
+          const apart =
+            one.right <= other.left ||
+            other.right <= one.left ||
+            one.bottom <= other.top ||
+            other.bottom <= one.top;
+          expect(apart).toBe(true);
+        }
       }
-    }
-    const drawing = map(page).getByRole('group', { name: 'Disegno della mappa' });
-    await drawing.evaluate((element) => element.scrollTo(0, 0));
-    await button(page, 'Centra su di me').click();
-    const current = map(page).locator('.map-place[data-current="true"]');
-    await expect(current).toBeInViewport({ ratio: 1 });
-    // Every visited place is in the list, which is what a screen reader is given.
-    await expect(map(page).getByRole('listitem')).toHaveCount(boxes.length);
+      const drawing = map(page).getByRole('group', { name: 'Disegno della mappa' });
+      await drawing.evaluate((element) => element.scrollTo(0, 0));
+      await button(page, 'Centra su di me').click();
+      const current = map(page).locator('.map-place[data-current="true"]');
+      await expect(current).toBeInViewport({ ratio: 1 });
+      // Every visited place is in the list, which is what a screen reader is given.
+      await expect(map(page).getByRole('listitem')).toHaveCount(boxes.length);
+    });
   });
 });
 
@@ -219,7 +239,7 @@ test('the keyboard alone opens, uses and leaves every panel', async ({ page }) =
 
   await tabTo(page, button(page, 'Mappa'));
   await page.keyboard.press('Enter');
-  for (const name of ['Elenco', 'Disegno', 'Centra su di me', 'Riduci', 'Ingrandisci']) {
+  for (const name of ['Elenco', 'Disegno', 'Centra su di me', 'Ingrandisci', 'Riduci']) {
     await tabTo(page, button(page, name));
     await page.keyboard.press('Enter');
   }
@@ -328,8 +348,9 @@ test('a game of the first published version goes on, and what it found with it',
   // The ways that version took were not recorded: none is shown as not taken.
   await button(page, 'Mappa').click();
   await expect(map(page).getByRole('listitem').first()).toBeAttached();
-  await expect(map(page).getByRole('list').first()).not.toContainText('non pres');
-  await expect(map(page).locator('.map-stubs span')).toHaveCount(0);
+  await expect(map(page)).not.toContainText('non pres');
+  // The plan of the book came after that game: the room it stands in is uncovered all the same.
+  await expect(map(page).getByRole('list', { name: 'Aree scoperte' })).toContainText('Il capanno');
   await button(page, 'Chiudi').click();
   await save(page, 'Dalla versione di prima');
   await expect(saves(page)).toContainText('Il capanno');

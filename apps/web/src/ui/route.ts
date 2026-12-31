@@ -4,7 +4,7 @@
  */
 import { useSyncExternalStore } from 'react';
 
-const BOOK = /^#\/book\/(.+?)(\/read)?$/;
+const BOOK = /^#\/book\/(.+?)(\/read|\/opinions)?$/;
 
 const subscribe = (changed: () => void) => {
   window.addEventListener('hashchange', changed);
@@ -16,8 +16,11 @@ export const aboutLink = '#/about';
 /** The page of a book: its cover, what it is about, and the way into it. */
 export const bookLink = (id: string) => `#/book/${encodeURIComponent(id)}`;
 export const readLink = (id: string) => `${bookLink(id)}/read`;
+/** What readers thought of a book. */
+export const opinionsLink = (id: string) => `${bookLink(id)}/opinions`;
 
 export type BookView = 'about' | 'read';
+export type RouteView = BookView | 'opinions';
 
 /**
  * Goes to another screen at once, so that nothing is drawn between what the reader did and the
@@ -28,10 +31,10 @@ export function navigate(address: string, replace = false): void {
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
 
-export function useRoute(): { bookId: string | null; view: BookView; about: boolean } {
+export function useRoute(): { bookId: string | null; view: RouteView; about: boolean } {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash);
-  const [, id, reading] = BOOK.exec(hash) ?? [];
-  const view = reading === undefined ? 'about' : 'read';
+  const [, id, under] = BOOK.exec(hash) ?? [];
+  const view = under === undefined ? 'about' : under === '/read' ? 'read' : 'opinions';
   return { bookId: id === undefined ? null : decode(id), view, about: hash === aboutLink };
 }
 

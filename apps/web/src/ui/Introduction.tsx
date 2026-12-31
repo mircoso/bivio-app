@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
 import { BookFacts } from './BookFacts';
 import { Confirm } from './Confirm';
+import { GrownUps } from './GrownUps';
 import { Picture } from './Picture';
 import { useWrittenIn } from './written';
 import { useBookWords } from './words';
@@ -17,12 +18,17 @@ export interface IntroductionProps {
   state: GameState | null;
   onStart: () => void;
   onResume: () => void;
+  /** In a picture book, what a child is not to reach: asked for with the saves. */
+  onSaves?: (() => void) | undefined;
+  guarded?: ReactNode;
   /** What else the page of the book offers. */
   children?: ReactNode;
 }
 
 export function Introduction(props: IntroductionProps) {
-  const { book, text, state, onStart, onResume, children } = props;
+  const { book, text, state, onStart, onResume, onSaves, guarded, children } = props;
+  /** In a picture book what undoes a reading is two steps away, here as on its pages. */
+  const inPictures = book.story.layout === 'picture';
   const { t } = useTranslation();
   const { marks } = useBookWords(text);
   const writtenIn = useWrittenIn(book);
@@ -41,9 +47,11 @@ export function Introduction(props: IntroductionProps) {
           <button type="button" onClick={onResume}>
             {t('library.continue')}
           </button>
-          <button type="button" className="quiet" onClick={() => setConfirming(true)}>
-            {t('reader.newGame')}
-          </button>
+          {!inPictures && (
+            <button type="button" className="quiet" onClick={() => setConfirming(true)}>
+              {t('reader.newGame')}
+            </button>
+          )}
         </div>
       ) : (
         <button type="button" onClick={onStart}>
@@ -51,6 +59,13 @@ export function Introduction(props: IntroductionProps) {
         </button>
       )}
       {children}
+      {inPictures && (playing || onSaves || guarded) && (
+        <div>
+          <GrownUps onSaves={onSaves} onRestart={playing ? () => setConfirming(true) : undefined}>
+            {guarded}
+          </GrownUps>
+        </div>
+      )}
       {confirming && (
         <Confirm
           onKeep={() => setConfirming(false)}

@@ -208,5 +208,25 @@
   "place.bloom": "La fioritura",
   "place.leaves": "Foglie verdi",
   "place.frost": "La brina",
-  "place.heir": "Il nuovo seme"
+  "place.heir": "Il nuovo seme",
+
+  "map.alt": "La pianta dall’alto, di notte, di una serra e di ciò che le sta intorno.",
+  "map.area.entrance": "L’ingresso",
+  "map.area.office": "L’ufficio",
+  "map.area.glasshouse": "La grande serra",
+  "map.area.north": "L’ala nord",
+  "map.area.shed": "Il capanno",
+  "map.area.boiler": "Il locale della caldaia",
+  "map.area.cellar": "Sotto la serra",
+  "map.point.gate": "Il cancello",
+  "map.point.desk": "La scrivania",
+  "map.point.basin": "La pianta-lanterna",
+  "map.point.ladder": "La scala",
+  "map.point.ferns": "Le felci",
+  "map.point.seedlings": "Le piantine",
+  "map.point.stove": "La stufetta",
+  "map.point.boiler": "La caldaia",
+  "map.point.wheel": "Ruota e valvole",
+  "map.point.channel": "Il condotto",
+  "map.point.tap": "Il rubinetto"
 }

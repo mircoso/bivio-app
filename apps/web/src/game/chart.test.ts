@@ -2,6 +2,7 @@
 import { emptyMemory, type GameState } from '@bivio/engine';
 import { describe, expect, it } from 'vitest';
 import { bookText, type Book } from '../books/catalogue';
+import { areaTownCatalogue } from '../testing/area-town';
 import { sampleBook } from '../testing/book';
 import { townCatalogue } from '../testing/town';
 import { chartData } from './chart';
@@ -53,5 +54,30 @@ describe('the data of the geographic map', () => {
     const data = chartData(town, after(), bookText(town, 'en'));
 
     expect(data?.places.map((place) => place.name)).toEqual(['The square']);
+  });
+});
+
+describe('the data of a map drawn by areas', () => {
+  const book = areaTownCatalogue().books[0] as Book;
+  const words = bookText(book, 'it');
+
+  it('has the areas uncovered, by their names, and no id of the story', () => {
+    const state = book.engine.reduce(book.engine.start({ seed: 1, memory: emptyMemory(book.id) }), {
+      type: 'choose',
+      choice: 'bakery',
+    });
+    const data = chartData(book, state, words);
+
+    expect(data?.areas?.map(({ name, thisRun, fresh }) => ({ name, thisRun, fresh }))).toEqual([
+      { name: 'Il centro', thisRun: true, fresh: false },
+      { name: 'La contrada dei fornai', thisRun: true, fresh: true },
+    ]);
+    for (const hidden of ['centre', 'ovens', 'gardens', 'vaults', 'area.']) {
+      expect(JSON.stringify(data)).not.toContain(hidden);
+    }
+  });
+
+  it('has none for a map that declares none', () => {
+    expect(chartData(town, after('bakery'), text)).not.toHaveProperty('areas');
   });
 });

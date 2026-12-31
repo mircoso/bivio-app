@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bookText, type Catalogue, type Listing, type Opened } from '../books/listing';
 import { uiLanguages } from '../i18n';
 import type { SaveStore } from '../saves/store';
 import type { Donation } from '../support/donation';
 import { useArrival } from './arrival';
+import { useCounter } from './counting';
 import { LanguageSelect } from './LanguageSelect';
+import type { OpinionsScreenProps } from './OpinionsScreen';
 import type { ReadingRoomProps } from './ReadingRoom';
-import type { BookView } from './route';
+import type { BookView, RouteView } from './route';
 import { libraryAddress } from './shelfFilter';
 import { useBookWords } from './words';
 
@@ -15,8 +17,8 @@ export interface ReaderProps {
   catalogue: Catalogue;
   /** The book the address names: there may be none. */
   bookId: string;
-  /** The page of the book, or the reading of it. */
-  view: BookView;
+  /** The page of the book, the reading of it, or what readers think of it. */
+  view: RouteView;
   store: SaveStore;
   newSeed: () => number;
   language: string;
@@ -29,8 +31,10 @@ export interface ReaderProps {
   donation: Donation;
 }
 
-export function Reader({ catalogue, bookId, language, onLanguage, ...rest }: ReaderProps) {
+export function Reader({ catalogue, bookId, language, onLanguage, view, ...rest }: ReaderProps) {
   const { t } = useTranslation();
+  // Kept here, so that going to the opinions and back is not coming to the book again.
+  const countedRef = useRef(false);
   const listing = catalogue.books.find((book) => book.id === bookId);
   const languages = [...new Set([...uiLanguages, ...(listing?.languages ?? [])])];
 
@@ -45,13 +49,77 @@ export function Reader({ catalogue, bookId, language, onLanguage, ...rest }: Rea
         <LanguageSelect language={language} languages={languages} onLanguage={onLanguage} />
       </header>
       <main>
-        {listing ? (
-          <BookScreen catalogue={catalogue} listing={listing} language={language} {...rest} />
-        ) : (
+        {!listing ? (
           <p className="notice">{t('reader.notFound')}</p>
+        ) : view === 'opinions' ? (
+          // The book itself is not needed, nor brought.
+          <OpinionsPage
+            book={listing}
+            language={language}
+            arrived={rest.arrived}
+            onReload={rest.onReload}
+          />
+        ) : (
+          <BookScreen
+            catalogue={catalogue}
+            listing={listing}
+            language={language}
+            view={view}
+            countedRef={countedRef}
+            {...rest}
+          />
         )}
       </main>
     </div>
+  );
+}
+
+/** Brought with the first visit to the opinions of a book, then at hand. */
+let opinionsScreen: ComponentType<OpinionsScreenProps> | null = null;
+
+function OpinionsPage({ onReload, ...props }: OpinionsScreenProps & { onReload: () => void }) {
+  const { t } = useTranslation();
+  const [screen, setScreen] = useState(() => ({ Screen: opinionsScreen }));
+  const [failed, setFailed] = useState(false);
+  const { Screen } = screen;
+
+  useEffect(() => {
+    if (Screen) {
+      return;
+    }
+    let current = true;
+    import('./OpinionsScreen').then(
+      (module) => {
+        opinionsScreen = module.OpinionsScreen;
+        if (current) {
+          setScreen({ Screen: opinionsScreen });
+        }
+      },
+      (error: unknown) => {
+        console.warn('The page of the opinions cannot be had now', error);
+        if (current) {
+          setFailed(true);
+        }
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [Screen]);
+
+  if (Screen) {
+    return <Screen {...props} />;
+  }
+  return failed ? (
+    <div className="panel">
+      <p role="alert">{t('opinions.unreachable')}</p>
+      {/* Code that failed to arrive stays failed until the page is loaded again. */}
+      <button type="button" onClick={onReload}>
+        {t('opinions.retry')}
+      </button>
+    </div>
+  ) : (
+    <p>{t('reader.loading')}</p>
   );
 }
 
@@ -69,13 +137,22 @@ interface Ready {
  */
 const AFTER_RETURN = [1000, 4000];
 
+/**
+ * Why a book cannot be read: it cannot be had now, or it is here and written in a way that this
+ * version of the app does not know. The engine names that error; it is brought with the first book,
+ * so its class is not at hand here.
+ */
+type Failure = 'unavailable' | 'needsUpdate';
+const failureOf = (error: unknown): Failure =>
+  error instanceof Error && error.name === 'StoryFormatError' ? 'needsUpdate' : 'unavailable';
+
 /** The book and what shows it; `retry` asks again after a failure. */
 function useOpenBook(catalogue: Catalogue, id: string, onUnavailable: () => void) {
   const [ready, setReady] = useState<Ready | null>(() => {
     const opened = catalogue.peek(id);
     return opened && room ? { opened, Room: room } : null;
   });
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Failure | null>(null);
   const [attempt, setAttempt] = useState(0);
   /**
    * Whether a request is on its way, whether the network came back while it was, and how many of
@@ -117,7 +194,7 @@ function useOpenBook(catalogue: Catalogue, id: string, onUnavailable: () => void
         if (current) {
           heard.asking = false;
           setReady({ opened, Room });
-          setFailed(false);
+          setFailed(null);
         }
       },
       (error: unknown) => {
@@ -126,12 +203,18 @@ function useOpenBook(catalogue: Catalogue, id: string, onUnavailable: () => void
           return;
         }
         heard.asking = false;
+        const failure = failureOf(error);
+        if (failure === 'needsUpdate') {
+          setFailed(failure);
+          unavailable.current();
+          return;
+        }
         // What failed may have been asked for without the network there is now.
         if (heard.returned) {
           setAttempt((count) => count + 1);
           return;
         }
-        setFailed(true);
+        setFailed(failure);
         unavailable.current();
         const wait = AFTER_RETURN[heard.tries];
         if (wait !== undefined) {
@@ -168,8 +251,11 @@ function useOpenBook(catalogue: Catalogue, id: string, onUnavailable: () => void
   return { ready, failed, retry };
 }
 
-interface BookScreenProps extends Omit<ReaderProps, 'bookId' | 'onLanguage'> {
+interface BookScreenProps extends Omit<ReaderProps, 'bookId' | 'onLanguage' | 'view'> {
   listing: Listing;
+  view: BookView;
+  /** Whether this coming to the book has been counted. */
+  countedRef: RefObject<boolean>;
 }
 
 function BookScreen({
@@ -177,7 +263,9 @@ function BookScreen({
   listing,
   language,
   arrived,
+  onReload,
   onUnavailable,
+  countedRef,
   ...rest
 }: BookScreenProps) {
   const { t } = useTranslation();
@@ -192,6 +280,15 @@ function BookScreen({
   useEffect(() => {
     document.title = title;
   }, [title]);
+
+  // Once for each time the reader comes to the book, when it is there to be read.
+  const counter = useCounter();
+  useEffect(() => {
+    if (ready && !countedRef.current) {
+      countedRef.current = true;
+      counter.opened(listing.id);
+    }
+  }, [ready, counter, listing.id, countedRef]);
 
   useEffect(() => {
     if (ready && asked.current) {
@@ -211,8 +308,17 @@ function BookScreen({
           kept={ready.opened.kept}
           language={language}
           heading={heading}
+          onReload={onReload}
+          {...(__WITH_ADS__ ? { shelf: catalogue.books } : null)}
           {...rest}
         />
+      ) : failed === 'needsUpdate' ? (
+        <div className="panel">
+          <p role="alert">{t('book.needsUpdate')}</p>
+          <button type="button" onClick={onReload}>
+            {t('update.reload')}
+          </button>
+        </div>
       ) : failed ? (
         <div className="panel">
           <p role="alert">{t('book.unavailable')}</p>

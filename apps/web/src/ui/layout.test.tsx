@@ -88,12 +88,12 @@ describe('the picture layout', () => {
     const scene = screen.getByRole('img', { name: 'Un bosco' });
     const page = screen.getByRole('article');
     const ways = screen.getByRole('navigation');
-    const saves = button('Salvataggi') as HTMLElement;
+    const grownUps = button('Per i grandi') as HTMLElement;
 
     expect(before(scene, screen.getByRole('status'))).toBe(true);
     expect(before(scene, page)).toBe(true);
     expect(before(page, ways)).toBe(true);
-    expect(before(ways, saves)).toBe(true);
+    expect(before(ways, grownUps)).toBe(true);
   });
 
   it('shows no sheet and no map to a book that has neither', async () => {

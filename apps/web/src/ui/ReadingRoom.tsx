@@ -2,18 +2,23 @@
  * A book brought whole: its page and its reading. Loaded, with the engine, only when a book is
  * opened.
  */
+import { forChildren } from '../books/audience';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bookText, type Book } from '../books/catalogue';
+import type { Listing } from '../books/listing';
 import { GameController, type Problem } from '../game/controller';
 import { discoveriesOf } from '../game/discoveries';
 import type { SaveStore } from '../saves/store';
 import type { Donation } from '../support/donation';
+import { OpinionsLink } from './BookRating';
 import { Confirm } from './Confirm';
+import { useCounter } from './counting';
 import { DonateInvite } from './Donate';
-import { Found } from './Found';
+import { Forget, Found } from './Found';
 import { Game } from './Game';
 import { Introduction } from './Introduction';
+import { AdSlot } from './AdSlot';
 import { navigate, readLink, type BookView } from './route';
 import { SavesPanel } from './SavesPanel';
 
@@ -31,10 +36,9 @@ export interface ReadingRoomProps {
   /** Reloads the page with the newest version of the app. */
   onReload: () => void;
   donation: Donation;
+  /** The books of the library, for the advert that may follow an ending. */
+  shelf?: readonly Listing[];
 }
-
-/** Money is not asked of the readers of a book for those younger than this. */
-const DONATIONS_FROM = 10;
 
 /** What a promise has come to, null before. */
 function useSettled(promise: Promise<boolean | null>): boolean | null {
@@ -120,8 +124,10 @@ export function ReadingRoom({
   heading,
   onReload,
   donation,
+  shelf = [],
 }: ReadingRoomProps) {
   const { t } = useTranslation();
+  const counter = useCounter();
   const keeping = useSettled(kept);
   // The seed source is read when a game starts: a new one must not reopen the book.
   const [seeds] = useState(() => newSeed);
@@ -194,6 +200,9 @@ export function ReadingRoom({
     </button>
   );
   const { memory } = snapshot;
+  /** In a picture book what undoes a reading is for grown-ups. */
+  const inPictures = book.story.layout === 'picture';
+  const forget = async () => (await controller.forgetDiscoveries()) === 'done';
   // A game that cannot be read can still be replaced by a save.
   const savesOffered = ready || (snapshot.problem?.kind === 'game' && !snapshot.outdated);
 
@@ -217,13 +226,16 @@ export function ReadingRoom({
           state={snapshot.state}
           onStart={start}
           onResume={() => void resume()}
+          onSaves={inPictures && snapshot.slots.length > 0 ? openSaves : undefined}
+          guarded={inPictures && memory.visited.length > 0 && <Forget onForget={forget} />}
         >
-          {snapshot.slots.length > 0 && <p>{savesButton}</p>}
+          {!inPictures && snapshot.slots.length > 0 && <p>{savesButton}</p>}
+          <OpinionsLink bookId={book.id} forParents={forChildren(book.story.audience)} />
           {memory.visited.length > 0 && (
             <Found
               discoveries={discoveriesOf(book, memory, text)}
               text={text}
-              onForget={async () => (await controller.forgetDiscoveries()) === 'done'}
+              onForget={inPictures ? undefined : forget}
             />
           )}
           {/* Last, so that nothing moves when it is known. */}
@@ -241,18 +253,38 @@ export function ReadingRoom({
           onAction={(from, action) => {
             acted.current = true;
             controller.act(from, action);
+            const { state } = controller.snapshot();
+            // Reached now, by this action.
+            if (state !== from && state?.status === 'ended') {
+              counter.ended(book.id);
+            }
           }}
           onRestart={start}
           onSaves={openSaves}
         />
       )}
+      {reading &&
+        !snapshot.outdated &&
+        snapshot.state?.status === 'ended' &&
+        !forChildren(book.story.audience) && <OpinionsLink bookId={book.id} />}
       {/* Only when the reader has just played their way to an ending, never on the way to it. */}
       {reading &&
         !snapshot.outdated &&
         snapshot.step &&
         snapshot.state?.status === 'ended' &&
-        (book.story.audience?.minAge ?? DONATIONS_FROM) >= DONATIONS_FROM && (
-          <DonateInvite donation={donation} />
+        !forChildren(book.story.audience) && <DonateInvite donation={donation} />}
+      {/* Under the invitation, on the same occasion. */}
+      {__WITH_ADS__ &&
+        reading &&
+        !snapshot.outdated &&
+        snapshot.step &&
+        snapshot.state?.status === 'ended' && (
+          <AdSlot
+            kind="ending"
+            age={book.story.audience?.minAge ?? null}
+            finished={book.id}
+            books={shelf}
+          />
         )}
       {savesView === view && savesOffered && (
         <SavesPanel

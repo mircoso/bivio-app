@@ -1,7 +1,9 @@
 /** The character sheet: only what the story lets the reader see. */
 import type { GameState, Story } from '@bivio/engine';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BookText } from '../books/catalogue';
+import { OWN, useOwnWords } from './own-words';
 import { useBookWords } from './words';
 
 /** Whether the sheet of a picture book would have anything to say at any point of it. */
@@ -22,7 +24,11 @@ export interface SheetProps {
 
 export function Sheet({ id, open, story, state, text }: SheetProps) {
   const { t } = useTranslation();
-  const { words, sentence } = useBookWords(text);
+  const { marks, words, sentence } = useBookWords(text);
+  const own = useOwnWords(text);
+  const named = useId();
+  /** The book's own name for the sheet, which says its language. */
+  const title = text(`ui.${OWN.sheetTitle}`);
   const stats = Object.entries(story.stats).filter(([, stat]) => !stat.hidden);
   const items = Object.entries(story.items).filter(([name]) =>
     Object.hasOwn(state.inventory, name),
@@ -34,10 +40,21 @@ export function Sheet({ id, open, story, state, text }: SheetProps) {
   const carries = story.layout !== 'picture' || Object.keys(story.items).length > 0;
 
   return (
-    <aside id={id} className="sheet" data-open={open} aria-label={t('sheet.title')}>
+    <aside
+      id={id}
+      className="sheet"
+      data-open={open}
+      aria-label={title ? undefined : t('sheet.title')}
+      aria-labelledby={title ? named : undefined}
+    >
+      {title && (
+        <span id={named} hidden {...marks}>
+          {title}
+        </span>
+      )}
       {stats.length > 0 && (
         <>
-          <h2>{t('sheet.stats')}</h2>
+          <h2>{own(OWN.stats, t('sheet.stats'))}</h2>
           <dl>
             {stats.map(([name, stat]) => (
               <div key={name}>
@@ -52,9 +69,9 @@ export function Sheet({ id, open, story, state, text }: SheetProps) {
           </dl>
         </>
       )}
-      {carries && <h2>{t('sheet.items')}</h2>}
+      {carries && <h2>{own(OWN.items, t('sheet.items'))}</h2>}
       {!carries ? null : items.length === 0 ? (
-        <p>{t('sheet.noItems')}</p>
+        <p>{own(OWN.noItems, t('sheet.noItems'))}</p>
       ) : (
         <ul>
           {items.map(([name, item]) => {
@@ -71,7 +88,7 @@ export function Sheet({ id, open, story, state, text }: SheetProps) {
       )}
       {notes.length > 0 && (
         <>
-          <h2>{t('sheet.notes')}</h2>
+          <h2>{own(OWN.notes, t('sheet.notes'))}</h2>
           <ul>
             {notes.map(([name, key]) => (
               <li key={name}>{words(key)}</li>

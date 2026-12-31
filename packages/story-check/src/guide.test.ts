@@ -94,6 +94,40 @@ describe('the author guide', () => {
   });
 });
 
+describe('the book in chapters of the guide', () => {
+  it('is sound, and comes to what the guide says', () => {
+    const story = example(`${folder}/story.json`) as unknown as Parts;
+    const parts = example('chapters.json') as unknown as Parts;
+    const texts = {
+      ...example(`${folder}/locales/en.json`),
+      'stat.oil': 'Oil',
+      'chapter.ashore': 'Ashore',
+      'chapter.tower': 'The tower',
+      'shore.beg': 'Beg some oil from the neighbours',
+      'lantern.text': 'The lamp is cold.',
+      'lantern.light': 'Fill it and light it',
+      'lantern.watch': 'Wait for the day',
+      'dawn.text': 'The day comes, and no boat with it.',
+    };
+
+    const { findings, report } = reviewStory({
+      story: { ...story, ...parts },
+      locales: { en: texts },
+    });
+
+    expect(findings).toEqual([]);
+    expect(guide).toContain(`explored ${report?.states} states in 2 chapters`);
+    const [ashore, tower] = report?.chapters ?? [];
+    expect(guide).toContain(
+      `chapter "ashore": started in ${ashore?.entries} state, ${ashore?.states} states`,
+    );
+    expect(guide).toContain(
+      `chapter "tower": entered in ${tower?.entries} states, ${tower?.states} states`,
+    );
+    expect(tower?.multiplied).toEqual([{ things: [{ kind: 'stat', name: 'oil' }], times: 2 }]);
+  });
+});
+
 describe('the book for a beginning reader of the guide', () => {
   const small = () => {
     const story = example(`${folder}/story.json`) as unknown as Parts;
@@ -138,5 +172,31 @@ describe('the map of the guide', () => {
     });
 
     expect(review.findings).toEqual([]);
+  });
+});
+
+describe('the areas of the map of the guide', () => {
+  it('go on the map with nothing to report', () => {
+    const story = example(`${folder}/story.json`) as unknown as Parts;
+    const map = example('map.json') as unknown as Parts;
+    const areas = example('map-areas.json') as unknown as Record<string, unknown>;
+    const texts = {
+      ...example(`${folder}/locales/en.json`),
+      'map.alt': 'A rocky shore with a lighthouse.',
+      'point.shore': 'The shore',
+      'point.lamp': 'The lamp',
+      'point.home': 'Home',
+      'area.beach': 'The beach',
+      'area.tower': 'The tower',
+    };
+
+    const review = reviewStory({
+      story: { ...story, map: { ...map.map, ...areas } },
+      locales: { en: texts },
+      files: { 'images/coast.svg': 1000 },
+    });
+
+    expect(review.findings).toEqual([]);
+    expect(areas).toHaveProperty('areas');
   });
 });

@@ -12,6 +12,7 @@ export const ABOUT_KEYS = [
   'audience',
   'layout',
   'letters',
+  'sounds',
   'readingMinutes',
 ] as const satisfies readonly (keyof Story)[];
 

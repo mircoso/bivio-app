@@ -3,6 +3,7 @@
  * enough to be explored. Two states that become equal here behave the same from then on: the same
  * actions are open and they lead to states that become equal in turn.
  */
+import { carriedIn } from '../chapters';
 import type { Condition, Story } from '../schema';
 import type { GameMemory, GameState } from '../state';
 import { liveness, type Live } from './liveness';
@@ -83,6 +84,9 @@ function read(story: Story): Asked {
   const stat = (name: string, values: number[]) =>
     asked.stats.set(name, [...(asked.stats.get(name) ?? []), ...values]);
 
+  const item = (name: string, quantity: number) =>
+    asked.items.set(name, Math.max(quantity, asked.items.get(name) ?? 0));
+
   const note = (condition: Condition, section: string) => {
     switch (condition.type) {
       case 'firstVisit':
@@ -96,10 +100,7 @@ function read(story: Story): Asked {
         stat(condition.stat, edges(condition));
         break;
       case 'item':
-        asked.items.set(
-          condition.item,
-          Math.max(condition.atLeast, asked.items.get(condition.item) ?? 0),
-        );
+        item(condition.item, condition.atLeast);
         break;
       case 'keyword':
         asked.keywords.add(condition.keyword);
@@ -153,6 +154,11 @@ function read(story: Story): Asked {
       stat(story.combat.attackStat, [section.enemy.attack + count * (sides - 1) + 1]);
       stat(story.combat.healthStat, []);
     }
+  }
+  // A chapter that carries a value lowered to a step tells apart those on the two sides of it.
+  for (const { carries } of story.chapters) {
+    carriedIn(carries.stats).forEach((steps, name) => stat(name, [...(steps ?? [])]));
+    carriedIn(carries.items).forEach((steps, name) => item(name, Math.max(1, ...(steps ?? []))));
   }
   return asked;
 }

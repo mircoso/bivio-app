@@ -7,11 +7,13 @@
   "scripts": {
     "dev": "vite",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "build": "vite build",
-    "deploy": "vite build && wrangler deploy",
-    "e2e": "playwright test"
+    "predeploy": "node build/deploy-guard.ts",
+    "deploy": "node scripts/check-deploy.ts && vite build && wrangler deploy",
+    "e2e": "playwright test",
+    "e2e:worker": "playwright test --config playwright.worker.config.ts"
   },
   "dependencies": {
     "@bivio/engine": "0.0.0",
@@ -20,7 +22,8 @@
     "i18next": "^27.2.17",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.5"
+    "react-i18next": "^18.0.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

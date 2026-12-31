@@ -94,7 +94,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(way(page, 'Mappa')).toHaveCount(0);
       expect(await transform(page.getByRole('article'))).toBe('uppercase');
       expect(await transform(way(page, 'Vai allo stagno'))).toBe('uppercase');
-      expect(await transform(way(page, 'Salvataggi'))).toBe('none');
+      expect(await transform(way(page, 'Per i grandi'))).toBe('none');
       // Only the presentation changes: the words are the ones written.
       await expect(page.getByRole('article')).toHaveText('Tilla è nel prato. Ha fame.', {
         useInnerText: false,

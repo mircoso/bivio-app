@@ -86,6 +86,36 @@ describe('the library of a build', () => {
     expect(packageOf(library)).not.toHaveProperty('about');
   });
 
+  it('keeps what a map declares of areas and of the shape of its ways apart from the story', () => {
+    const areas = [
+      { id: 'here', shape: { x: 0, y: 0, width: 100, height: 100 }, sections: ['start', 'hall'] },
+    ];
+    const map = {
+      image: { ...scene, width: 100, height: 100 },
+      points: [
+        { id: 'start', nameKey: 'alt.hall', x: 10, y: 10, sections: ['start'] },
+        { id: 'hall', nameKey: 'alt.hall', x: 90, y: 90, sections: ['hall'] },
+      ],
+      ways: [{ between: ['start', 'hall'], via: [[10, 90]] }],
+    };
+    const library = makeLibrary([
+      sample({ 'sample/story.json': { ...illustrated, map: { ...map, areas } } }),
+    ]);
+    const written = packageOf(library) as unknown as {
+      story: { map: { ways: object[] } };
+      plan: unknown;
+    };
+
+    // What an app installed before areas existed accepts of a map, and nothing more.
+    expect(Object.keys(written.story.map).sort()).toEqual(['image', 'points', 'ways']);
+    expect(written.story.map.ways).toEqual([{ between: ['start', 'hall'] }]);
+    expect(written.plan).toEqual({ areas, via: [[[10, 90]]] });
+  });
+
+  it('writes no plan for a map without them', () => {
+    expect(packageOf(makeLibrary([sample()]))).not.toHaveProperty('plan');
+  });
+
   it('gives for each book only what the library shows', () => {
     const { data } = makeLibrary([sample()]);
 

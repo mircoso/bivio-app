@@ -237,4 +237,23 @@ test.describe('a book', () => {
     );
     expect(bytes).toBeLessThan(150_000);
   });
+
+  test('brings neither the page of the opinions nor what counts visits with the first visit', () => {
+    const page = readFileSync(join(BUILD, 'index.html'), 'utf8');
+    const first = [...page.matchAll(/(?:src|href)="\.\/(assets\/[^"]+\.js)"/g)].map(
+      ([, path]) => path,
+    );
+    expect(first.length).toBeGreaterThan(0);
+    const code = (paths: readonly string[]) =>
+      paths.map((path) => readFileSync(join(BUILD, path), 'utf8')).join('\n');
+    const later = readdirSync(join(BUILD, 'assets'))
+      .map((name) => `assets/${name}`)
+      .filter((path) => path.endsWith('.js') && !first.includes(path));
+
+    // The class of the form, and the name of a count: each is in one place of the app.
+    for (const mark of ['opinion-form', 'installed-app']) {
+      expect(code(first as string[])).not.toContain(mark);
+      expect(code(later)).toContain(mark);
+    }
+  });
 });

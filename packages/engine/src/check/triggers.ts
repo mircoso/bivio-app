@@ -2,6 +2,7 @@
  * A stat threshold must be left behind at its target, or it sends the reader back for ever. One on
  * the calendar is served once, but its moment must be able to come.
  */
+import { chaptersOf } from '../chapters';
 import type { Effect, StatDefinition, Story } from '../schema';
 import { timeTriggersOf } from '../time';
 import { finding, type CheckFinding } from './findings';
@@ -45,6 +46,7 @@ function timeTriggerFindings(story: Story): CheckFinding[] {
 }
 
 function statTriggerFindings(story: Story): CheckFinding[] {
+  const chapters = chaptersOf(story);
   return Object.entries(story.stats).flatMap(([name, stat]) =>
     stat.triggers.flatMap((trigger, i): CheckFinding[] => {
       const path = `stats.${name}.triggers.${i}`;
@@ -69,8 +71,10 @@ function statTriggerFindings(story: Story): CheckFinding[] {
       }
 
       // The reader's first action, with what the section it leads to does on entry.
+      // Where the threshold does not work there is nothing to restore: one that opens a chapter has no
+      // effect anywhere in it.
       const stuck = exitsOf(trigger.to, target).filter((exit) => {
-        if (exit.to === trigger.to) {
+        if (exit.to === trigger.to || !chapters.works(trigger.to, exit.to)) {
           return false;
         }
         const left = apply(entered, exit.effects, name, stat);

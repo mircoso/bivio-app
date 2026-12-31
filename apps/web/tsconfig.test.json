@@ -9,9 +9,12 @@
     "test",
     "e2e",
     "build",
+    "scripts",
+    "worker",
     "vite.config.ts",
     "vitest.config.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.worker.config.ts"
   ],
   "exclude": ["src/sw.ts"]
 }

@@ -29,6 +29,7 @@
   },
   "book": {
     "unavailable": "Questo libro non è ancora su questo dispositivo. Per aprirlo la prima volta serve la rete.",
+    "needsUpdate": "Per leggere questo libro serve una versione più recente di bivio. Ricarica la pagina per aggiornare.",
     "retry": "Riprova",
     "kept": "Questo libro è su questo dispositivo: si legge anche senza rete.",
     "notKept": "Non è stato possibile tenere tutto il libro su questo dispositivo. Senza rete potrebbe mancarne una parte.",
@@ -193,7 +194,11 @@
     "walked": "percorsa",
     "walkedEarlier": "percorsa in una partita precedente",
     "closed": "chiusa",
-    "chartLegend": "Linea piena: via percorsa in questa partita. Tratteggiata: in partite precedenti. Con una ✕: chiusa."
+    "chartLegend": "Linea piena: via percorsa in questa partita. Tratteggiata: in partite precedenti. Con una ✕: chiusa.",
+    "areas": "Aree scoperte",
+    "seenEarlier": "vista in una partita precedente",
+    "fogLegend": "Le parti non ancora scoperte restano velate.",
+    "fogEarlier": "Con il bordo tratteggiato: viste in partite precedenti, sotto un velo leggero."
   },
   "save": {
     "saved": "Salvata · {{time}}",
@@ -279,6 +284,70 @@
     "later": "Non ora",
     "never": "Non mostrare più"
   },
+  "visits": {
+    "title": "Conteggio delle visite",
+    "what": "Sul sito ufficiale bivio conta le visite in modo anonimo con GoatCounter: quante volte è aperto o installato, quali libri vengono aperti e letti fino a un finale (non quale finale) e quante volte si usa il collegamento per donare. Nessun cookie; mai testi, nomi, scelte o partite salvate. Con ogni conteggio il servizio riceve l’indirizzo di rete, il tipo di browser e la lingua e, all’apertura, il sito da cui arrivi. Dichiara di non conservare l’indirizzo né l’identificazione completa del browser, che tiene in memoria al massimo 8 ore per riconoscere le visite ripetute, e di conservare solo totali: per browser, sistema, lingua, paese o zona e sito di provenienza. Le copie pubblicate altrove non contattano il contatore.",
+    "off": "In questa copia il conteggio è spento: non viene contato nulla.",
+    "notKept": "Il browser non permette di conservare la scelta: vale finché non chiudi o ricarichi la pagina.",
+    "exclude": "Non contare le mie visite",
+    "refused": "Il tuo browser chiede di non essere tracciato: non viene contato nulla."
+  },
+  "opinions": {
+    "link": "Opinioni dei lettori",
+    "title": "Opinioni dei lettori",
+    "parents": "Per i genitori",
+    "readOnly": "Qui si possono solo leggere le opinioni pubblicate: per i libri dei più piccoli non si inviano messaggi.",
+    "notOpen": "La scrittura non è ancora aperta: per ora le opinioni si possono solo leggere.",
+    "pageTitle": "Opinioni – {{title}}",
+    "back": "Torna al libro",
+    "summary_one": "{{average}} su 5 · {{count}} recensione",
+    "summary_other": "{{average}} su 5 · {{count}} recensioni",
+    "reviews": "Recensioni",
+    "discussion": "Discussione",
+    "writeReview": "Scrivi una recensione",
+    "writePost": "Scrivi un messaggio",
+    "reply": "Rispondi",
+    "replyTo": "Rispondi a {{name}}",
+    "repliesTo": "Risposte a {{name}}",
+    "notice": "Se il contributo viene approvato, il testo, le stelle e il nome che scegli saranno pubblici, visibili a chiunque: viene letto prima di comparire e può anche non essere pubblicato. Con loro si conservano il libro, la lingua e la data, senza indirizzo né altro su di te, in un database Cloudflare nell’Unione europea tenuto dall’autore di bivio. Ciò che viene cancellato può restare nelle copie di sicurezza fino a 7 giorni. Non scrivere dati personali, né tuoi né di altri. Per i più piccoli scrive un adulto.",
+    "removal": "Per far togliere qualcosa scrivi a",
+    "removalPublic": "oppure, in pubblico:",
+    "takeDown": "Chiedi di togliere un contributo",
+    "stars": "Voto",
+    "starCount_one": "{{count}} stella",
+    "starCount_other": "{{count}} stelle",
+    "score": "{{stars}} su 5",
+    "text": "Testo",
+    "name": "Nome da mostrare",
+    "spoiler": "Rivela la trama",
+    "spoilerShow": "Rivela la trama: mostra",
+    "send": "Invia",
+    "sending": "Invio in corso",
+    "cancel": "Annulla",
+    "received": "Ricevuto: comparirà dopo essere stato letto.",
+    "problem": {
+      "invalid": "Controlla il voto, il testo e il nome: servono tutti.",
+      "limited": "Hai inviato molto in poco tempo: riprova fra qualche minuto.",
+      "busy": "Ci sono troppi messaggi in attesa di essere letti: riprova più tardi.",
+      "paused": "Per ora non si possono inviare nuovi messaggi: quelli pubblicati restano leggibili.",
+      "closed": "Per questo libro non si inviano messaggi.",
+      "name": "Questo nome è riservato: scegline un altro.",
+      "letters": "Per ora il nome può avere solo lettere latine (anche accentate), cifre, spazi, apostrofi, trattini e punti.",
+      "parent": "Il messaggio a cui rispondi non c’è più.",
+      "offline": "Sei senza rete: il testo resta qui, invialo quando torna la connessione.",
+      "failed": "Non è stato possibile inviare. Riprova più tardi."
+    },
+    "noReviews": "Nessuna recensione ancora: scrivi la prima.",
+    "noneReviews": "Nessuna recensione.",
+    "noPosts": "Nessuno ha ancora scritto: comincia tu.",
+    "nonePosts": "Nessun messaggio.",
+    "loading": "Carico le opinioni",
+    "unreachable": "Non è stato possibile leggere le opinioni.",
+    "retry": "Riprova",
+    "older": "Mostra le precedenti",
+    "offline": "Per leggere e scrivere le opinioni serve la rete. Il libro si legge anche senza.",
+    "unavailable": "In questa copia le opinioni non ci sono."
+  },
   "genre": {
     "fantasy": "Fantasy",
     "fairy-tale": "Fiaba",
@@ -301,5 +370,11 @@
     "count_other": "{{count}} libri",
     "none": "Nessun libro corrisponde a questi filtri.",
     "reset": "Mostra tutti i libri"
+  },
+  "grownups": {
+    "title": "Per i grandi",
+    "note": "Qui ci sono i salvataggi, il libro da capo e la libreria: servono a chi accompagna la lettura.",
+    "back": "Torna al libro",
+    "confirm": "Sono un grande"
   }
 }

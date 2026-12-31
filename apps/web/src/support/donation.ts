@@ -20,6 +20,15 @@ export interface DonationEnvironment {
 const KEY = 'bivio.donate';
 const NEVER = 'never';
 
+/** Whether the device keeps that the reader never wants to be asked for a donation. */
+export function donationRefused(storage: Pick<Storage, 'getItem'> | null): boolean {
+  try {
+    return storage?.getItem(KEY) === NEVER;
+  } catch {
+    return false;
+  }
+}
+
 export function createDonation({ storage, now = () => new Date() }: DonationEnvironment): Donation {
   /** What was last marked here, and whether the device has it. */
   let marked: string | null = null;

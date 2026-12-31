@@ -14,6 +14,8 @@ import { runnerImport, type Plugin } from 'vite';
 import { ABOUT_KEYS, aboutOf } from '../src/books/about.ts';
 import type { Book, loadCatalogue } from '../src/books/catalogue.ts';
 import type { BookCard, BookPackage, LibraryData } from '../src/books/library.ts';
+import { forChildren } from '../src/books/audience.ts';
+import { takePlan } from '../src/books/plan.ts';
 
 /** The types of picture a book may have, as `story-check` accepts them. */
 export const PICTURE_EXTENSIONS = ['svg', 'png', 'jpg', 'jpeg', 'webp'];
@@ -94,14 +96,17 @@ function published(book: Book, key: string, read: Read, files: Library['files'])
   }
 
   const about = aboutOf(book.story);
-  const story = Object.fromEntries(
-    Object.entries(read.stories[key] as object).filter(
-      ([name]) => !(ABOUT_KEYS as readonly string[]).includes(name),
+  const { story, plan } = takePlan(
+    Object.fromEntries(
+      Object.entries(read.stories[key] as object).filter(
+        ([name]) => !(ABOUT_KEYS as readonly string[]).includes(name),
+      ),
     ),
   );
   const content: BookPackage = {
     story,
     ...(Object.keys(about).length > 0 && { about }),
+    ...(plan && { plan }),
     locales: Object.fromEntries(
       book.languages.map((language) => [
         language,
@@ -153,6 +158,16 @@ export function makeLibrary(folders: readonly string[], load: typeof loadCatalog
 const MODULE = 'virtual:bivio/library';
 
 /**
+ * What the service of the opinions reads to know which books there are, and whether each takes
+ * contributions (`worker/api.ts`): the server decides it, not what a browser says.
+ */
+const KNOWN_BOOKS = 'known-books.json';
+
+export const contributionsOf = (
+  books: readonly { id: string; audience?: { minAge: number } | undefined }[],
+) => Object.fromEntries(books.map(({ id, audience }) => [id, !forChildren(audience)]));
+
+/**
  * The reader of books, brought through Vite: the file of the configuration cannot import the engine,
  * whose sources only Vite reads.
  */
@@ -200,9 +215,12 @@ export function libraryPlugin(
     },
     async generateBundle() {
       if (publish) {
-        for (const [fileName, source] of (await library()).files) {
+        const { data, files } = await library();
+        for (const [fileName, source] of files) {
           this.emitFile({ type: 'asset', fileName, source });
         }
+        const known = JSON.stringify(contributionsOf(data.books));
+        this.emitFile({ type: 'asset', fileName: KNOWN_BOOKS, source: known });
       }
     },
     // The development server has no build: it serves the same files from memory.

@@ -4,7 +4,8 @@ A web app (installable PWA) for playing multiple digital gamebooks.
 
 The game engine, the story format, the book checker and a web reader that can be installed and used
 offline are in place, with a short demo book and the draft of a longer one. To write a book, read the
-[author guide](docs/authoring.md).
+[author guide](docs/authoring.md). Readers can leave [reviews and messages](#opinions) about a book,
+which appear once the author has approved them.
 
 ## Requirements
 
@@ -37,10 +38,12 @@ Run from the repository root.
 | `npm test`                        | Vitest in every workspace           |
 | `npm run coverage`                | Engine tests with line coverage     |
 | `npm run e2e`                     | End-to-end tests in a real browser  |
+| `npm run e2e:worker`              | The same, behind the server         |
 | `npm run build`                   | Production build of the web app     |
 | `npm run story-check -- <folder>` | Check the books in a folder         |
 | `npm run notices`                 | Rewrite the third-party notices     |
 | `npm run deploy`                  | Build and publish the web app       |
+| `npm run opinions:pending`        | List the opinions waiting           |
 
 `npm test` also runs the tests under `scripts/` and `drafts/`. It leaves out working copies under a
 `worktrees` folder: their tests are not those of this one.
@@ -51,6 +54,8 @@ Run from the repository root.
 | ---------------------- | -------------------------------------------------------- |
 | `packages/engine`      | Game engine: pure TypeScript, no DOM and no UI framework |
 | `apps/web`             | React and Vite web client                                |
+| `apps/web/worker`      | The server of the opinions, a Cloudflare Worker          |
+| `apps/web/migrations`  | The tables of its D1 database                            |
 | `packages/story-check` | Command line wrapper of the book checker                 |
 | `stories`              | One folder per book: `story.json`, `locales/`, `images/` |
 | `docs`                 | The author guide                                         |
@@ -133,8 +138,10 @@ A service worker keeps the app on the device at the first visit: code, fonts, ic
 and descriptions of the books. A book itself (its story, texts and pictures) is brought the first
 time it is opened and kept from then on; its page says when it is there. A book opened once is read
 with no connection, a game in progress included; one never opened says that it needs a connection
-the first time, and arrives by itself when the network is back. Nothing is ever requested from
-another site.
+the first time, and arrives by itself when the network is back. Nothing is requested from another
+site, save by the anonymous [visit counter](#privacy) where it is switched on. The
+[opinions](#opinions) of a book are read and written with a network only, and never kept on the
+device.
 
 The books are kept in a cache of their own (`bivio-books`). A new version of the app brings, before
 it waits to be taken, the new version of each book already kept; the old one is dropped only once the
@@ -166,11 +173,182 @@ A release that changes the format of the saved games must raise `saveVersion` an
 ones; one that changes the stores of the database must raise `DATABASE_VERSION` in
 `apps/web/src/saves/indexeddb.ts`.
 
+## Opinions
+
+Each book has a page of opinions (`#/book/<id>/opinions`), linked from the page of the book and from
+its endings: reviews, from one to five stars with a short text, and a discussion with one level of
+replies. There are no accounts and no e-mail addresses. The library and the page of a book show the
+average of the stars.
+
+A book for young children (`audience.minAge` below 10, the age under which nothing is asked for money
+either) is different: no ending leads to its opinions, their page is read-only and addressed to the
+parents, and the server refuses what is sent for it. The build says which books those are, in
+`known-books.json`.
+
+**Nothing appears until the author approves it.** A review marked as giving away the story stays
+closed until the reader opens it. Texts are shown as text: no markup, and no link to click.
+
+What is kept of a contribution, and nothing more: its text, the stars, the name chosen, the book, the
+language of the interface, whether it gives the story away, the post it answers, whether it has been
+approved, and when it was sent. **No network address, browser, e-mail or device identifier is
+stored**, and the server keeps no log of requests. Cloudflare, which runs it, sees each request as any
+host does.
+
+Limits: a text of 1,000 characters and a name of 40; five submissions from one source in ten
+minutes, refused ones included; 60 in an hour from everyone together, and no more than 500 waiting to
+be read. Past the last two nobody can send until there is room, and the opinions are still read.
+
+A source may also read 200 times in ten minutes. The averages of all books are read again at most
+once a minute by each instance of the server, so what is taken down leaves them up to a minute later;
+texts are never kept, and leave at once.
+
+For now a name to show is written in Latin letters, accented ones too, with digits, spaces,
+apostrophes, hyphens and full stops: anything else is refused, so that no name can be made to look
+like another with the letters of another writing. A language written otherwise needs this rule
+thought again. The text of a contribution has no such rule; what cannot be seen is only taken out
+of it.
+
+A name that is the author's or the site's, or that of a role ("author", "admin", "staff",
+"redazione", "moderator" and the like), is refused too, however it is accented or spaced. More names
+can be kept aside with the variable `RESERVED_NAMES` (separated by commas). Who approves is still the
+defence: refuse what imitates someone, and what seems written by a child.
+
+A source is an IPv4 address or an IPv6 /64, with ten submissions for the whole /56 around it. The
+server keeps it in memory only, as a digest with a random salt. It counts for ten minutes, and is
+dropped at the first submission after that, when the salt is changed too, or with the instance of
+the server. It is best effort: it does not stop whoever sends from many networks, whom only the two
+limits of everyone bound. A field that no reader sees catches the simplest robots.
+
+### Moderating
+
+There is no page or route that moderates, and no password: the commands work on the database with the
+author's own Cloudflare login (`npx wrangler login`, once). They work on the local database unless
+`--remote` is given.
+
+```sh
+npm run opinions:pending -- --remote            # what waits, with its ids (100 at a time)
+npm run opinions:approve -- 12 15 --remote      # publish
+npm run opinions:reject  -- 13 --remote         # refuse, erasing the text and the name
+npm run opinions:reject  -- --all --remote      # refuse all that waits, after a flood
+npm run opinions:remove  -- 12 --remote         # take down, erasing it; with a post, its replies
+npm run opinions:spoiler -- 15 --remote         # mark as giving the story away
+npm run opinions:spoiler -- 15 --off --remote   # take the mark back
+```
+
+What cannot be seen is listed as its code, such as `<U+200B>`. Above a name with anything but plain
+ASCII in it a line starting with `!` gives the codes, and a name one letter away from the author's
+(from those of `RESERVED_NAMES` too) is marked «simile a un nome riservato»: whether to approve it
+is for who reads.
+
+**Pausing.** To stop new contributions while the published ones are still read, set
+`"SUBMISSIONS_PAUSED": "yes"` in [`wrangler.jsonc`](apps/web/wrangler.jsonc) and publish: the pages
+then show no form and say that writing is not open. It lasts as long as the file says so, whoever
+publishes next. In a hurry, `npm run deploy -- --var SUBMISSIONS_PAUSED:yes` from `apps/web` does the
+same without a commit, but **only until the next publication**: write it in the file too.
+
+With more than one Cloudflare account, set `CLOUDFLARE_ACCOUNT_ID` to the one of the app. What is
+erased can still be brought back for 7 days from the history that Cloudflare keeps of the
+database ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)).
+
+### Asking for a removal
+
+Anyone can ask for a contribution to be taken down by writing to <mircoso@mircoso.com>, or in public
+by opening an issue in the [public repository](https://github.com/mircoso/bivio-app/issues), naming
+the book, the name under it and the day. Issues are public: write nothing personal in them.
+
+### Trying it on your machine
+
+```sh
+cd apps/web
+npx vite build
+npx wrangler d1 migrations apply bivio --local
+npx wrangler dev
+```
+
+`npm run dev` has no server, so it shows no opinions.
+
 ## Publishing
 
 The app is static files, published on [Cloudflare Workers static
-assets](https://developers.cloudflare.com/workers/static-assets/), which the free plan covers. The
-settings are in [`apps/web/wrangler.jsonc`](apps/web/wrangler.jsonc).
+assets](https://developers.cloudflare.com/workers/static-assets/), with a small Worker for the
+routes under `/api/` and a [D1](https://developers.cloudflare.com/d1/) database, all within the free
+plan. The settings are in [`apps/web/wrangler.jsonc`](apps/web/wrangler.jsonc). Requests for files
+that are there are free and do not run the Worker. Those under `/api/` count towards the daily limits
+of the plan, as do requests for a file that is not there; past them the opinions stop answering while
+the files go on being served.
+
+`npm run deploy` stops while `wrangler.jsonc` has no id of a database. The one written there is that
+of the official site: a copy published elsewhere creates its own, and changes the address in
+`routes`.
+
+### Putting the opinions online the first time
+
+Writing starts paused (`"SUBMISSIONS_PAUSED": "yes"` in `wrangler.jsonc`) and is opened last.
+
+1. The notice shown before writing has been read and agreed to (it makes <mircoso@mircoso.com>
+   public). From `apps/web`: `npx wrangler login`, then `npx wrangler whoami` (is it the right
+   account?), then `npx wrangler d1 create bivio --jurisdiction=eu --update-config=false`. The
+   jurisdiction keeps the data in the European Union and **cannot be added or changed later**.
+2. Write the id it prints in `wrangler.jsonc`, check that writing is paused there, commit on a branch,
+   and wait for green checks in GitHub, the end-to-end tests against the Worker included.
+3. From that commit: `npx wrangler d1 migrations apply bivio --remote`, then
+   `npm run opinions:pending -- --remote` from the root must say `Nothing is waiting.` Without the
+   migrations everything under `/api/` answers 500: the books work, the opinions do not.
+4. Merge into `main` and wait for green checks.
+5. Note the version online (`npx wrangler deployments list`), then `npm run deploy` from `main`. The
+   opinions can be read (there are none yet) and nothing can be written. The counter of visits starts
+   with this publication (to wait, leave `COUNTER_ENDPOINT` empty).
+6. Check what is online, with `HOST` the address of the site:
+   - the home page and a book open; `sw.js` is answered with `Cache-Control: no-cache`; an address
+     that is not there gives 404 with its page; `/api/nothing` gives 404 in JSON;
+   - the service:
+
+     ```sh
+     curl -i https://HOST/api/ratings          # {"ratings":{}}, Cache-Control: no-store
+     curl -i -X POST https://HOST/api/books/glasshouse-night/opinions \
+       -H "origin: https://example.org" -H "content-type: application/json" -d "{}"    # 403
+     curl -i -X POST https://HOST/api/books/glasshouse-night/opinions \
+       -H "origin: https://HOST" -H "content-type: application/json" -d "{}"           # 503, paused
+     ```
+
+   - in the settings of GoatCounter, the collection of individual pageviews is off; open the site
+     from a browser that does not send Do Not Track or Global Privacy Control: `/bivio/` appears in
+     the panel;
+   - on a device that already has the app, with a game in progress: the new version arrives and the
+     game is still there.
+
+7. When the author says so, open writing: `"SUBMISSIONS_PAUSED": "no"`, commit, wait for green
+   checks, `npm run deploy`. Then:
+   - check the limit of one source:
+
+     ```sh
+     for i in 1 2 3 4 5 6; do
+       curl -s -o /dev/null -w "%{http_code}\n" -X POST https://HOST/api/books/glasshouse-night/opinions \
+         -H "origin: https://HOST" -H "content-type: application/json" \
+         -H "cf-connecting-ip: 198.51.100.$i" -d "{}"
+     done                                      # 400 five times, then 429
+     ```
+
+     It shows that Cloudflare puts its own `cf-connecting-ip` in place of the one sent. If all six
+     are answered 400, the limit of one source does not hold: pause the opinions;
+
+   - ten minutes later (that source has used its turns), do a first round of moderation: send a
+     review from the site, see it in `pending`, approve it, see it on the site, remove it, see it
+     gone; then send a message and reject it;
+   - in the first days, read what is waiting every day.
+
+If something is wrong, publish a new version that undoes it (see the rules below). The database does
+not go back with the Worker. To stop writing at once, pause the opinions.
+
+**What the limits do not stop.** Every request to `/api/` counts towards the daily limit of the free
+plan before the Worker runs, refused ones included: whoever sends a hundred thousand in a day, or
+fills the hourly bound of all, stops the opinions until it passes. The books go on being served. On a
+domain of your own, one rate limiting rule of the free plan, counting by address, can stop such a
+flood before the Worker; the address on `workers.dev` must then be switched off, or it goes round the
+rule.
+
+A release that adds a file to `migrations/` runs `npx wrangler d1 migrations apply bivio --remote`
+before it is published.
 
 The site is published **by hand, from a commit whose checks in GitHub have passed**:
 
@@ -252,6 +430,53 @@ pictures and notices move nothing when they arrive. A second build, made for the
 to a temporary folder. On a developer's machine it uses the installed Microsoft Edge; where `CI` is
 set it uses Playwright's Chromium (`npx playwright install --with-deps chromium`).
 
+## Adverts
+
+The app is published with none: `ADS.provider` in `apps/web/src/support/ads.ts` is `none`, and
+such a build carries nothing of advertising. The only other provider is `house`: the app's own
+adverts, with no other party, no cookie and nothing asked of another site until a link is followed.
+
+**To switch them on**, set `ADS.provider` to `house` and build. In the development server, and in
+builds made with `--mode e2e`, `?ads=house` in the address does the same; a normal build ignores it.
+
+**What is shown** is one advert at a time, taking turns from one visit to the next with nothing
+kept of the reader, among:
+
+- the other books of the library, with their own titles and covers, while `ADS.books` is true:
+  never the one just finished, nor one for readers older than those there;
+- the entries of `ADS.house`, each with a title and a text (keys of `ads.<language>.json`, beside
+  the configuration, one file for each language of the interface), an optional picture that comes
+  with the app, an optional `audience.minAge` and an `href`: the donation address (in the library
+  only, and never for who has asked not to be invited again) or a sponsor's address over `https`,
+  which opens apart, with `rel="noopener noreferrer sponsored"`.
+
+**Where**: in the library, after the first book; at an ending, under the invitation to donate. Never
+while a book is read, nor in maps, saves, dialogs or the page about the app.
+
+**Children**: an ending has an advert only after a book that says it is for 14 and up; the library
+only while every book it lists says so. A book that declares no age is for everybody. **With no
+network** a screen has no place for an advert; one already shown keeps the room, empty.
+
+With adverts on, the two texts that say bivio has no advertising are replaced (`without` in the
+texts of the adverts). There is no advert on the pages of the opinions. `advertHooks` in the
+configuration does nothing: the [counter of visits](#privacy) is told nothing of the adverts, so
+following the donation advert is not counted as a use of the link to donate.
+
+Two guards keep them from being switched on by mistake. `npm test` fails while the committed
+provider is not `none` (`apps/web/test/committed.test.ts`): deciding to switch on means changing the
+value expected there too. And `npm run deploy` refuses to publish unless `BIVIO_PUBLISH_ADS=yes` is
+in the environment.
+
+To check that everything passes with the adverts switched on as well, run it through
+`node apps/web/build/house-state.ts "<command>"`, for example `"npm test"` or `"npm run e2e"`. It
+writes nothing: it sets `BIVIO_ADS=house`, which the builds for development and tests read and a
+published build ignores.
+
+An advertising service of another party is not supported: it needs a choice of consent before any
+request, a content security policy naming its addresses (the app declares none today), `ads.txt`,
+an updated privacy notice and a domain of its own. Its identifiers must never be in the sources,
+which are public: they belong to the settings of who publishes.
+
 ## Checking a book
 
 ```sh
@@ -302,12 +527,50 @@ The checks are pure functions, exported as `@bivio/engine/check`; only the comma
 The one about choices that can all be locked takes every condition as free to vary by itself, so it
 can report a situation that the story never produces: an unconditional choice settles it.
 
+## Privacy
+
+Saved games, what you found, the name a book asks for and your preferences stay in your browser:
+they are never sent anywhere. The app sets no cookies. What you send to the [opinions](#opinions) of
+a book, and only that, is kept on the server as said there.
+
+The official site counts anonymous usage with [GoatCounter](https://www.goatcounter.com), an open
+source, privacy-friendly counter: how many times the app is opened (web page or installed app) or
+installed, which books are opened (their id) and read to an ending (the id of the book, not which
+ending), and how many times the donation link is used. Never texts, names, choices or saved games.
+
+Each count is the request of a picture that carries what was counted, the title of that count, a
+random token against caching and, for the visit only, the origin of the site you came from. Nothing
+about the screen is sent. As with any request, the counter's server receives your network address,
+the `User-Agent` of your browser and its languages. GoatCounter
+[says](https://www.goatcounter.com/help/privacy) that it does not store the address, the full
+`User-Agent` or any identifier; that it keeps the address and the `User-Agent` in memory for at most
+8 hours to tell repeated visits apart; and that what it stores are totals: by browser and system, by
+language, by country or region, and by site of origin.
+
+Nothing is counted:
+
+- on any copy not served from the official site, in development and in automated tests;
+- while the browser sends Do Not Track or Global Privacy Control;
+- once you check **Do not count my visits** in the About page (kept on your device; where the browser
+  does not let it be kept, the page says so, and it lasts until the page is closed or reloaded);
+- with no network: what is not sent is lost, never queued.
+
+The code is in [`apps/web/src/counter`](apps/web/src/counter), and is loaded only when there is
+something to count.
+
+**Where it counts.** The address of the counter is the constant `COUNTER_ENDPOINT` in
+[`settings.ts`](apps/web/src/counter/settings.ts), `https://mircoso.goatcounter.com/count`; while it
+is empty the counter is off and no request is ever made. It counts only when the app is served from a
+host listed in `OFFICIAL_HOSTS`, next to it. A copy published elsewhere sends nothing as it is; to
+count its own visits it sets an address and hosts of its own there. The browser used by the
+end-to-end tests cannot reach GoatCounter.
+
 ## Support the project
 
-bivio is free, with no advertising and no tracking. The library has a discreet link to donate, and at
+bivio is free, with no advertising as published (see [Adverts](#adverts)) and no cookies. The library has a discreet link to donate, and at
 an ending the app may show a small invitation, once a day at most, that can be switched off for good.
-Nothing is asked for while a book is being read, and nothing is requested from another site until the
-link is opened. If you enjoy it, you can offer the author a coffee:
+Nothing is asked for while a book is being read, and nothing is requested from the payment site until
+the link is opened. If you enjoy it, you can offer the author a coffee:
 
 **[Donate with PayPal → paypal.me/MircoSolato](https://paypal.me/MircoSolato)**
 

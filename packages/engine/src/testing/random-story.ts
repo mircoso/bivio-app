@@ -248,3 +248,114 @@ export function randomStoryWithAdditions(seed: number, size?: number): Json {
     ],
   };
 }
+
+/**
+ * A random story with additions, cut into chapters: ways back stay in the chapter or go on to the
+ * next, ways on go to the start of the chapter they lead to, and each chapter carries a few things,
+ * whole or lowered. Nothing else is put right: a condition may ask about what is left behind. In some
+ * a stat and the items only grow, without end.
+ */
+export function randomStoryInChapters(seed: number): Json {
+  const random = source(seed ^ 0xc4a9);
+  const story = randomStoryWithAdditions(seed, 5 + random.next(7));
+  const sections = story.sections as Record<string, Json>;
+  const names = Object.keys(sections);
+
+  const cuts = [0];
+  const count = random.pick([2, 2, 3, 3, 4]);
+  while (cuts.length < count && names.length - (cuts.at(-1) as number) > 2) {
+    const last = cuts.at(-1) as number;
+    cuts.push(last + 1 + random.next(Math.min(5, names.length - last - 1)));
+  }
+  const parts = cuts.map((from, i) => names.slice(from, cuts[i + 1]));
+  const starts = parts.map((part, i) => (i === 0 ? 'start' : random.pick(part)));
+  const partOf = (name: string) => parts.findIndex((part) => part.includes(name));
+
+  const lead = (from: number, target: string): string => {
+    const to = partOf(target);
+    if (to === from) {
+      return target;
+    }
+    if (to > from) {
+      return starts[to] as string;
+    }
+    const next = starts[from + 1];
+    return next !== undefined && random.chance(50) ? next : random.pick(parts[from] as string[]);
+  };
+  for (const [name, section] of Object.entries(sections)) {
+    const part = partOf(name);
+    section.chapter = `c${part}`;
+    // Some chapters have an ending of their own.
+    if (part < parts.length - 1 && name !== 'start' && random.chance(15)) {
+      const { chapter, onEnter = [] } = section;
+      sections[name] = { type: 'ending', textKey: 't', ending: 'e0', chapter, onEnter };
+      continue;
+    }
+    const ways = [
+      ...((section.choices as Json[] | undefined) ?? []),
+      ...['success', 'failure', 'victory', 'defeat', 'flee'].flatMap((way) =>
+        section[way] ? [section[way] as Json] : [],
+      ),
+    ];
+    for (const way of ways) {
+      way.to = lead(part, way.to as string);
+    }
+  }
+
+  const carried = (kind: 'stat' | 'item', list: readonly string[]) =>
+    list.flatMap((name): (string | Json)[] => {
+      const form = random.next(3);
+      if (form === 0) {
+        return [];
+      }
+      const steps = Array.from({ length: 1 + random.next(2) }, () => 1 + random.next(3));
+      return form === 1 ? [name] : [{ [kind]: name, steps }];
+    });
+  // The visits to a place are carried up to some chapter, through all those in between.
+  const visits = names.map((name) => ({
+    name,
+    from: partOf(name),
+    to: random.chance(60) ? partOf(name) : partOf(name) + 1 + random.next(3),
+  }));
+  const chapters = parts.map((_, i) => ({
+    id: `c${i}`,
+    titleKey: 't',
+    start: starts[i],
+    ...(i > 0 && {
+      carries: {
+        stats: carried('stat', ['a', 'b']),
+        items: carried('item', ['lamp', 'key']),
+        keywords: ['k', 'w'].filter(() => random.chance(50)),
+        calendar: random.chance(50),
+        visited: visits.flatMap(({ name, from, to }) => (from < i && i <= to ? [name] : [])),
+      },
+    }),
+  }));
+  if (random.chance(35)) {
+    growWithoutEnd(story);
+  }
+  return { ...story, chapters };
+}
+
+/** Takes the limits off the stat `b` and the items, and makes what lowers them raise them. */
+function growWithoutEnd(story: Json): void {
+  const grow = (list: Json[] = []) => {
+    for (const effect of list) {
+      if (effect.type === 'changeStat' && effect.stat === 'b') {
+        effect.by = 1;
+      } else if (effect.type === 'removeItem') {
+        effect.type = 'addItem';
+      }
+    }
+  };
+  delete (story.stats as Record<string, Json>).b?.max;
+  for (const item of Object.values(story.items as Record<string, Json>)) {
+    delete item.max;
+  }
+  for (const section of Object.values(story.sections as Record<string, Json>)) {
+    grow(section.onEnter as Json[]);
+    for (const part of [...((section.choices as Json[]) ?? []), ...Object.values(section)]) {
+      grow((part as Json | undefined)?.effects as Json[] | undefined);
+    }
+  }
+}

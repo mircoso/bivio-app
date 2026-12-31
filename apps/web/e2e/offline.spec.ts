@@ -24,8 +24,9 @@ test('the whole app is kept at once, and no book nor any picture of one', () => 
   const kept = [...worker.matchAll(/"url":"([^"]+)"/g)].map(([, url]) => url as string);
   const built = files(BUILD)
     .map((path) => relative(BUILD, path).replaceAll('\\', '/'))
-    // The worker itself, and what is for the server: the page for missing files and the headers.
-    .filter((path) => !['sw.js', '404.html', '_headers'].includes(path))
+    // The worker itself, and what is for the server: the page for missing files, the headers and
+    // the list of the books.
+    .filter((path) => !['sw.js', '404.html', '_headers', 'known-books.json'].includes(path))
     // The books, kept one by one as they are opened.
     .filter((path) => !path.startsWith('books/') && !path.startsWith('assets/img/'));
   expect(readdirSync(BUILD)).toEqual(expect.arrayContaining(['404.html', '_headers']));

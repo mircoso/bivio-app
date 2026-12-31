@@ -5,6 +5,10 @@ const TYPES = `${IMAGE_EXTENSIONS.slice(0, -1).join(', ')} or ${IMAGE_EXTENSIONS
 
 type Details = CheckFinding['details'];
 
+/** Something a chapter may carry, or a section it asks about. */
+const thing = ({ kind, name }: Details) =>
+  kind === 'calendar' ? 'the time' : `the ${kind} "${name}"`;
+
 const MESSAGES: Record<CheckCode, (details: Details) => string> = {
   'invalid-story': ({ message }) => `${message}`,
   'unsupported-format-version': ({ version }) => `story format version ${version} is not supported`,
@@ -17,16 +21,54 @@ const MESSAGES: Record<CheckCode, (details: Details) => string> = {
   'duplicate-key': () => 'written more than once, only the last one counts',
   'section-text': () => 'give either textKey or body',
   'missing-declaration': ({ kind }) => `the story declares no ${kind}`,
+  'section-without-chapter': () => 'the book has chapters: name the one this section is in',
+  'chapter-start': ({ chapter, start }) =>
+    `"${start}" must be in the chapter "${chapter}" to be its start; the first chapter starts ` +
+    'where the book does',
+  'chapter-way-back': ({ to, chapter }) =>
+    `"${to}" is in the chapter "${chapter}", which has been left for good`,
+  'chapter-side-entry': ({ to, chapter, start }) =>
+    `"${to}" is not the start of the chapter "${chapter}", which is entered through ` +
+    `"${start}" only`,
+  'visited-not-before': ({ section, chapter }) =>
+    `"${section}" is not in a chapter before "${chapter}": there is no visit to it to carry there`,
+  'visited-not-carried-through': ({ section, chapter, missing }) =>
+    `the visit to "${section}" gets to the chapter "${chapter}" only if "${missing}", which comes ` +
+    'before it, carries it too',
+  'first-chapter-carries': () => 'nothing comes before the first chapter: it has nothing to carry',
+  'impossible-step': ({ kind, name, step }) => `the ${kind} "${name}" can never be ${step}`,
+  'not-carried': (details) =>
+    details.kind === 'section'
+      ? `${thing(details)} is in another chapter: here it counts as never visited, unless ` +
+        'the chapter carries the visit (`visited`, of a section of a chapter before)'
+      : `${thing(details)} does not reach the chapter "${details.chapter}", and nothing there has ` +
+        'set it by then: it is as when a game starts. Carry it, also through the chapters in ' +
+        'between, or set it in the chapter',
+  'may-not-be-carried': (details) =>
+    details.kind === 'section'
+      ? `${thing(details)} counts as never visited from the chapter "${details.chapter}" on`
+      : `${thing(details)} may not reach the chapter "${details.chapter}" as it was, and not every ` +
+        'way there has set it by then: carry it, also through the chapters in between, or set it ' +
+        'as the chapter begins',
   'unreachable-section': () => 'nothing leads to this section',
   'no-way-to-ending': () => 'no ending can be reached from this section',
   'no-open-choice': () => 'every choice can be locked at the same time',
   'open-choice-unverified': () => 'too many conditions to verify that a choice is always open',
+  'chapter-never-entered': ({ chapter }) =>
+    `no way of playing the book gets to the chapter "${chapter}"`,
   'section-never-entered': () => 'no way of playing the book gets here',
   'choice-never-available': () => 'no way of playing the book opens this choice',
   'soft-lock': ({ actions, memory }) =>
     `no ending can be reached from here (${memory}: ${actions})`,
-  'exploration-incomplete': ({ states }) =>
-    `the result is incomplete: the search stopped at ${states} states, so sections and choices ` +
+  'exploration-incomplete': ({ states, chapter, entries, moreEntries }) =>
+    `the result is incomplete: the search ` +
+    (chapter === undefined ? '' : `of the chapter "${chapter}" `) +
+    `stopped at ${states} states` +
+    (entries === undefined
+      ? ''
+      : `, all taken by the ways into it (it is entered in ${moreEntries ? 'more than ' : ''}` +
+        `${entries} different states: make its \`carries\` narrower)`) +
+    `, so sections and choices ` +
     'that are never open may go unreported, and so may places with no way to an ending',
   'invalid-walkthroughs': ({ message }) => `${message}`,
   'walkthrough-failed': ({ name, problem, step, action, section }) => {
@@ -40,6 +82,7 @@ const MESSAGES: Record<CheckCode, (details: Details) => string> = {
     return `"${name}" cannot take step ${step}, "${action}", in the section "${section}"${why}`;
   },
   'missing-text-key': ({ usedAt }) => `missing text, used at ${usedAt}`,
+  'unused-sound': ({ word }) => `no text of the book says "${word}"`,
   'unused-text-key': () => 'no part of the story uses this text',
   'blank-text': () => 'the text is empty',
   'key-set-mismatch': ({ presentIn }) => `missing here but present in: ${presentIn}`,
@@ -75,7 +118,25 @@ const MESSAGES: Record<CheckCode, (details: Details) => string> = {
   'ambiguous-way': () =>
     'several places lead here and it leads to several: the map may not tell which way was gone, ' +
     'and then draws none, or takes turning back for going through and draws one never walked',
+  'way-outside-map': ({ x, y, width, height }) =>
+    `the point (${x}, ${y}) is outside the picture, which is ${width} by ${height}`,
+  'way-leaves-areas': ({ from, to }) =>
+    `the way from "${from}" to "${to}" is drawn across parts that neither place uncovers: ` +
+    'they stay covered over it',
+  'area-outside-map': ({ area, width, height }) =>
+    `the area "${area}" reaches outside the picture, which is ${width} by ${height}`,
+  'section-in-two-areas': ({ section, area }) =>
+    `the section "${section}" already uncovers the area "${area}"`,
+  'point-outside-areas': ({ x, y }) =>
+    `the place at (${x}, ${y}) is in no area: it would never be shown`,
+  'point-not-uncovered': ({ section }) =>
+    `"${section}" uncovers no area that holds this place, which would stay hidden`,
+  'area-never-discovered': ({ area }) => `no way of playing the book uncovers the area "${area}"`,
+  'areas-overlap': ({ area, other, percent }) =>
+    `"${area}" covers ${percent}% of "${other}", or the other way round`,
   'missing-picture': () => 'the picture layout needs a picture on every section',
+  'no-audience': () =>
+    'no age is declared: the opinions and the invitation to donate take the book for one for adults',
   'long-page': ({ length, max }) =>
     `${length} characters, more than the ${max} a beginning reader is asked to get through`,
   'long-word': ({ length, max }) =>

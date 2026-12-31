@@ -3,6 +3,8 @@
  */
 import { isLanguageTag } from '@bivio/engine';
 import { createInstance, type i18n as I18n } from 'i18next';
+import { adProvider } from '../support/adRules';
+import { adTexts } from '../support/adTexts';
 
 const files = import.meta.glob<Record<string, unknown>>('../locales/*.json', {
   eager: true,
@@ -51,6 +53,12 @@ export function createI18n(language: string): I18n {
     // The resources are here: nothing to wait for.
     initAsync: false,
   });
+  // With adverts on, no text may go on saying there are none.
+  if (__WITH_ADS__ && adProvider() === 'house') {
+    for (const [language, { without }] of Object.entries(adTexts())) {
+      instance.addResourceBundle(language, 'translation', without, true, true);
+    }
+  }
   return instance;
 }
 

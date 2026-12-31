@@ -8,6 +8,7 @@ import { useArrival } from './arrival';
 import { DonateLink } from './Donate';
 import { LanguageSelect, type LanguageProps } from './LanguageSelect';
 import { libraryAddress } from './shelfFilter';
+import { Visits } from './Visits';
 
 /** A licence is quoted as it is written, in English. */
 function LicenseText({ label, text }: { label: string; text: string }) {
@@ -75,6 +76,8 @@ export function About({
         <p>{t('about.books')}</p>
         {loaded === 'failed' && <p role="alert">{t('about.unavailable')}</p>}
         {texts && <LicenseText label={t('about.readLicense')} text={texts.license} />}
+
+        <Visits />
 
         <h2>{t('about.sourceTitle')}</h2>
         <p>

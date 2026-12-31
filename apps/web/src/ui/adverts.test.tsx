@@ -1,0 +1,256 @@
+/** The adverts of the house: off unless switched on, and then only where they may be. */
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadCatalogue, type Book, type WholeCatalogue } from '../books/catalogue';
+import { memoryStore } from '../saves/store';
+import { ADS, advertHooks, type HouseAd } from '../support/ads';
+import { NO_COUNTER } from '../counter/deferred';
+import { createDonation } from '../support/donation';
+import { DONATE_URL } from '../support/links';
+import { catalogueOf, english, italian, modules, story } from '../testing/book';
+import { App } from './App';
+
+function book(id: string, minAge?: number): Book {
+  const found = modules(
+    id,
+    { ...story, id, ...(minAge === undefined ? {} : { audience: { minAge } }) },
+    { it: { ...italian, title: id }, en: english },
+  );
+  const [made] = loadCatalogue(found.stories, found.locales).books;
+  return made as Book;
+}
+
+/** A shelf of books for grown readers: the finished one, two others, one for older still. */
+const grown = (): WholeCatalogue =>
+  catalogueOf(book('mine', 14), book('other', 14), book('third', 16));
+
+/** With a book for children beside them. */
+const mixed = (young?: number): WholeCatalogue =>
+  catalogueOf(book('mine', 14), book('young', young), book('third', 16));
+
+const house = [...ADS.house];
+const only = (...ads: HouseAd[]) => {
+  ADS.books = false;
+  ADS.house.splice(0, ADS.house.length, ...ads);
+};
+
+const address = (search: string, hash = '') =>
+  window.history.replaceState(null, '', `/${search}${hash}`);
+
+beforeEach(() => address('?ads=house'));
+afterEach(() => {
+  only(...house);
+  ADS.books = true;
+  address('');
+});
+
+function app(catalogue = grown()) {
+  const user = userEvent.setup();
+  const view = render(
+    <App
+      catalogue={catalogue}
+      openStore={async () => memoryStore()}
+      newSeed={() => 1}
+      preferredLanguages={['it']}
+      donation={createDonation({ storage: localStorage })}
+    />,
+  );
+  return { user, ...view };
+}
+
+const slot = () => document.querySelector('.ad-slot');
+const advert = () => screen.findByRole('region', { name: 'Pubblicità' });
+const listed = () => screen.findByRole('heading', { name: 'mine' });
+const age = () => screen.getByRole('combobox', { name: 'Età di chi legge' });
+
+async function finish(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Comincia a leggere' }));
+  await user.type(screen.getByRole('textbox'), 'Ada');
+  await user.click(screen.getByRole('button', { name: 'Conferma' }));
+  // Nothing of it on the pages of a book.
+  expect(slot()).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Esci' }));
+}
+
+describe('with the adverts off, as the app is published', () => {
+  beforeEach(() => address(''));
+
+  it('has no trace of one in the library nor at an ending', async () => {
+    const { user } = app();
+    await listed();
+    expect(slot()).toBeNull();
+    expect(screen.queryByText('Pubblicità')).toBeNull();
+
+    act(() => void (window.location.hash = '#/book/mine'));
+    await finish(user);
+
+    expect(slot()).toBeNull();
+    expect(screen.queryByText('Pubblicità')).toBeNull();
+  });
+});
+
+describe('the advert of the library', () => {
+  it('is one, after the first book, and its link says it is an advert', async () => {
+    app();
+    const region = await advert();
+
+    const entries = [...document.querySelectorAll('.books > li')];
+    expect(entries).toHaveLength(4);
+    expect(entries.indexOf(region.closest('li') as Element)).toBe(1);
+    expect(document.querySelectorAll('.ad-slot')).toHaveLength(1);
+    const link = region.querySelector('a') as HTMLAnchorElement;
+    expect(link.getAttribute('aria-label')).toBe(`Pubblicità: ${link.textContent}`);
+  });
+
+  it.each([
+    ['a book for children', 6],
+    ['a book that declares no age', undefined],
+  ])('is not there beside %s, not even to ask for a donation', async (_label, young) => {
+    app(mixed(young));
+    await listed();
+
+    expect(slot()).toBeNull();
+  });
+
+  it('comes when the reader asks for books for 14 and up, and goes again', async () => {
+    const { user } = app(mixed(6));
+    await listed();
+
+    await user.selectOptions(age(), '14');
+    await advert();
+
+    await user.selectOptions(age(), '6');
+    expect(slot()).toBeNull();
+  });
+
+  it('is not there with no network, and does not come into a screen already read', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const { unmount } = app();
+    await listed();
+    expect(slot()).toBeNull();
+    online.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(slot()).toBeNull();
+    unmount();
+
+    app();
+    await advert();
+    online.mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event('offline')));
+    // Its room stays, so that nothing moves, and says it is not to be seen.
+    expect(document.querySelector('.ad-room[data-offline]')).not.toBeNull();
+
+    // A screen shown anew has no place for it.
+    act(() => void (window.location.hash = '#/about'));
+    await screen.findByRole('heading', { level: 1, name: 'Informazioni su bivio' });
+    act(() => void (window.location.hash = ''));
+    await listed();
+    expect(slot()).toBeNull();
+  });
+
+  it('is not on the page about the app', async () => {
+    address('?ads=house', '#/about');
+    app();
+    await screen.findByRole('heading', { level: 1 });
+    expect(slot()).toBeNull();
+  });
+
+  it('opens a sponsor apart, tells who listens, and no longer claims there is no advertising', async () => {
+    const shown = vi.spyOn(advertHooks, 'onAdvertShown');
+    const followed = vi.spyOn(advertHooks, 'onAdvertFollowed');
+    only({
+      id: 'shop',
+      titleKey: 'ad.donate.title',
+      textKey: 'ad.donate.text',
+      href: 'https://sponsor.example/',
+    });
+    const { user } = app();
+    const link = (await advert()).querySelector('a') as HTMLAnchorElement;
+
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer sponsored');
+    expect(shown).toHaveBeenCalledWith({ id: 'shop', slot: 'library' });
+    expect(followed).not.toHaveBeenCalled();
+    link.addEventListener('click', (event) => event.preventDefault());
+    await user.click(link);
+    expect(followed).toHaveBeenCalledWith({ id: 'shop', slot: 'library' });
+
+    act(() => void (window.location.hash = '#/about'));
+    await waitFor(() => expect(screen.getByRole('main').textContent).toContain('bivio è gratuito'));
+    expect(screen.getByRole('main').textContent).not.toContain('senza pubblicità');
+  });
+});
+
+describe('the advert of an ending', () => {
+  it('is under the invitation, of another book that is not for older readers', async () => {
+    address('?ads=house', '#/book/mine');
+    const { user } = app();
+    await finish(user);
+
+    const region = await advert();
+    const invite = screen.getByRole('region', { name: 'Sostieni bivio' });
+    expect(invite.compareDocumentPosition(region)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(invite.textContent).not.toContain('senza pubblicità');
+    // Not the one just finished, nor the one for 16 and up.
+    const link = region.querySelector('a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('#/book/other');
+    expect(link.textContent).toBe('other');
+    expect(link.querySelector('[lang]')?.getAttribute('lang')).toBe('it');
+  });
+
+  it.each([
+    ['for 12 and up', 12],
+    ['that declares no age', undefined],
+  ])('is not there after a book %s', async (_label, minAge) => {
+    address('?ads=house', '#/book/mine');
+    const { user } = app(catalogueOf(book('mine', minAge), book('other', 14)));
+    await finish(user);
+
+    await screen.findByRole('region', { name: 'Sostieni bivio' });
+    expect(slot()).toBeNull();
+  });
+});
+
+describe('the pages of the opinions', () => {
+  it('have no advert, though the library they belong to has one', async () => {
+    address('?ads=house', '#/book/mine/opinions');
+    app();
+
+    await screen.findByRole('heading', { level: 1 });
+    await screen.findByText('In questa copia le opinioni non ci sono.');
+
+    expect(slot()).toBeNull();
+  });
+});
+
+describe('what an advert tells', () => {
+  it('is nothing to the counter of visits', async () => {
+    const donate = vi.fn();
+    only({
+      id: 'donate',
+      titleKey: 'ad.donate.title',
+      textKey: 'ad.donate.text',
+      href: DONATE_URL,
+    });
+    const user = userEvent.setup();
+    render(
+      <App
+        catalogue={grown()}
+        openStore={async () => memoryStore()}
+        newSeed={() => 1}
+        preferredLanguages={['it']}
+        counter={{ ...NO_COUNTER, donate }}
+      />,
+    );
+    const link = (await advert()).querySelector('a') as HTMLAnchorElement;
+    link.addEventListener('click', (event) => event.preventDefault());
+
+    await user.click(link);
+
+    expect(donate).not.toHaveBeenCalled();
+    // The hooks as they are carry nothing anywhere.
+    expect(advertHooks.onAdvertShown({ id: 'donate', slot: 'library' })).toBeUndefined();
+    expect(advertHooks.onAdvertFollowed({ id: 'donate', slot: 'library' })).toBeUndefined();
+  });
+});

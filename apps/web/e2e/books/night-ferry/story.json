@@ -1,0 +1,206 @@
+{
+  "formatVersion": 1,
+  "id": "night-ferry",
+  "baseLanguage": "it",
+  "titleKey": "title",
+  "descriptionKey": "description",
+  "start": "quay",
+  "stats": {
+    "warmth": {
+      "nameKey": "stat.warmth",
+      "initial": 5,
+      "max": 5
+    },
+    "debt": {
+      "nameKey": "stat.debt",
+      "initial": 0,
+      "max": 4
+    }
+  },
+  "items": {
+    "lantern": {
+      "nameKey": "item.lantern",
+      "max": 1
+    },
+    "ticket": {
+      "nameKey": "item.ticket",
+      "max": 1
+    }
+  },
+  "variables": {
+    "name": {}
+  },
+  "endings": {
+    "home": {
+      "titleKey": "ending.home"
+    },
+    "work": {
+      "titleKey": "ending.work"
+    }
+  },
+  "chapters": [
+    {
+      "id": "shore",
+      "titleKey": "chapter.shore",
+      "start": "quay"
+    },
+    {
+      "id": "island",
+      "titleKey": "chapter.island",
+      "start": "landing",
+      "carries": {
+        "stats": [
+          {
+            "stat": "debt",
+            "steps": [1]
+          }
+        ],
+        "items": ["ticket"],
+        "variables": ["name"]
+      }
+    }
+  ],
+  "sections": {
+    "quay": {
+      "chapter": "shore",
+      "type": "input",
+      "textKey": "quay.text",
+      "variable": "name",
+      "next": {
+        "to": "pier"
+      }
+    },
+    "pier": {
+      "chapter": "shore",
+      "type": "choices",
+      "textKey": "pier.text",
+      "choices": [
+        {
+          "id": "borrow",
+          "textKey": "pier.borrow",
+          "to": "pier",
+          "when": {
+            "type": "stat",
+            "stat": "debt",
+            "atMost": 3
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "changeStat",
+              "stat": "debt",
+              "by": 1
+            },
+            {
+              "type": "changeStat",
+              "stat": "warmth",
+              "by": -1
+            },
+            {
+              "type": "addItem",
+              "item": "ticket"
+            }
+          ]
+        },
+        {
+          "id": "lantern",
+          "textKey": "pier.lantern",
+          "to": "pier",
+          "when": {
+            "type": "not",
+            "condition": {
+              "type": "item",
+              "item": "lantern"
+            }
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "addItem",
+              "item": "lantern"
+            }
+          ]
+        },
+        {
+          "id": "board",
+          "textKey": "pier.board",
+          "to": "landing",
+          "effects": []
+        }
+      ]
+    },
+    "landing": {
+      "chapter": "island",
+      "type": "choices",
+      "body": [
+        {
+          "textKey": "landing.text"
+        },
+        {
+          "textKey": "landing.owing",
+          "when": {
+            "type": "stat",
+            "stat": "debt",
+            "atLeast": 1
+          }
+        }
+      ],
+      "onEnter": [
+        {
+          "type": "setStat",
+          "stat": "warmth",
+          "value": 5,
+          "when": {
+            "type": "firstVisit"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "climb",
+          "textKey": "landing.climb",
+          "to": "landing",
+          "when": {
+            "type": "stat",
+            "stat": "warmth",
+            "atLeast": 5
+          },
+          "ifLocked": "hide",
+          "effects": [
+            {
+              "type": "changeStat",
+              "stat": "warmth",
+              "by": -1
+            }
+          ]
+        },
+        {
+          "id": "ticket",
+          "textKey": "landing.ticket",
+          "to": "home",
+          "when": {
+            "type": "item",
+            "item": "ticket"
+          }
+        },
+        {
+          "id": "work",
+          "textKey": "landing.work",
+          "to": "work"
+        }
+      ]
+    },
+    "home": {
+      "chapter": "island",
+      "type": "ending",
+      "textKey": "home.text",
+      "ending": "home"
+    },
+    "work": {
+      "chapter": "island",
+      "type": "ending",
+      "textKey": "work.text",
+      "ending": "work"
+    }
+  }
+}

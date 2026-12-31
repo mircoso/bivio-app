@@ -52,7 +52,12 @@ self.addEventListener('activate', (event) => {
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
+// The routes of the server (`worker/`) are not the app's: nothing of them is answered or kept here.
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('index.html'), {
+    denylist: [new RegExp(`^${new URL(`${scope}api/`).pathname}`)],
+  }),
+);
 registerRoute(
   ({ url }) => [`${scope}books/`, `${scope}assets/img/`].some((from) => url.href.startsWith(from)),
   async ({ request }) => (await kept(await openBooks(), request.url)) ?? requests.fetch(request),

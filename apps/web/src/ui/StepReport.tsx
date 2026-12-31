@@ -106,16 +106,37 @@ export function StepReport({
   text: BookText;
 }) {
   const describe = useSentence();
-  const { sentence } = useBookWords(text);
+  const { marks, sentence } = useBookWords(text);
+  /** The book's own sentence for a change, when it has one. */
+  const own = (change: Change, name: (key: string) => string) => {
+    switch (change.kind) {
+      case 'item': {
+        const key = change.by > 0 ? 'ui.changes.gained' : 'ui.changes.lost';
+        return Math.abs(change.by) === 1 ? text(key, { name: name(change.nameKey) }) : '';
+      }
+      case 'note': {
+        const key = change.added ? 'ui.changes.noteAdded' : 'ui.changes.noteRemoved';
+        return text(key, { note: name(change.textKey) });
+      }
+      default:
+        return '';
+    }
+  };
   const { roll, changes } = describeStep(story, step.before, step.after);
   return (
     <>
       {roll && <Roll roll={roll} text={text} />}
       {changes.length > 0 && (
         <ul className="changes">
-          {changes.map((change, i) => (
-            <li key={i}>{sentence((name) => describe(change, name))}</li>
-          ))}
+          {changes.map((change, i) =>
+            own(change, (key) => key) ? (
+              <li key={i} className="own-words" {...marks}>
+                {sentence((name) => own(change, name))}
+              </li>
+            ) : (
+              <li key={i}>{sentence((name) => describe(change, name))}</li>
+            ),
+          )}
         </ul>
       )}
     </>

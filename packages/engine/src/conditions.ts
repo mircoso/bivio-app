@@ -1,3 +1,4 @@
+import { remembers } from './chapters';
 import { lookup, quantityOf } from './lookup';
 import type { Condition, Story } from './schema';
 import type { GameState } from './state';
@@ -22,7 +23,10 @@ export function holds(story: Story, state: GameState, condition: Condition): boo
     case 'keyword':
       return state.keywords.includes(condition.keyword);
     case 'visited':
-      return state.visited.includes(condition.section);
+      return (
+        state.visited.includes(condition.section) &&
+        remembers(story, condition.section, state.sectionId)
+      );
     case 'firstVisit':
       return state.arrival?.firstInRun ?? false;
     case 'firstVisitEver':

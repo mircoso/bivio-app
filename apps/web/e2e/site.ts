@@ -1,12 +1,14 @@
 /**
  * A static server the tests can switch to another build, or turn off, which the preview server
- * cannot do.
+ * cannot do. In a run against the worker it serves each build through it, in the runtime and with
+ * the configuration it is published with.
  */
 import { readFile } from 'node:fs/promises';
-import { createServer, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hostingOf } from '../scripts/hosting';
 
 export const BUILD = fileURLToPath(new URL('../dist-e2e', import.meta.url));
 
@@ -47,7 +49,78 @@ export interface Site {
   close: () => Promise<void>;
 }
 
+const APP = fileURLToPath(new URL('..', import.meta.url));
+
+/** A build behind the worker, with an empty database of its own. */
+async function startWorker(folder: string) {
+  const { createTestHarness } = await import('wrangler');
+  const server = createTestHarness({ workers: [{ config: hostingOf(APP, folder) }] });
+  await server.listen();
+  await server.getWorker().applyD1Migrations('DB');
+  return server;
+}
+
+/** Passes a request on to the worker as one of this site, and its answer back. */
+async function pass(
+  worker: Awaited<ReturnType<typeof startWorker>>,
+  address: URL,
+  base: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) {
+    chunks.push(chunk as Buffer);
+  }
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (!['host', 'connection', 'content-length', 'accept-encoding'].includes(name)) {
+      headers.set(name, String(value));
+    }
+  }
+  const ask = () =>
+    worker.fetch(address.href, {
+      method: request.method as string,
+      headers: Object.fromEntries(headers),
+      redirect: 'manual',
+      ...(chunks.length > 0 && { body: Buffer.concat(chunks) }),
+    });
+  // The connection to the runtime is kept open, and now and then it is reset as it is used again.
+  // What only reads is asked once more: else the browser would miss a file that the server has, and
+  // a new version with one file missing is not installed.
+  const answered = await ask().catch((error: unknown) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      throw error;
+    }
+    return ask();
+  });
+  const kept = Object.fromEntries(
+    [...answered.headers].filter(
+      ([name]) => !['content-encoding', 'content-length', 'transfer-encoding'].includes(name),
+    ),
+  );
+  // The hosting sends some addresses to others: those are under the folder too.
+  if (kept.location?.startsWith('/')) {
+    kept.location = `${base}${kept.location.slice(1)}`;
+  }
+  response.writeHead(answered.status, kept).end(Buffer.from(await answered.arrayBuffer()));
+}
+
 export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site> {
+  const behindWorker = process.env.BIVIO_E2E_WORKER === '1';
+  const workers = new Map<string, ReturnType<typeof startWorker>>();
+  const workerOf = (of: string) => {
+    let worker = workers.get(of);
+    if (!worker) {
+      worker = startWorker(of);
+      workers.set(of, worker);
+    }
+    return worker;
+  };
+  // Started before the first request, so that it is not what a test waits for.
+  if (behindWorker) {
+    await workerOf(folder);
+  }
   let root = folder;
   const lost = new Set<string>();
   let cut = false;
@@ -59,7 +132,7 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
       request.socket.destroy();
       return;
     }
-    const { pathname } = new URL(request.url ?? '/', 'http://127.0.0.1');
+    const { pathname, search } = new URL(request.url ?? '/', 'http://127.0.0.1');
     const file = normalize(pathname.slice(base.length) || 'index.html');
     if (!pathname.startsWith(base) || file.startsWith('..')) {
       response.writeHead(404).end();
@@ -72,6 +145,16 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
     }
     if (lost.has(file.replaceAll('\\', '/'))) {
       response.writeHead(404, { 'cache-control': 'public, max-age=31536000, immutable' }).end();
+      return;
+    }
+    if (behindWorker) {
+      const address = new URL(`/${pathname.slice(base.length)}${search}`, origin);
+      workerOf(root)
+        .then((worker) => pass(worker, address, base, request, response))
+        .catch((error: unknown) => {
+          console.error(error);
+          response.destroy();
+        });
       return;
     }
     readFile(join(root, file)).then(
@@ -106,10 +189,12 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
         server.closeAllConnections();
       }
     },
-    close: () =>
-      new Promise((resolve) => {
+    close: async () => {
+      await new Promise<void>((resolve) => {
         server.closeAllConnections();
         server.close(() => resolve());
-      }),
+      });
+      await Promise.all([...workers.values()].map(async (worker) => (await worker).close()));
+    },
   };
 }

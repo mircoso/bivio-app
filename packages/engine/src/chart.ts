@@ -3,6 +3,7 @@
  * reader has been to: nothing of any other is in it, not even that there is one.
  */
 import { holds } from './conditions';
+import { cornersOf, inside, type Corner } from './geometry';
 import type { MapDefinition, Story } from './schema';
 import type { GameState, Passage } from './state';
 import { passagesBetween, REDIRECT } from './places';
@@ -23,6 +24,18 @@ export interface ChartWay {
   walked: 'now' | 'earlier' | null;
   /** Known to the reader to be closed. */
   closed: boolean;
+  /** The points it is drawn through, from the first of its ends to the second. */
+  via?: Corner[];
+}
+
+/** A part of the picture that has been uncovered. */
+export interface ChartArea {
+  nameKey?: string;
+  corners: Corner[];
+  /** Uncovered in the game in progress; otherwise only in an earlier one. */
+  thisRun: boolean;
+  /** Uncovered by the page the reader is on, which they have just come to. */
+  fresh: boolean;
 }
 
 export interface Chart {
@@ -30,6 +43,11 @@ export interface Chart {
   /** Those of this game in the order it reached them, then those of earlier ones. */
   points: ChartPoint[];
   ways: ChartWay[];
+  /**
+   * Only for a map that declares areas: those uncovered, in the order they were. All the rest of the
+   * picture is to be covered.
+   */
+  areas?: ChartArea[];
 }
 
 /** The map of a game, or null for a book that has none. */
@@ -43,9 +61,32 @@ export function chartOf(story: Story, state: GameState): Chart | null {
     const places = sections.map((section) => order.indexOf(section)).filter((at) => at >= 0);
     return places.length === 0 ? null : Math.min(...places);
   };
+  const areas = map.areas
+    ?.flatMap(({ nameKey, shape, sections }) => {
+      const reached = firstAt(sections, visited);
+      if (reached === null) {
+        return [];
+      }
+      const now = firstAt(sections, state.visited);
+      const area: ChartArea = {
+        ...(nameKey !== undefined && { nameKey }),
+        corners: cornersOf(shape),
+        thisRun: now !== null,
+        fresh:
+          now !== null &&
+          now === state.visited.length - 1 &&
+          state.visited[now] === state.sectionId,
+      };
+      return [{ area, reached }];
+    })
+    .sort((a, b) => a.reached - b.reached)
+    .map(({ area }) => area);
+  /** On a map drawn by areas, a place is shown only where the picture is uncovered. */
+  const shown = ({ x, y }: { x: number; y: number }) =>
+    areas === undefined || areas.some(({ corners }) => inside(corners, x, y));
   const known = map.points
     .flatMap((point) => {
-      const reached = firstAt(point.sections, visited);
+      const reached = shown(point) ? firstAt(point.sections, visited) : null;
       return reached === null
         ? []
         : [{ point, reached, thisRun: firstAt(point.sections, state.visited) !== null }];
@@ -67,7 +108,7 @@ export function chartOf(story: Story, state: GameState): Chart | null {
   const now = walked(state.passages);
   const ever = walked([...state.memory.passages, ...state.passages]);
 
-  const ways = map.ways.flatMap(({ between: [a, b], closed }): ChartWay[] => {
+  const ways = map.ways.flatMap(({ between: [a, b], via, closed }): ChartWay[] => {
     const ends = [position.get(a), position.get(b)];
     if (ends[0] === undefined || ends[1] === undefined) {
       return [];
@@ -79,6 +120,7 @@ export function chartOf(story: Story, state: GameState): Chart | null {
         closed !== undefined &&
         closed.seenIn.some((section) => state.visited.includes(section)) &&
         (closed.while === undefined || holds(story, state, closed.while)),
+      ...(via && { via: ends[0] < ends[1] ? via : [...via].reverse() }),
     };
     return way.walked !== null || way.closed ? [way] : [];
   });
@@ -95,6 +137,7 @@ export function chartOf(story: Story, state: GameState): Chart | null {
       here: id === here ? 'at' : id === from ? 'from' : null,
     })),
     ways,
+    ...(areas && { areas }),
   };
 }
 

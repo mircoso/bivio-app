@@ -66,16 +66,22 @@ export function rulesOf(name: string, section: Section): Placed[] {
   ];
 }
 
+/** A condition and those inside it. */
+export function partsOf({ condition, path }: Placed): Placed[] {
+  const inner =
+    condition.type === 'all' || condition.type === 'any'
+      ? condition.of.flatMap((part, i) => partsOf({ condition: part, path: `${path}.of.${i}` }))
+      : condition.type === 'not'
+        ? partsOf({ condition: condition.condition, path: `${path}.condition` })
+        : [];
+  return [{ condition, path }, ...inner];
+}
+
 /** Every condition of the story, the ones inside other conditions included. */
 export function conditionsOf(story: Story): Placed[] {
   const found: Placed[] = [];
-  const add = ({ condition, path }: Placed) => {
-    found.push({ condition, path });
-    if (condition.type === 'all' || condition.type === 'any') {
-      condition.of.forEach((inner, i) => add({ condition: inner, path: `${path}.of.${i}` }));
-    } else if (condition.type === 'not') {
-      add({ condition: condition.condition, path: `${path}.condition` });
-    }
+  const add = (placed: Placed) => {
+    found.push(...partsOf(placed));
   };
   for (const [name, section] of Object.entries(story.sections)) {
     section.body?.forEach((fragment, i) => {

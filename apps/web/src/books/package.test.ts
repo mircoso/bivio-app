@@ -51,6 +51,38 @@ describe('the file of a book', () => {
   });
 });
 
+describe('the plan of a map', () => {
+  const mapped = {
+    ...story,
+    map: {
+      image: { src: 'images/plan.svg', altKey: 'title', width: 100, height: 100 },
+      points: [{ id: 'start', nameKey: 'title', x: 10, y: 10, sections: ['start'] }],
+      ways: [
+        { between: ['start', 'start'] },
+        { between: ['start', 'start'], closed: { seenIn: ['start'] } },
+      ],
+    },
+  };
+  const areas = [
+    { id: 'here', shape: { x: 0, y: 0, width: 100, height: 100 }, sections: ['start'] },
+  ];
+  const read = (plan?: unknown) =>
+    bookFromPackage({ ...content(), story: mapped, ...(plan !== undefined && { plan }) }, 'sample')
+      .story.map;
+
+  it('goes back into the map, each way with its own points', () => {
+    const map = read({ areas, via: [null, [[5, 5]]] });
+
+    expect(map?.areas).toEqual(areas);
+    expect(map?.ways[0]).not.toHaveProperty('via');
+    expect(map?.ways[1]).toMatchObject({ closed: { seenIn: ['start'] }, via: [[5, 5]] });
+  });
+
+  it('is not there in a file written before it, and the map is read', () => {
+    expect(read()).not.toHaveProperty('areas');
+  });
+});
+
 describe('the card of a book', () => {
   const card = {
     id: 'sample',

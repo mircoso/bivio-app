@@ -28,9 +28,11 @@ export interface LibraryData {
 
 /** The content of the file of a book, as written: it is checked when the book is read. */
 export interface BookPackage {
-  /** Without what `about` holds. */
+  /** Without what `about` and `plan` hold. */
   story: unknown;
   about?: unknown;
+  /** What was taken from the map of the story: see `plan.ts`. */
+  plan?: unknown;
   locales: Record<string, unknown>;
   /** The address of each picture, by the path the story declares it with. */
   pictures: Record<string, string>;

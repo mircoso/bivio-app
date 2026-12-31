@@ -92,6 +92,23 @@ solid or dashed as above, with a cross on the closed ones: never colour alone. N
 colour, so they read on any picture, and slide inwards near its edges. The list under it says the
 same places and ways.
 
+A map with areas is a drawing that uncovers itself. What has not been found is under a veil of the
+leaf colour, hatched with the rule colour so that it reads as missing paper and not as part of the
+drawing, with a soft edge; neither names, places nor ways exist under it, on screen or for a screen
+reader. A part seen only in earlier games shows through a light veil inside a dashed outline. Area
+names are serif italic on the leaf colour and give way to the names of places. Ways are drawn over
+the veil, so that they read at 3 to 1 in a part seen earlier too, and clipped to the uncovered
+areas, so that nothing shows on the rest; they are thicker than on a map shown whole, but not on a
+phone. The cross of a closed way is left out where it would fall on a covered part.
+
+Such a plan opens whole and as large as the panel allows: under the buttons it takes all the height
+there is, and the words that explain it come after. Where it is drawn narrow, only the places where
+the reader is and next to them are named. Names keep their place whichever way their words are
+written: the picture is not mirrored.
+
+A newly uncovered area fades in once, not under reduced motion. The list says which areas are
+uncovered.
+
 ## Waiting for a book
 
 The title of a book is there at once, from the library's card; under it "opening the book" until it
@@ -128,6 +145,15 @@ invitation is a panel in `leaf` below an ending, in the flow of the page: it cov
 appears while a book is being read, comes once a day at most and can be refused for good. A book for readers under 10 is never followed
 by it.
 
+## Adverts
+
+Off as published. When the house adverts are on, one stands after the first book of the library, if
+every book listed is for 14 and up, and one under the invitation at an ending of such a book, never
+where a book is read. Each is a box with a dashed edge,
+on the path but with no branch: it is not a way of the story. It always says «Advertisement», moves
+nothing when it arrives (its room is kept, taller where the column holds few letters), and has no
+motion of its own. None for readers under 14, and none on a screen shown with no network.
+
 ## Finding a book
 
 Under each title the library says what the book is: its genres, the age it is for and how long a
@@ -139,12 +165,29 @@ beside a cover, what is said of the book goes under it.
 
 ## For a beginning reader
 
-A book may ask for two things. The picture layout: the picture across the whole column, which widens
-to 40rem, then a short line in large type (1.5rem, line height 1.8), ways 3.5rem tall and well apart,
-and the tools below them, so that nothing comes between the picture and the words. Only the panels
-the book uses are offered. Capitals: the words of the book and what is pressed to go on are set in
-block capitals by the style alone; the tools, the dialogs, the invitation and the bar stay as they
-are. In the picture layout nothing to press is lower than 48px and nothing fades in.
+A book may ask for two things. The picture layout makes the page fit the screen: while reading, the
+bar and the title step aside; the picture takes at most a little over a quarter of the height, or
+stands beside the words on a screen wider than tall; the text is 1.375rem on a screen at least
+44rem tall and 1.25rem on a lower one (1.5rem on a large upright screen); on a low upright screen the
+picture gives up some height, more where there are three ways, so that they stay on it with the line
+of what has just changed; the ways are keys, one under the other, with an edge and a side that goes down when
+pressed. What has changed is said after the page. The tools are below: the sheet, which
+comes over the page, the map (the drawing and the way to close it) and one button for grown-ups, whose panel offers the way out first
+and shows saving, starting again and the library only after a second press; on the page of the book
+saving, starting again and forgetting are behind the same button. Nothing to press is
+lower than 48px, nothing fades in, no word is hyphenated. Capitals: the words of the book and what
+is pressed to go on are set in block capitals by the style alone; the tools, the dialogs, the
+invitation and the bar stay as they are. A book's sounds are larger or smaller and heavier than the
+words around them.
+
+## Opinions
+
+A page of its own, reached from the page of a book and from its endings, never in the way of the
+reading. What is kept, that it is read before it appears and that nothing personal should be written
+stand above the form, before the first word is typed. One form at a time, under the button that
+opened it; the stars are radio buttons, not a drawing. What gives the story away is closed until
+opened. The average is an addition: its line is kept empty until it arrives, so nothing moves, and
+nothing is said of it when it cannot be had.
 
 ## Motion
 

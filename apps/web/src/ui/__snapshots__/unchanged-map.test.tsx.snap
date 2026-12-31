@@ -1,0 +1,86 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the map of a book with no areas > is drawn as it was, with places of this game and of an earlier one 1`] = `
+"<dialog class="drawer" data-panel="map" aria-labelledby="ID" open="" style="scroll-padding-block-start: 0px;">
+<header class="drawer-head">
+<h2 id="ID">Mappa</h2>
+<button type="button" class="quiet">Chiudi</button>
+</header>
+<div class="row map-tools">
+<button type="button" class="quiet">Elenco</button>
+<button type="button" class="quiet">Centra su di me</button>
+<button type="button" class="quiet" disabled="">Riduci</button>
+<button type="button" class="quiet">Ingrandisci</button>
+</div>
+<p class="aside">Linea piena: via percorsa in questa partita. Tratteggiata: in partite precedenti. Con una ✕: chiusa.</p>
+<div class="chart" role="group" aria-label="Disegno della mappa" tabindex="0">
+<div class="chart-canvas" style="inline-size: 100%; aspect-ratio: 800 / 600;">
+<img alt="Pianta disegnata di un borgo: strade, tetti e un prato." lang="it" dir="ltr" src="assets/img/town.svg">
+<div aria-hidden="true">
+<svg viewBox="0 0 800 600" preserveAspectRatio="none" focusable="false">
+<g>
+<line class="chart-halo" x1="400" y1="300" x2="150" y2="480">
+</line>
+<line data-walked="now" x1="400" y1="300" x2="150" y2="480">
+</line>
+</g>
+<g>
+<line class="chart-halo" x1="400" y1="300" x2="120" y2="130">
+</line>
+<line data-walked="earlier" x1="400" y1="300" x2="120" y2="130">
+</line>
+</g>
+</svg>
+<span class="chart-cross" style="inset-inline-start: 34.375%; inset-block-start: 65%;">
+</span>
+<div class="chart-place" data-here="at" data-earlier="false" style="inset-inline-start: 50%; inset-block-start: 50%;">
+<span class="chart-dot">
+</span>
+<span class="chart-name" style="transform: translateX(-50%);">
+<span lang="it" dir="ltr">La piazza</span>
+</span>
+</div>
+<div class="chart-place" data-earlier="false" style="inset-inline-start: 18.75%; inset-block-start: 80%;">
+<span class="chart-dot">
+</span>
+<span class="chart-name" style="transform: translateX(-18.75%);">
+<span lang="it" dir="ltr">Il frutteto</span>
+</span>
+</div>
+<div class="chart-place" data-earlier="true" style="inset-inline-start: 15%; inset-block-start: 21.666666666666668%;">
+<span class="chart-dot">
+</span>
+<span class="chart-name" style="transform: translateX(-15%);">
+<span lang="it" dir="ltr">Il forno</span>
+</span>
+</div>
+</div>
+</div>
+</div>
+<div class="visually-hidden">
+<h3 id="ID">Questa partita</h3>
+<ol aria-labelledby="ID">
+<li aria-current="location">
+<span lang="it" dir="ltr">La piazza</span>
+<strong> · sei qui</strong>
+</li>
+<li>
+<span lang="it" dir="ltr">Il frutteto</span>
+</li>
+</ol>
+<h3 id="ID">Viste in partite precedenti</h3>
+<ul aria-labelledby="ID">
+<li>
+<span lang="it" dir="ltr">Il forno</span>
+</li>
+</ul>
+<h3 id="ID">Vie</h3>
+<ul aria-labelledby="ID">
+<li>
+<span lang="it" dir="ltr">La piazza</span> – <span lang="it" dir="ltr">Il frutteto</span> · percorsa · chiusa</li>
+<li>
+<span lang="it" dir="ltr">La piazza</span> – <span lang="it" dir="ltr">Il forno</span> · percorsa in una partita precedente</li>
+</ul>
+</div>
+</dialog>"
+`;

@@ -10,8 +10,9 @@ export {
   type SaveErrorCode,
   type StoryFormatErrorCode,
 } from './errors';
-export { chartOf, type Chart, type ChartPoint, type ChartWay } from './chart';
+export { chartOf, type Chart, type ChartArea, type ChartPoint, type ChartWay } from './chart';
 export { contrast, MIN_CONTRAST, TEXT_PAIRS } from './colour';
+export { inside, type Corner } from './geometry';
 export { GENRES, type Genre } from './genres';
 export { isLanguageTag } from './language';
 export {
@@ -25,6 +26,8 @@ export {
   serializeMemory,
 } from './memory';
 export { parseLocale, parseStory } from './parse';
+export { OWN_WORDS } from './own-words';
+export { splitSounds, type Piece, type Sounds } from './sounds';
 export { loadSave, SAVE_VERSION, serializeSave } from './save';
 export { isEndedSave } from './save-status';
 export {

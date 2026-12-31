@@ -1,0 +1,14 @@
+{
+  "label": "Pubblicità",
+  "name": "Pubblicità: {{title}}",
+  "book": { "text": "Un altro libro di bivio, da leggere qui." },
+  "ad": {
+    "donate": { "title": "Offri un caffè", "text": "Aiuta a portare avanti bivio." }
+  },
+  "without": {
+    "about": { "support": "bivio è gratuito." },
+    "support": {
+      "invite": "bivio è gratuito. Se il libro ti è piaciuto, un caffè aiuta a portarlo avanti."
+    }
+  }
+}

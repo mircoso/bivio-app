@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { IMAGE_EXTENSIONS } from '@bivio/engine/check';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PAGE_COLOURS } from '../build/colours';
 import { appHead } from '../build/pages';
-import { KEPT_OFFLINE, PICTURE_EXTENSIONS } from '../build/library';
+import { contributionsOf, KEPT_OFFLINE, libraryPlugin, PICTURE_EXTENSIONS } from '../build/library';
 
 describe('the types of picture', () => {
   it('are the same for story-check and for the build, in the same case', () => {
@@ -41,5 +42,46 @@ describe('the head of the page', () => {
       rel: 'apple-touch-icon',
       href: './icons/apple-touch-icon.png',
     });
+  });
+});
+
+describe('the list of the books for the server', () => {
+  const stories = fileURLToPath(new URL('../../../stories', import.meta.url));
+  const emitted = async (publish: boolean) => {
+    const files = new Map<string, string>();
+    const plugin = libraryPlugin([stories], { publish });
+    const bundle = plugin.generateBundle as unknown as (this: object) => Promise<void>;
+    await bundle.call({
+      emitFile: (file: { fileName: string; source: string }) =>
+        files.set(file.fileName, file.source),
+    });
+    return files;
+  };
+
+  it('is part of the published build, and says of each book only whether it takes opinions', async () => {
+    const list = JSON.parse((await emitted(true)).get('known-books.json') ?? 'null') as Record<
+      string,
+      unknown
+    >;
+
+    expect(list['glasshouse-night']).toBe(true);
+    expect(Object.values(list).every((open) => typeof open === 'boolean')).toBe(true);
+    // Not one of the files the app keeps on the device.
+    expect(KEPT_OFFLINE).not.toContain('json');
+  });
+
+  it('closes the books for young children', () => {
+    const books = [
+      { id: 'any' },
+      { id: 'six', audience: { minAge: 6 } },
+      { id: 'nine', audience: { minAge: 9 } },
+      { id: 'ten', audience: { minAge: 10 } },
+    ];
+
+    expect(contributionsOf(books)).toEqual({ any: true, six: false, nine: false, ten: true });
+  });
+
+  it('is not part of the worker of the page', async () => {
+    expect([...(await emitted(false)).keys()]).toEqual([]);
   });
 });

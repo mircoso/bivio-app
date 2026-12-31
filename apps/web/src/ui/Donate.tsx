@@ -3,11 +3,20 @@ import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Donation } from '../support/donation';
 import { DONATE_URL, OUTSIDE } from '../support/links';
+import { useCounter } from './counting';
 
 export function DonateLink() {
   const { t } = useTranslation();
+  const counter = useCounter();
   return (
-    <a className="donate" href={DONATE_URL} {...OUTSIDE}>
+    <a
+      className="donate"
+      href={DONATE_URL}
+      {...OUTSIDE}
+      onClick={counter.donate}
+      // The middle button opens the link too, and says so apart.
+      onAuxClick={(event) => event.button === 1 && counter.donate()}
+    >
       {t('support.link')}
     </a>
   );

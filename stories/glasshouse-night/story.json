@@ -200,6 +200,329 @@
     "damageToEnemy": 2,
     "damageToPlayer": 2
   },
+  "map": {
+    "image": {
+      "src": "images/map.webp",
+      "altKey": "map.alt",
+      "width": 900,
+      "height": 1200
+    },
+    "points": [
+      {
+        "id": "gate",
+        "nameKey": "map.point.gate",
+        "x": 450,
+        "y": 1084,
+        "sections": ["start"]
+      },
+      {
+        "id": "desk",
+        "nameKey": "map.point.desk",
+        "x": 150,
+        "y": 930,
+        "sections": ["office", "logbook", "cracked-pot"]
+      },
+      {
+        "id": "basin",
+        "nameKey": "map.point.basin",
+        "x": 450,
+        "y": 722,
+        "sections": [
+          "glasshouse",
+          "vigil",
+          "swaddle",
+          "daybreak",
+          "bloom",
+          "leaves",
+          "frost",
+          "heir"
+        ]
+      },
+      {
+        "id": "ladder",
+        "nameKey": "map.point.ladder",
+        "x": 522,
+        "y": 578,
+        "sections": ["ladder", "vent-fixed", "fall"]
+      },
+      {
+        "id": "ferns",
+        "nameKey": "map.point.ferns",
+        "x": 320,
+        "y": 570,
+        "sections": ["ferns"]
+      },
+      {
+        "id": "seedlings",
+        "nameKey": "map.point.seedlings",
+        "x": 430,
+        "y": 166,
+        "sections": ["seedlings"]
+      },
+      {
+        "id": "stove",
+        "nameKey": "map.point.stove",
+        "x": 122,
+        "y": 212,
+        "sections": ["shed", "numb"]
+      },
+      {
+        "id": "boiler",
+        "nameKey": "map.point.boiler",
+        "x": 786,
+        "y": 796,
+        "sections": ["boiler-room", "furnace", "pilot", "lit"]
+      },
+      {
+        "id": "wheel",
+        "nameKey": "map.point.wheel",
+        "x": 734,
+        "y": 870,
+        "sections": ["wheel", "wheel-oiled", "wheel-open", "valves", "hiss", "frozen-hands"]
+      },
+      {
+        "id": "channel",
+        "nameKey": "map.point.channel",
+        "x": 770,
+        "y": 310,
+        "sections": ["root-cellar"]
+      },
+      {
+        "id": "tap",
+        "nameKey": "map.point.tap",
+        "x": 744,
+        "y": 500,
+        "sections": ["seed-tin"]
+      }
+    ],
+    "ways": [
+      {
+        "between": ["gate", "desk"],
+        "via": [
+          [300, 1000],
+          [250, 1000],
+          [204, 972]
+        ]
+      },
+      {
+        "between": ["desk", "basin"],
+        "via": [
+          [250, 918],
+          [400, 926],
+          [450, 890]
+        ]
+      },
+      {
+        "between": ["basin", "ladder"],
+        "via": [
+          [522, 704],
+          [560, 630]
+        ]
+      },
+      {
+        "between": ["basin", "ferns"],
+        "via": [
+          [372, 694],
+          [358, 600]
+        ]
+      },
+      {
+        "between": ["basin", "seedlings"],
+        "via": [
+          [372, 694],
+          [350, 620],
+          [372, 540],
+          [430, 470],
+          [430, 300]
+        ]
+      },
+      {
+        "between": ["basin", "stove"],
+        "via": [
+          [372, 694],
+          [350, 620],
+          [372, 540],
+          [430, 470],
+          [430, 372],
+          [198, 372],
+          [174, 336],
+          [174, 298]
+        ]
+      },
+      {
+        "between": ["basin", "boiler"],
+        "via": [
+          [530, 700],
+          [580, 650],
+          [650, 650],
+          [700, 650],
+          [736, 704]
+        ]
+      },
+      {
+        "between": ["boiler", "wheel"]
+      },
+      {
+        "between": ["wheel", "basin"],
+        "via": [
+          [732, 704],
+          [700, 650],
+          [650, 650],
+          [580, 650],
+          [530, 700]
+        ]
+      },
+      {
+        "between": ["basin", "channel"],
+        "via": [
+          [530, 700],
+          [590, 620],
+          [600, 360],
+          [618, 300],
+          [640, 262],
+          [680, 232],
+          [720, 218],
+          [770, 218]
+        ]
+      },
+      {
+        "between": ["channel", "tap"],
+        "via": [[770, 476]]
+      },
+      {
+        "between": ["tap", "basin"],
+        "via": [
+          [770, 476],
+          [770, 218],
+          [720, 218],
+          [680, 232],
+          [640, 262],
+          [618, 300],
+          [600, 360],
+          [590, 620],
+          [530, 700]
+        ]
+      }
+    ],
+    "areas": [
+      {
+        "id": "entrance",
+        "nameKey": "map.area.entrance",
+        "shape": {
+          "x": 250,
+          "y": 956,
+          "width": 410,
+          "height": 236
+        },
+        "sections": ["start"]
+      },
+      {
+        "id": "office",
+        "nameKey": "map.area.office",
+        "shape": {
+          "x": 52,
+          "y": 752,
+          "width": 198,
+          "height": 296
+        },
+        "sections": ["office", "logbook", "cracked-pot"]
+      },
+      {
+        "id": "glasshouse",
+        "nameKey": "map.area.glasshouse",
+        "shape": {
+          "x": 244,
+          "y": 294,
+          "width": 416,
+          "height": 672
+        },
+        "sections": [
+          "glasshouse",
+          "ladder",
+          "vent-fixed",
+          "fall",
+          "ferns",
+          "vigil",
+          "swaddle",
+          "daybreak",
+          "bloom",
+          "leaves",
+          "frost",
+          "heir"
+        ]
+      },
+      {
+        "id": "north",
+        "nameKey": "map.area.north",
+        "shape": [
+          [264, 300],
+          [264, 146],
+          [304, 94],
+          [382, 68],
+          [526, 68],
+          [626, 94],
+          [668, 150],
+          [668, 300]
+        ],
+        "sections": ["seedlings"]
+      },
+      {
+        "id": "shed",
+        "nameKey": "map.area.shed",
+        "shape": [
+          [56, 116],
+          [224, 116],
+          [224, 320],
+          [250, 340],
+          [250, 400],
+          [170, 400],
+          [170, 324],
+          [56, 324]
+        ],
+        "sections": ["shed", "numb"]
+      },
+      {
+        "id": "boiler",
+        "nameKey": "map.area.boiler",
+        "shape": {
+          "x": 650,
+          "y": 584,
+          "width": 210,
+          "height": 384
+        },
+        "sections": [
+          "boiler-room",
+          "wheel",
+          "wheel-oiled",
+          "wheel-open",
+          "valves",
+          "hiss",
+          "furnace",
+          "pilot",
+          "lit",
+          "frozen-hands"
+        ]
+      },
+      {
+        "id": "cellar",
+        "nameKey": "map.area.cellar",
+        "shape": [
+          [668, 150],
+          [854, 150],
+          [854, 562],
+          [690, 562],
+          [690, 300],
+          [668, 300],
+          [668, 256],
+          [636, 300],
+          [604, 300],
+          [604, 290],
+          [668, 216]
+        ],
+        "sections": ["root-cellar", "seed-tin"]
+      }
+    ]
+  },
   "sections": {
     "start": {
       "type": "input",

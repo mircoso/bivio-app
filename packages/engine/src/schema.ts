@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { GENRES } from './genres';
+import { cornersOf, surfaceOf } from './geometry';
 import { isLanguageTag } from './language';
 
 export const STORY_FORMAT_VERSION = 1;
@@ -148,6 +149,8 @@ export type Picture = z.output<typeof image>;
 const fragment = z.strictObject({ textKey, when: condition.optional() });
 
 const sectionBase = {
+  /** The chapter the section belongs to: given in every section of a book that has chapters. */
+  chapter: id.optional(),
   /** A short name of the place, for a map of where the reader has been. */
   titleKey: textKey.optional(),
   /** A section has either one `textKey` or a `body` of fragments, shown in order. */
@@ -158,10 +161,11 @@ const sectionBase = {
   /** The scene as the protagonist sees it, shown with the page. Best at 16:9. */
   image: image.optional(),
   /**
-   * Effects of entering the section. On arriving, in this order: the effects of the way taken, the
-   * section counts as visited, these effects, the thresholds (those of stats, then those of the
-   * calendar), then an ending ends the game or a fight begins. The target of a threshold is entered
-   * when the reader goes on, not before. Loading a saved game applies nothing again.
+   * Effects of entering the section. On arriving, in this order: the effects of the way taken, what
+   * a chapter that begins here does not carry is put back, the section counts as visited, these
+   * effects, the thresholds (those of stats, then those of the calendar), then an ending ends the
+   * game or a fight begins. The target of a threshold is entered when the reader goes on, not
+   * before. Loading a saved game applies nothing again.
    */
   onEnter: effects,
 };
@@ -208,6 +212,9 @@ const section = z.discriminatedUnion('type', [
  * - An ending reached through a redirect is final. An ending reached by the reader's own action
  *   gives way to a threshold that holds.
  * - On arriving at the defeat section of a combat, the thresholds of the health stat are skipped.
+ * - In a book with chapters a threshold works only in the chapter of its target. One whose target
+ *   is the start of a chapter after the first brings the reader into it: it works in all the
+ *   chapters before, and not in the one it opens.
  */
 const trigger = z
   .strictObject({ atLeast: integer.optional(), atMost: integer.optional(), to: id })
@@ -235,7 +242,7 @@ const stat = z
  * unless one is named. It holds from then on, however many slots an effect skips.
  *
  * - Looked at when the thresholds of the stats are, after all of them, in the declared order, with
- *   the same rules about redirects and endings: see `trigger`.
+ *   the same rules about redirects, endings and chapters: see `trigger`.
  * - It is served once in a game, since time cannot be put back: it is spent when the reader is in
  *   its target while it holds, whether it sent them there or not. So it cannot loop, and it does
  *   nothing to a reader who is already there.
@@ -270,9 +277,39 @@ const mapPoint = z.strictObject({
   sections: z.array(id).min(1),
 });
 
+/** A point of the picture, as `[x, y]` from the top left corner. */
+const corner = z.tuple([z.number(), z.number()]);
+
+/** A polygon by its corners, or a rectangle by its top left corner and its size. */
+const areaShape = z
+  .union([
+    z.array(corner).min(3),
+    z.strictObject({
+      x: z.number(),
+      y: z.number(),
+      width: z.number().positive(),
+      height: z.number().positive(),
+    }),
+  ])
+  .refine((shape) => surfaceOf(cornersOf(shape)) > 0, 'The shape has no surface');
+
+/**
+ * A part of the picture, covered until the reader has been in one of its pages: what is in it is not
+ * shown, and nothing is said of it.
+ */
+const mapArea = z.strictObject({
+  id,
+  /** The name of the room or of the region, when it has one to show. */
+  nameKey: textKey.optional(),
+  shape: areaShape,
+  sections: z.array(id).min(1),
+});
+
 /** A way between two places, gone either way round. */
 const mapWay = z.strictObject({
   between: z.tuple([id, id]),
+  /** The points the drawing of the way goes through, from the first place to the second. */
+  via: z.array(corner).min(1).optional(),
   /**
    * Shown as closed once the reader has been, in this game, on one of the pages that show it is,
    * and for as long as `while` holds, when given.
@@ -285,8 +322,59 @@ const map = z.strictObject({
   image: image.extend({ width: positive, height: positive }),
   points: z.array(mapPoint).min(1),
   ways: z.array(mapWay).default([]),
+  /** Without them the whole picture is shown from the first opening. */
+  areas: z.array(mapArea).min(1).optional(),
 });
 export type MapDefinition = z.output<typeof map>;
+
+/**
+ * How much of a stat or of an item is carried into a chapter: the value is lowered to the highest
+ * of the steps it reaches, or to the least there can be (the `min` of the stat, none of the item)
+ * when it reaches none. One step of 1 carries whether there is any: a debt becomes a yes or a no.
+ */
+const carriedStat = z.union([
+  id,
+  z.strictObject({ stat: id, steps: z.array(integer).min(1).max(1000) }),
+]);
+const carriedItem = z.union([
+  id,
+  z.strictObject({ item: id, steps: z.array(positive).min(1).max(1000) }),
+]);
+
+/**
+ * What the reader takes into a chapter from those before it. Everything else is, there, as when a
+ * game starts: stats at their `initial` value, no items, no keywords, no answers, the first moment
+ * of the calendar. Fewer things, and fewer values of each, make the next chapter cheaper to check.
+ */
+const carries = z.strictObject({
+  /** By name, whole; or with the steps their value is lowered to. */
+  stats: z.array(carriedStat).default([]),
+  items: z.array(carriedItem).default([]),
+  keywords: z.array(id).default([]),
+  variables: z.array(id).default([]),
+  /** The day and its slot. */
+  calendar: z.boolean().default(false),
+  /**
+   * Sections of chapters before, about which `visited` goes on answering here. Every chapter in
+   * between carries them too.
+   */
+  visited: z.array(id).default([]),
+});
+
+/**
+ * A part of the book that is entered once and never gone back to, in the order of the list: ways
+ * lead to sections of the same chapter, or to the `start` of a later one. `carries` is what it takes
+ * from the chapters before, whichever the reader comes from; the first has nothing to take.
+ *
+ * - `visited` asks about the sections of the chapter the reader is in, and about those it carries: it
+ *   does not hold for any other. The places and the ways of the game are kept all the same, for the
+ *   map.
+ * - What lasts across games (endings, secrets, places ever visited) has nothing to do with chapters.
+ * - Which thresholds work in a chapter is said on `trigger`; those of the calendar that have been
+ *   served are forgotten with the chapter, where they cannot apply again.
+ */
+const chapter = z.strictObject({ id, titleKey: textKey, start: id, carries: carries.prefault({}) });
+export type Chapter = z.output<typeof chapter>;
 
 /** One round: each side rolls and adds its attack; the lower total takes damage. */
 const combatRules = z.strictObject({
@@ -332,6 +420,18 @@ const genres = z
 const audience = z.strictObject({ minAge: z.int().min(3).max(18) });
 export type Audience = z.output<typeof audience>;
 
+const soundList = z
+  .array(z.string().refine((word) => word.trim() !== '', 'A sound says nothing'))
+  .min(1);
+
+/** Words of the texts shown larger or smaller than the others, written as they are in the texts. */
+const sounds = z
+  .strictObject({ big: soundList.optional(), small: soundList.optional() })
+  .refine(
+    ({ big = [], small = [] }) => !big.some((word) => small.includes(word)),
+    'A sound is both big and small',
+  );
+
 export const storySchema = z.strictObject({
   formatVersion: z.literal(STORY_FORMAT_VERSION),
   id,
@@ -353,6 +453,7 @@ export const storySchema = z.strictObject({
    * first. The texts are written as usual.
    */
   letters: z.literal('capitals').optional(),
+  sounds: sounds.optional(),
   /** How long one reading lasts, from the start to an ending. */
   readingMinutes: z.int().min(1).max(6000).optional(),
   start: id,
@@ -372,6 +473,11 @@ export const storySchema = z.strictObject({
    * and a group with no choice to show is left out.
    */
   groups: z.array(z.strictObject({ id, titleKey: textKey })).default([]),
+  /**
+   * The chapters, in the order they are read. A book with none is one piece; in one that has them
+   * every section names its own.
+   */
+  chapters: z.array(chapter).default([]),
   /** Names a section can use to describe its atmosphere. */
   moods: z.array(id).default([]),
   /** How the reader looks in a mood; a mood without a theme looks as usual. */

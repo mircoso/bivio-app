@@ -1,17 +1,18 @@
 /** Static checks of a book, for authors and applications. It reads data only, never files. */
 import { toIssues, unsupportedVersion } from '../parse';
 import { findReferenceIssues } from '../references';
-import { storySchema, type Story } from '../schema';
+import { storySchema, type Section, type Story } from '../schema';
+import { carriedFindings, stepFindings } from './carried';
 import { choiceFindings } from './choices';
 import { declarationFindings } from './declarations';
-import { DEFAULT_MAX_STATES, explore } from './explore';
+import { DEFAULT_MAX_STATES, explore, type ChapterExploration } from './explore';
 import { finding, type CheckFinding } from './findings';
 import { graphFindings } from './graph';
 import { imageFindings, type PictureSize } from './images';
 import { lettersFindings, layoutFindings } from './layout';
 import { readingTime, type Reading } from './reading';
-import { mapFindings, mapPictureFindings } from './map';
-import { nothingExercised, playAtRandom, playWalkthroughs } from './play';
+import { hiddenAreaFindings, mapFindings, mapPictureFindings } from './map';
+import { nothingExercised, playAtRandom, playWalkthroughs, type Exercised } from './play';
 import { textFindings } from './texts';
 import { themeFindings } from './themes';
 import { triggerFindings } from './triggers';
@@ -105,11 +106,23 @@ export interface Count {
   total: number;
 }
 
+/** What walkthroughs and random games have gone through, of a book or of a chapter. */
+export interface Coverage {
+  sections: Count;
+  choices: Count;
+  endings: Count;
+}
+
+export interface ChapterReport extends ChapterExploration {
+  coverage: Coverage | null;
+}
+
 export interface Review {
   findings: CheckFinding[];
   /** What was done to find them: null when the story could not be played. */
   report: {
     states: number;
+    /** Allowed in the book or, for a book in chapters, in each of them. */
     maxStates: number;
     complete: boolean;
     walkthroughs: { passed: number; total: number } | null;
@@ -118,7 +131,9 @@ export interface Review {
      * What walkthroughs and random games have gone through: null when there were none of either.
      * Having been played says nothing of the games that were not.
      */
-    coverage: { sections: Count; choices: Count; endings: Count } | null;
+    coverage: Coverage | null;
+    /** The same chapter by chapter, for a book that has them. */
+    chapters: ChapterReport[] | null;
     /** What a reading comes to, from the walkthroughs: null when there are none to go by. */
     reading: Reading | null;
   } | null;
@@ -126,6 +141,31 @@ export interface Review {
 
 /** Games played at random when the exploration is incomplete and no number is asked for. */
 const DEFAULT_RANDOM_GAMES = 1000;
+
+/** How much of the sections that are `among` those asked for has been played. */
+function coverageOf(
+  story: Story,
+  exercised: Exercised,
+  among: (section: Section) => boolean = () => true,
+): Coverage {
+  const sections = Object.entries(story.sections).filter(([, section]) => among(section));
+  const names = new Set(sections.map(([name]) => name));
+  const choices = sections.flatMap(([name, section]) =>
+    section.type === 'choices' ? section.choices.map(({ id }) => `${name}.${id}`) : [],
+  );
+  const endings = sections.flatMap(([, section]) =>
+    section.type === 'ending' ? [section.ending] : [],
+  );
+  const count = (all: ReadonlySet<string>, done: ReadonlySet<string>): Count => ({
+    done: [...all].filter((name) => done.has(name)).length,
+    total: all.size,
+  });
+  return {
+    sections: count(names, exercised.sections),
+    choices: count(new Set(choices), exercised.choices),
+    endings: count(new Set(endings), exercised.endings),
+  };
+}
 
 interface Played extends Review {
   /** The text keys read along each walkthrough. */
@@ -142,6 +182,7 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Pla
     ...references,
     ...intervalFindings(story),
     ...quantityFindings(story),
+    ...stepFindings(story),
     ...graph,
     ...choiceFindings(story),
     ...triggerFindings(story),
@@ -149,6 +190,20 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Pla
     ...themeFindings(story),
     ...mapFindings(story),
   ];
+  const unentered = (found: readonly CheckFinding[]) =>
+    new Set(
+      found.flatMap(({ code, location, details }) => {
+        if (code === 'unreachable-section' || code === 'section-never-entered') {
+          return [location.path.slice('sections.'.length)];
+        }
+        // Nothing is said of the pages of such a chapter one by one.
+        return code === 'chapter-never-entered'
+          ? Object.keys(story.sections).filter(
+              (name) => story.sections[name]?.chapter === details.chapter,
+            )
+          : [];
+      }),
+    );
   // A story with broken references cannot be played.
   if (references.length > 0) {
     return { findings, report: null, read: [] };
@@ -164,15 +219,14 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Pla
   const locked = new Set(
     explored.findings.flatMap((f) => (f.code === 'soft-lock' ? [f.location.path] : [])),
   );
-  const choicesOf = Object.values(story.sections).map((section) =>
-    section.type === 'choices' ? section.choices.length : 0,
-  );
+  const played = walked !== null || games > 0;
 
   return {
     read: walked?.read ?? [],
     findings: [
       ...findings,
       ...explored.findings,
+      ...hiddenAreaFindings(story, unentered([...graph, ...explored.findings])),
       ...stuck.filter((found) => !locked.has(found.location.path)),
       ...(walked?.findings ?? []),
     ],
@@ -183,23 +237,19 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Pla
       walkthroughs: walked && { passed: walked.passed, total: walked.total },
       random: games > 0 ? { games, seed } : null,
       reading: null,
-      coverage:
-        walked === null && games === 0
-          ? null
-          : {
-              sections: {
-                done: exercised.sections.size,
-                total: Object.keys(story.sections).length,
-              },
-              choices: {
-                done: exercised.choices.size,
-                total: choicesOf.reduce((sum, count) => sum + count, 0),
-              },
-              endings: {
-                done: exercised.endings.size,
-                total: Object.keys(story.endings).length,
-              },
-            },
+      coverage: played
+        ? {
+            ...coverageOf(story, exercised),
+            endings: { done: exercised.endings.size, total: Object.keys(story.endings).length },
+          }
+        : null,
+      chapters:
+        explored.chapters?.map((chapter) => ({
+          ...chapter,
+          coverage: played
+            ? coverageOf(story, exercised, (section) => section.chapter === chapter.id)
+            : null,
+        })) ?? null,
     },
   };
 }
@@ -241,6 +291,7 @@ export function reviewStory(
   return {
     findings: [
       ...reviewed.findings,
+      ...(reviewed.report ? carriedFindings(parsed.data, locales) : []),
       ...(files ? imageFindings(parsed.data, files) : []),
       ...(pictureSizes ? mapPictureFindings(parsed.data, pictureSizes) : []),
       ...layoutFindings(parsed.data, locales),
@@ -257,5 +308,15 @@ export function checkStory(source: BookSource, options: CheckOptions = {}): Chec
   return reviewStory(source, options).findings;
 }
 
+/**
+ * A book that does not say from what age it is, is treated as one for adults. Whoever publishes it
+ * is told; the check of a story does not ask, as it asks nothing of the other details.
+ */
+export function audienceFindings(story: unknown): CheckFinding[] {
+  const parsed = storySchema.safeParse(story);
+  return parsed.success && !parsed.data.audience ? [finding('no-audience', 'audience.minAge')] : [];
+}
+
 export { duplicateKeyFindings, findDuplicateKeys } from './duplicates';
+export type { Multiplier, Thing } from './entries';
 export type { CheckCode, CheckFinding, CheckLevel, CheckLocation } from './findings';

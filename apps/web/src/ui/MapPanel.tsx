@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BookText } from '../books/catalogue';
 import type { MapData, MapNode } from '../game/map';
+import { OWN, useOwnWords } from './own-words';
 import { Panel } from './Panel';
 import { useBookWords } from './words';
 
@@ -28,6 +29,7 @@ export interface MapPanelProps {
 export function MapPanel({ data, text, onClose }: MapPanelProps) {
   const { t } = useTranslation();
   const { marks } = useBookWords(text);
+  const own = useOwnWords(text);
   const [asList, setAsList] = useState(false);
   const [zoom, setZoom] = useState(ZOOMS.indexOf(1));
   const here = useRef<HTMLDivElement>(null);
@@ -59,7 +61,7 @@ export function MapPanel({ data, text, onClose }: MapPanelProps) {
   const earlier = data.nodes.filter((node) => !node.thisRun);
 
   return (
-    <Panel title={t('map.title')} name={PANEL_NAME} onClose={onClose}>
+    <Panel title={own(OWN.mapTitle, t('map.title'))} name={PANEL_NAME} onClose={onClose}>
       <div className="row map-tools">
         <button type="button" className="quiet" onClick={() => setAsList(!asList)}>
           {t(asList ? 'map.showDrawing' : 'map.showList')}

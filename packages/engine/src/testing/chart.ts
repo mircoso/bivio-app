@@ -52,3 +52,55 @@ export function town(overrides: Record<string, unknown> = {}): Record<string, un
     },
   );
 }
+
+/**
+ * The town split in four areas, one for each place: `bridge`, a page between two places, is part of
+ * the area of the tower. The ways from the square stay within the areas of their two ends.
+ */
+export const townAreas = [
+  {
+    id: 'green',
+    nameKey: 'area.green',
+    shape: { x: 250, y: 0, width: 300, height: 400 },
+    sections: ['start', 'washed', 'home'],
+  },
+  {
+    id: 'west',
+    nameKey: 'area.west',
+    shape: { x: 0, y: 0, width: 250, height: 400 },
+    sections: ['mill'],
+  },
+  {
+    id: 'east',
+    shape: [
+      [550, 0],
+      [800, 0],
+      [800, 400],
+      [550, 400],
+    ],
+    sections: ['bridge', 'tower'],
+  },
+  {
+    id: 'south',
+    nameKey: 'area.south',
+    shape: { x: 250, y: 400, width: 300, height: 200 },
+    sections: ['cellar'],
+  },
+];
+
+/** The town drawn by areas, without the way from the mill to the tower, which crosses the square. */
+export function areaTown(
+  change: Record<string, unknown> = {},
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const { map, ...document } = town(overrides) as { map: { ways: { between: string[] }[] } };
+  return {
+    ...document,
+    map: {
+      ...map,
+      ways: map.ways.filter(({ between }) => between.join(' ') !== 'mill tower'),
+      areas: townAreas,
+      ...change,
+    },
+  };
+}

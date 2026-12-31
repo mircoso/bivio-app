@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "id": "short-night",
+  "baseLanguage": "it",
+  "titleKey": "title",
+  "descriptionKey": "description",
+  "audience": { "minAge": 14 },
+  "start": "door",
+  "stats": {},
+  "items": {},
+  "keywords": [],
+  "endings": { "out": { "titleKey": "ending.out" } },
+  "sections": {
+    "door": {
+      "type": "choices",
+      "textKey": "door.text",
+      "choices": [{ "id": "open", "textKey": "door.open", "to": "out" }]
+    },
+    "out": { "type": "ending", "textKey": "out.text", "ending": "out" }
+  }
+}

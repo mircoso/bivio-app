@@ -7,8 +7,11 @@ import { bookText, type Catalogue, type Listing } from '../books/listing';
 import { skippedUiFiles } from '../i18n';
 import type { SaveStore } from '../saves/store';
 import type { Install } from '../pwa/install';
+import { libraryAge } from '../support/adRules';
+import { AdSlot } from './AdSlot';
 import { useArrival } from './arrival';
 import { BookFacts } from './BookFacts';
+import { BookRating } from './BookRating';
 import { Filters } from './Filters';
 import { InstallHint } from './InstallHint';
 import { LanguageSelect, type LanguageProps } from './LanguageSelect';
@@ -65,6 +68,7 @@ function Entry({ book, language, started }: { book: Listing; language: string; s
         {descriptionKey !== undefined && <p {...marks}>{text(descriptionKey)}</p>}
         <BookFacts about={book.story} />
         <p className="aside">{writtenIn}</p>
+        <BookRating bookId={book.id} />
         <a className="button" href={bookLink(book.id)} aria-describedby={titleId}>
           {t(started ? 'library.continue' : 'library.read')}
         </a>
@@ -106,6 +110,24 @@ export function Library(props: LibraryProps) {
     document.title = t('app.name');
   });
 
+  const entries = books.map((book) => (
+    <Entry key={book.id} book={book} language={language} started={started.has(book.id)} />
+  ));
+  // After the first book, never before it. No book is named with an `@`.
+  if (__WITH_ADS__ && entries.length > 0) {
+    entries.splice(
+      1,
+      0,
+      <AdSlot
+        // Another shelf, another place: what the network was is looked at again.
+        key={`@ad ${filter.genre} ${filter.age}`}
+        kind="library"
+        age={libraryAge(books, filter.age)}
+        books={catalogue.books}
+      />,
+    );
+  }
+
   return (
     <div className="screen library">
       <header className="bar">
@@ -140,11 +162,7 @@ export function Library(props: LibraryProps) {
             </button>
           </div>
         )}
-        <ul className="fork books">
-          {books.map((book) => (
-            <Entry key={book.id} book={book} language={language} started={started.has(book.id)} />
-          ))}
-        </ul>
+        <ul className="fork books">{entries}</ul>
         {[...skippedUiFiles, ...catalogue.skipped].map((file) => (
           <p key={file} className="notice">
             {t('library.skipped', { file })}

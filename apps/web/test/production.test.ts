@@ -11,6 +11,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { problems, renderNotices, type Notice } from '../build/notices';
+import { ADS } from '../src/support/ads';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const repository = join(app, '../..');
@@ -24,6 +25,8 @@ beforeAll(() => {
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'production' };
   delete env.VITEST;
   delete env.BIVIO_E2E_BOOKS;
+  // The variable of the runs with adverts switched on: what is published must not heed it.
+  env.BIVIO_ADS = 'house';
   execFileSync(process.execPath, ['build/third-party.ts', '--out', shippedFile, '--keep', output], {
     cwd: app,
     env,
@@ -169,5 +172,29 @@ describe('what is published', () => {
         expect(found(all, title), title).toBe(true);
       }
     }
+  });
+});
+
+describe('the adverts in the production build', () => {
+  const all = (folder: string): string[] =>
+    readdirSync(folder, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? all(join(folder, entry.name)) : [join(folder, entry.name)],
+    );
+
+  it.runIf(ADS.provider === 'none')('are not in it at all while they are switched off', () => {
+    const code = all(output).filter((file) => ['.js', '.css', '.html'].includes(extname(file)));
+    expect(code.length).toBeGreaterThan(0);
+    for (const file of code) {
+      const text = readFileSync(file, 'utf8');
+      for (const mark of ['ad-slot', 'ad-label', 'onAdvertShown', 'Pubblicit' + 'à:']) {
+        expect(text, `${mark} in ${file}`).not.toContain(mark);
+      }
+    }
+    expect(all(output).filter((file) => /HouseAd/.test(file))).toEqual([]);
+  });
+
+  it.runIf(ADS.provider === 'house')('draw theirs from a file of its own when switched on', () => {
+    const assets = all(output).filter((file) => /HouseAd-.*\.js$/.test(file));
+    expect(assets).toHaveLength(1);
   });
 });

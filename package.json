@@ -18,9 +18,15 @@
     "test": "npm run test --workspaces --if-present && vitest run scripts/ drafts/ --exclude \"**/worktrees/**\" --passWithNoTests",
     "coverage": "npm run coverage --workspaces --if-present",
     "e2e": "npm run e2e --workspace @bivio/web --",
+    "e2e:worker": "npm run e2e:worker --workspace @bivio/web --",
     "build": "npm run build --workspaces --if-present",
     "story-check": "tsx packages/story-check/src/cli.ts",
     "notices": "node apps/web/build/third-party.ts",
+    "opinions:pending": "node apps/web/scripts/moderate.ts pending",
+    "opinions:approve": "node apps/web/scripts/moderate.ts approve",
+    "opinions:reject": "node apps/web/scripts/moderate.ts reject",
+    "opinions:remove": "node apps/web/scripts/moderate.ts remove",
+    "opinions:spoiler": "node apps/web/scripts/moderate.ts spoiler",
     "deploy": "npm run deploy --workspace @bivio/web"
   },
   "devDependencies": {

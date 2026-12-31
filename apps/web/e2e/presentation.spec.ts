@@ -3,7 +3,7 @@
  * browser: the capitals, the size of what is pressed, large text and the history of the filters.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
-import { test } from './fixtures';
+import { expectAccessible, test } from './fixtures';
 
 const way = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -45,6 +45,13 @@ const sideways = (page: Page) =>
 
 const cancel = (page: Page) => way(page, 'Continua a leggere');
 
+/** In a picture book what undoes a reading is two steps away. */
+async function forGrownUps(page: Page, action: string): Promise<void> {
+  await way(page, 'Per i grandi').click();
+  await way(page, 'Sono un grande').click();
+  await way(page, action).click();
+}
+
 test.describe('a book in capitals', () => {
   test.use({ locale: 'it-IT' });
 
@@ -69,14 +76,18 @@ test.describe('a book in capitals', () => {
       'Hai con te',
       'Ancora nulla.',
     ]);
-    await way(page, 'Chiudi la scheda').click();
+    await way(page, 'Chiudi').click();
 
+    await way(page, 'Per i grandi').click();
+    expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
+    await way(page, 'Sono un grande').click();
+    expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
     await way(page, 'Ricomincia').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
     await cancel(page).click();
 
-    await way(page, 'Salvataggi').click();
+    await forGrownUps(page, 'Salvataggi');
     await expect(page.getByRole('dialog')).toBeVisible();
     expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
 
@@ -84,8 +95,13 @@ test.describe('a book in capitals', () => {
     await page.goto('./#/book/acorn-hunt');
     await expect(way(page, 'Continua a leggere')).toBeVisible();
     expect(await capitalised(body)).toEqual([title, description, 'Continua a leggere']);
-    await way(page, 'Ricomincia').click();
+    // There too what undoes the reading is for grown-ups, and in their letters.
+    await expect(way(page, 'Ricomincia')).toBeHidden();
+    await way(page, 'Per i grandi').click();
+    await way(page, 'Sono un grande').click();
     expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
+    await way(page, 'Ricomincia').click();
+    expect(await capitalised(page.getByRole('dialog').last())).toEqual([]);
   });
 
   test('leaves the map panel and the invitation as they are', async ({ page }) => {
@@ -127,10 +143,15 @@ test.describe('a picture book', () => {
     await expectBigTargets(page, 'page');
     await way(page, 'Scheda del personaggio').click();
     await expectBigTargets(page, 'sheet');
+    await way(page, 'Chiudi').click();
+    await way(page, 'Per i grandi').click();
+    await expectBigTargets(page, 'gate for grown-ups');
+    await way(page, 'Sono un grande').click();
+    await expectBigTargets(page, 'actions for grown-ups');
     await way(page, 'Ricomincia').click();
     await expectBigTargets(page, 'confirmation');
     await cancel(page).click();
-    await way(page, 'Salvataggi').click();
+    await forGrownUps(page, 'Salvataggi');
     await expectBigTargets(page, 'saves');
     await page.keyboard.press('Escape');
 
@@ -142,6 +163,63 @@ test.describe('a picture book', () => {
     await way(page, 'Conferma').click();
     await expect(page.getByRole('link', { name: 'Torna alla libreria' })).toBeVisible();
     await expectBigTargets(page, 'ending');
+  });
+
+  test('opens what is for grown-ups from the keyboard, the way out first', async ({ page }) => {
+    await page.goto('./#/book/acorn-hunt');
+    await way(page, 'Comincia a leggere').click();
+    const open = way(page, 'Per i grandi');
+    await open.focus();
+
+    await page.keyboard.press('Enter');
+    await expect(way(page, 'Torna al libro')).toBeFocused();
+    // A second press of the same key goes back to the book: nothing is undone by drumming.
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(open).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(way(page, 'Sono un grande')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(way(page, 'Salvataggi')).toBeFocused();
+    await expectAccessible(page, 'what is for grown-ups');
+  });
+
+  test('opens the sheet in view, in the middle of a reading too', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('./#/book/acorn-hunt');
+    await way(page, 'Comincia a leggere').click();
+    await way(page, 'Vai allo stagno').click();
+
+    await way(page, 'Scheda del personaggio').click();
+
+    await expect(page.getByRole('heading', { name: 'Hai con te' })).toBeInViewport({ ratio: 1 });
+    await expect(way(page, 'Chiudi')).toBeInViewport({ ratio: 1 });
+  });
+
+  test('keeps the small sound easy to read', async ({ page }) => {
+    await page.goto('./#/book/acorn-hunt');
+    await way(page, 'Comincia a leggere').click();
+
+    const share = await page.getByRole('article').evaluate((article) => {
+      const sound = article.appendChild(document.createElement('span'));
+      sound.className = 'sound';
+      sound.dataset.size = 'small';
+      const size = (element: Element) => parseFloat(getComputedStyle(element).fontSize);
+      return size(sound) / size(article);
+    });
+    expect(share).toBeGreaterThanOrEqual(0.85);
+    expect(share).toBeLessThanOrEqual(0.9);
+  });
+
+  test('breaks no word with a hyphen', async ({ page }) => {
+    await page.goto('./#/book/acorn-hunt');
+    await way(page, 'Comincia a leggere').click();
+
+    for (const text of [page.getByRole('article'), way(page, 'Vai allo stagno')]) {
+      expect(await text.evaluate((element) => getComputedStyle(element).hyphens)).toBe('manual');
+    }
   });
 
   test('shows its words at once after a choice', async ({ page }) => {

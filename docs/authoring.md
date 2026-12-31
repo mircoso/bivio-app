@@ -166,6 +166,7 @@ them by key, and every language gives the text of each key.
 | `groups`                     | Headings for the choices of a page (see below)                           |
 | `endings`, `secrets`         | What a game can reach and discover, each with a `titleKey`               |
 | `revealsEndingCount`         | `true` to tell the reader how many endings they have still to find       |
+| `chapters`                   | The parts of a long book, with no way back (see [Chapters](#chapters))   |
 | `sections`                   | The pages                                                                |
 
 ### Who the book is for
@@ -192,14 +193,19 @@ All of these are optional: a book without them is shown as books always were.
 - `audience.minAge`, from 3 to 18: shown as "Ages 6+". The library filters by bands of readers (3
   to 5, 6 to 8, 9 to 11, 12 and 13, 14 and up), offering those that hold a book; a book is in the
   band its age falls in. Advice to whoever chooses, never a lock. A book for readers under 10 is
-  never followed by the invitation to donate.
+  never followed by the invitation to donate, and its readers are not asked to write an opinion.
+  Declare it in every book: without it the book is taken for one for adults, and `story-check`
+  says so with a warning.
 - `readingMinutes`, from 1 to 6000: one reading from the start to an ending, shown as "About 30
   minutes", or in hours from 90 minutes on. `story-check` estimates it from the walkthroughs (see
   below).
 - `layout: "picture"`: for a reader who has just learnt to read. A large picture on top of each
-  page, short lines in large type, large ways well apart, and only the panels the book uses: the
-  character sheet only if the book shows abilities, things or notes, the map only if it draws its
-  own. **Every section needs an `image`** (error). A page with more than 280 characters of text (the
+  page (beside the words on a screen wider than tall), short lines in large type, ways that look like
+  keys, and only the panels the book uses: the character sheet only if the book shows abilities,
+  things or notes, the map only if it draws its own. While reading there is no bar and no title, what
+  has changed is said after the page, the map has no tools and no legend, and saving, starting again
+  and the library are behind a button for grown-ups, on the page of the book too with forgetting.
+  The sheet comes over the page. No word is hyphenated. **Every section needs an `image`** (error). A page with more than 280 characters of text (the
   fixed text plus the longest of the conditional parts) is a warning.
 - `letters: "capitals"`, with or without the picture layout: the words of the book (title, pages,
   ways, reasons, names on the map and on the sheet, its title in the library) are shown in block
@@ -208,6 +214,25 @@ All of these are optional: a book without them is shown as books always were.
   tools, the dialogs and the rest of the app stay as they are. Warnings: a word of more than 14
   letters; a way (or the reason it is closed) of more than 40 characters; a line of any other text
   of more than 160.
+- `sounds`: words of the texts to show larger (`big`) or smaller (`small`) than the others, such as
+  `{ "big": ["HIC!"], "small": ["Hic!"] }`. A sound is found as a whole word, in the case it is
+  written in; the texts carry no mark, so it is read aloud once, as any word. A sound that no text
+  says is a warning. It works in any layout.
+
+#### The book's own words for the app
+
+A book may say some of the app's words its own way, as keys of its locales; what it leaves out stays
+as the app says it. One language with such a key asks it of all of them.
+
+| Key                                    | Stands for                         | Gap      |
+| -------------------------------------- | ---------------------------------- | -------- |
+| `ui.sheet.open`, `.close`              | the buttons of the character sheet |          |
+| `ui.sheet.title`                       | the name of the sheet              |          |
+| `ui.sheet.stats`, `.items`             | its headings                       |          |
+| `ui.sheet.noItems`, `.notes`           | nothing carried; the notes         |          |
+| `ui.changes.gained`, `.lost`           | one thing got or lost              | `{name}` |
+| `ui.changes.noteAdded`, `.noteRemoved` | a note added or struck             | `{note}` |
+| `ui.map.open`, `ui.map.title`          | the map                            |          |
 
 An app installed before these fields existed keeps reading the book: the published file keeps them
 apart from the story.
@@ -239,10 +264,10 @@ modifier do not exceed the stat) or `{ "rule": "roll-over", "dice", "difficulty"
 
 ### Conditions and effects
 
-Conditions: `all` / `any` (`of`: a list), `not` (`condition`), `stat` (`stat`, `atLeast`,
-`atMost`), `item` (`item`, `atLeast`), `keyword`, `visited` (a section of this game), `firstVisit`,
-`day`, `timeSlot`, and across games `firstVisitEver`, `endingReached`, `lastEnding`,
-`endingsReached` (`atLeast`) and `secretDiscovered`.
+Conditions: `all` / `any` (`of`: a list), `not` (`condition`), `stat` (`stat`, `atLeast`, `atMost`),
+`item` (`item`, `atLeast`), `keyword`, `visited` (a section of this game; with chapters, of the same
+one or carried), `firstVisit`, `day`, `timeSlot`, and across games `firstVisitEver`,
+`endingReached`, `lastEnding`, `endingsReached` (`atLeast`) and `secretDiscovered`.
 
 Effects: `changeStat` (`by`), `setStat` (`value`), `addItem` / `removeItem` (`quantity`),
 `addKeyword` / `removeKeyword`, `discoverSecret`, `advanceTime` (`slots`).
@@ -276,10 +301,11 @@ taken away, and coming back is no longer the first time.
 
 ### Entering a section
 
-On arriving, in this order: the effects of the way taken; the section counts as visited; its
-`onEnter`; the thresholds (of the stats, then of the calendar); then an ending ends the game or a
-fight begins. A threshold shows the page it was crossed on first, and its target is entered when the
-reader goes on. Loading a saved game applies nothing again.
+On arriving, in this order: the effects of the way taken; if a chapter begins here, what it does not
+carry is put back; the section counts as visited; its `onEnter`; the thresholds (of the stats, then
+of the calendar); then an ending ends the game or a fight begins. A threshold shows the page it was
+crossed on first, and its target is entered when the reader goes on. Loading a saved game applies
+nothing again.
 
 ### Groups of choices
 
@@ -483,6 +509,228 @@ Put these in the small book above (they replace `shore` and add `dusk`), with th
 }
 ```
 
+## Chapters
+
+A long book can be cut into chapters: parts the reader goes through in order and never goes back to.
+At each boundary the game keeps what the next chapter says it carries and forgets the rest. That is
+what lets `story-check` explore a book of any length whole, one chapter at a time. Without chapters
+nothing changes: a book is then one piece.
+
+`chapters` lists them in the order they are read, and **every section names its own** in `chapter`:
+
+```json
+{
+  "id": "tower",
+  "titleKey": "chapter.tower",
+  "start": "stairs",
+  "carries": {
+    "stats": ["nerve", { "stat": "oil", "steps": [1] }],
+    "items": ["key"],
+    "keywords": ["warned"],
+    "variables": ["name"],
+    "calendar": true,
+    "visited": ["shore"]
+  }
+}
+```
+
+- A chapter is entered only through its `start`; the first starts where the book does. A way may skip
+  a chapter, never lead back to one, nor into the middle of one.
+- `carries` is what comes **into** the chapter, whichever one the reader comes from. All of it is
+  optional; the first chapter carries nothing.
+- A chapter may have endings of its own.
+
+### What crosses a boundary
+
+| What                                   | On entering a chapter                                          |
+| -------------------------------------- | -------------------------------------------------------------- |
+| Stats                                  | Carried, whole or in steps; otherwise back to `initial`        |
+| Items                                  | Carried, whole or in steps; otherwise gone                     |
+| Keywords, answers (`variables`)        | Carried; otherwise gone                                        |
+| Day and slot                           | With `"calendar": true`; otherwise the first slot of day 1     |
+| `visited`                              | Holds for the sections carried; for any other, never again     |
+| Thresholds of the calendar once served | Forgotten: those of the chapters before no longer work         |
+| Map, `firstVisit`                      | Untouched: the places and the ways of the game are still there |
+| Endings, secrets, `firstVisitEver`     | Untouched: they last across games                              |
+
+The boundary comes after the effects of the way that crosses it, and before the `onEnter` of the
+`start`: a way can still settle a last account, and the start sees only what has crossed.
+
+**Steps** carry less than the whole value. It is lowered to the highest step it reaches, or to the
+`min` of the stat (no items at all) if it reaches none:
+
+- `{ "stat": "debt", "steps": [1] }`: is there a debt? Three becomes one, none stays none.
+- `{ "stat": "bond", "steps": [2, 4] }`: 0 and 1 become 0; 2 and 3 become 2; from 4 on, 4.
+
+A **visit** is carried by the name of its section, which must be in a chapter before. Every chapter in
+between carries it too, also those that do not ask about it.
+
+The sheet shows the lowered value: hide the stat, or say in the text what has become of it.
+
+A **threshold** works only in the chapter of its target. Where health at 0 must end the game in every
+chapter, give the stat one threshold for each, to an ending of that chapter (they may share the texts
+and the `ending`). One whose target is the `start` of a later chapter brings the reader there from any
+chapter before it, and has no effect once there. On arriving in a chapter only its own thresholds are
+looked at: a wound taken on the very way out of a chapter is not that chapter's any more.
+
+### A book cut in two
+
+The small book above, with a second chapter in the tower and oil to beg from the neighbours. These
+replace the parts of the same name:
+
+`chapters.json`:
+
+```json
+{
+  "stats": {
+    "nerve": { "nameKey": "stat.nerve", "initial": 8 },
+    "oil": { "nameKey": "stat.oil", "initial": 0, "max": 4 }
+  },
+  "chapters": [
+    { "id": "ashore", "titleKey": "chapter.ashore", "start": "shore" },
+    {
+      "id": "tower",
+      "titleKey": "chapter.tower",
+      "start": "stairs",
+      "carries": { "stats": [{ "stat": "oil", "steps": [1] }] }
+    }
+  ],
+  "sections": {
+    "shore": {
+      "chapter": "ashore",
+      "type": "choices",
+      "titleKey": "place.shore",
+      "textKey": "shore.text",
+      "mood": "night",
+      "choices": [
+        {
+          "id": "mat",
+          "textKey": "shore.mat",
+          "to": "shore",
+          "when": { "type": "not", "condition": { "type": "item", "item": "key" } },
+          "ifLocked": "hide",
+          "effects": [{ "type": "addItem", "item": "key" }]
+        },
+        {
+          "id": "beg",
+          "textKey": "shore.beg",
+          "to": "shore",
+          "when": { "type": "stat", "stat": "oil", "atMost": 3 },
+          "ifLocked": "hide",
+          "effects": [{ "type": "changeStat", "stat": "oil", "by": 1 }]
+        },
+        {
+          "id": "door",
+          "textKey": "shore.door",
+          "to": "stairs",
+          "when": { "type": "item", "item": "key" },
+          "lockedTextKey": "shore.door.locked"
+        },
+        { "id": "leave", "textKey": "shore.leave", "to": "home" }
+      ]
+    },
+    "home": { "chapter": "ashore", "type": "ending", "textKey": "home.text", "ending": "dark" },
+    "stairs": {
+      "chapter": "tower",
+      "type": "check",
+      "titleKey": "place.stairs",
+      "textKey": "stairs.text",
+      "mood": "night",
+      "check": { "rule": "roll-under", "dice": { "count": 2, "sides": 6 }, "stat": "nerve" },
+      "success": { "to": "lantern" },
+      "failure": { "to": "stairs" }
+    },
+    "lantern": {
+      "chapter": "tower",
+      "type": "choices",
+      "textKey": "lantern.text",
+      "choices": [
+        {
+          "id": "light",
+          "textKey": "lantern.light",
+          "to": "lamp",
+          "when": { "type": "stat", "stat": "oil", "atLeast": 1 }
+        },
+        { "id": "watch", "textKey": "lantern.watch", "to": "dawn" }
+      ]
+    },
+    "lamp": { "chapter": "tower", "type": "ending", "textKey": "lamp.text", "ending": "lit" },
+    "dawn": { "chapter": "tower", "type": "ending", "textKey": "dawn.text", "ending": "dark" }
+  }
+}
+```
+
+The way back from the stairs to the shore had to go: a failed roll now stays in the tower. The key is
+left behind, since nothing in the tower asks for it. `nerve` never changes, so there is nothing to
+carry of it. Of the oil the tower only asks whether there is any, so that is all it carries.
+
+### Reading the report
+
+```
+explored 17 states in 2 chapters, of at most 1000000 in each: all of them
+chapter "ashore": started in 1 state, 11 states: all of them
+chapter "tower": entered in 2 states, 6 states: all of them; multiplied by the stat "oil" (×2)
+```
+
+- **Entered in** how many different states: how many situations the chapter must be right for. For
+  the first, one for each thing earlier games may have found that the book asks about.
+- **Multiplied by**, the most first: `×2` says that without that thing there would be half as many
+  entries. "What earlier games found" is what `endingReached`, `secretDiscovered` and the like tell
+  apart: no chapter can leave it behind.
+- Things that change **together** are counted together, however many they are: if every debt also brings
+  fame, leaving out one of the two spares nothing, since the other still tells them apart. The same goes
+  for a room that leaves a visit, a clue and an object. Lower them all, or carry one keyword for them.
+  Things of which some always tell the others, as two amounts and their sum, are named together too.
+- "Next to nothing more by itself" is what the other things carried already tell, as whether there is a
+  debt where its amount is carried: leaving it out alone spares next to nothing.
+- What is carried and not named there is the same in every entry, or nothing ahead asks about it.
+- **The limit is for each chapter.** `INCOMPLETE` is one that stopped at it, and every one after it:
+  they are entered in **at least** so many states, since more may lead there. So are those before it,
+  if the book asks what earlier games have found.
+- **`DEAD ENDS NOT ALL KNOWN`**: all the states of the chapter were seen, but it leads to one that is
+  incomplete. What is never open or never reached in it has been reported; a way that comes to no
+  ending may not have been, since that depends on what comes after.
+- `--strict` names the chapters of both kinds, and `--min-coverage` asks its share of **each** of them.
+- If the ways in are as many as the limit, the checker says so: a higher limit will hardly help, a
+  narrower `carries` will.
+
+### Keeping boundaries narrow
+
+The cost of a chapter grows with its entries, and those multiply: four friendships from 0 to 4, a debt
+from 0 to 9 and five keywords make 200,000 of them. Before anything else:
+
+- Carry only what a later page asks about or shows. Start from an empty list: the checker says what is
+  missing.
+- Carry a yes or no, or two or three steps, rather than a number.
+- Turn what happened into one keyword on the way out, by its outcome: `friend-lost`, not the four
+  things that led to it.
+- Cut where the story gathers: after a scene every game goes through, with one page as the `start`.
+- Look at "multiplied by". Where the first names stand well above the others, lower those. Where many
+  are alike, as with a dozen keywords at `×2`, no single one is worth much: fold several into one that
+  says what came of them all.
+
+### What the checker says about it
+
+Besides the ways that chapters forbid:
+
+- `not-carried` (error): a condition, a check, a fight, a threshold or a `{name}` in a text asks about
+  something an earlier chapter changed, that has not crossed, and that nothing in the chapter can have
+  set by then. It would always be as when a game starts. A text is also the description of a picture
+  and the heading of a group. The same goes for `visited` with a section of another chapter that is not
+  carried.
+- `may-not-be-carried` (warning): something in the chapter sets it, but not on every way there.
+  Also: an item taken away that cannot be there, and what the map goes on saying of a chapter once
+  left, the names of its places and areas included.
+- If a new beginning is meant, say so: set the thing as the chapter begins, in the `onEnter` of its
+  `start` (`setStat`, `addKeyword`, `removeKeyword`). Where the reader can come back to that page, add
+  `"when": { "type": "firstVisit" }`, or it is set again each time. Changing a stat by some amount is
+  not enough. Nothing is said of what no earlier chapter changes, nor of time once the chapter lets it
+  pass.
+- `chapter-never-entered` (error): no way of playing gets there.
+- `visited-not-before`, `visited-not-carried-through` (errors): a visit to a section that is not in a
+  chapter before, or that a chapter in between does not carry.
+- `impossible-step` (error): a step the stat or the item can never have.
+
 ## A second game
 
 What a game finds is kept for the next ones: `endingReached`, `lastEnding` and `endingsReached`
@@ -549,7 +797,7 @@ small book above, with a picture `images/coast.svg`:
 | `points` | `id`, `nameKey` (a short name), `x` and `y` from the top left corner, and the `sections` that are that place                                                                                                                                 |
 | `ways`   | `between` two places; `closed` says on which pages the reader learns it is shut (`seenIn`) and, with `while`, for how long                                                                                                                   |
 
-**The picture is shown whole the first time the map is opened.** It must give nothing away: no names,
+**Without areas the picture is shown whole the first time the map is opened.** It must give nothing away: no names,
 no marks for hidden places, nothing the reader has not been told. `story-check` cannot tell what is
 in it.
 
@@ -572,7 +820,70 @@ calendar) is not a way taken.
 
 `story-check` refuses places outside the picture, a section in two places, a way from a place to
 itself or written twice, references to places or sections that do not exist, and a missing picture or
-name in any language. A book without `map` keeps the drawing of its pages.
+name in any language. A book without `map` keeps the drawing of its pages; a map without
+areas is shown whole.
+
+### Uncovering the map area by area
+
+A map may be a drawing of the places themselves: the rooms of a house, the streets of a town. Give
+it `areas`, and only the parts the reader has been to are shown: the rest stays under a veil. To the
+map above add the areas, and here also a bend in one way, so that it goes round the foot of the
+tower instead of through the rock:
+
+`map-areas.json`:
+
+```json
+{
+  "areas": [
+    {
+      "id": "beach",
+      "nameKey": "area.beach",
+      "shape": { "x": 0, "y": 300, "width": 800, "height": 300 },
+      "sections": ["shore", "home"]
+    },
+    {
+      "id": "tower",
+      "nameKey": "area.tower",
+      "shape": [
+        [280, 60],
+        [560, 60],
+        [560, 300],
+        [280, 300]
+      ],
+      "sections": ["stairs", "lamp"]
+    }
+  ],
+  "ways": [
+    { "between": ["shore", "lamp"], "via": [[360, 300]] },
+    { "between": ["shore", "home"], "closed": { "seenIn": ["stairs"] } }
+  ]
+}
+```
+
+| Field        | What it is                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `areas`      | `id`, a `shape` in the measures of the picture, the `sections` that uncover it and, if you like, a `nameKey`: the name is written on the area and in the list, so it needs no drawing |
+| `shape`      | A rectangle, `{ "x", "y", "width", "height" }`, or the corners of a polygon, `[[x, y], …]`, at least three                                                                            |
+| `ways[].via` | The points a way bends through, from the first place of `between` to the second: through a door, round a wall. Without it the way is a straight line                                  |
+
+- An area is uncovered when one of its pages has been read, in this game or an earlier one, and it
+  stays so in the saved game. What was read only in earlier games is shown under a light veil, with a
+  dashed outline.
+- Under the veil there is nothing else: no place, no name, no way, neither to see nor for a screen
+  reader. Whatever is in no area stays veiled for ever.
+- A page belongs to one area at most, a page of a place to the area where its dot is. A page in no
+  area uncovers nothing.
+- Draw each room within its own walls: the veil follows your shapes, with a soft edge. Let areas
+  touch; do not let them lie on one another.
+- The rule of the picture holds all the more: write nothing on it, and draw nothing the story has not
+  yet told where it stands. A hatch in the floor of a room is seen as soon as the room is.
+
+`story-check` refuses an area that leaves the picture, a page in two areas, a place outside every
+area or whose pages do not uncover the area it stands in, an area no game can uncover, and a way that
+leaves the picture. It warns of two areas that overlap by more than a twentieth of the smaller, and
+of a way that goes through areas other than those of its ends: a stretch of it would not be drawn
+while they are covered. The cross of a closed way is drawn half way along it, so it is left out when
+that point is covered; the list still says the way is closed.
 
 ## How a book reaches the reader
 
@@ -668,8 +979,8 @@ that is remembered independently. What helps:
 
 - Give `max` to stats and items that can grow: an unbounded number that goes up and down, or an item
   gathered and spent without limit, can make a book impossible to explore.
-- Divide a long book into parts with no way back. What only the first part asks about is forgotten
-  in the next, and the checker does the same.
+- Cut a long book into [chapters](#chapters): each is explored by itself, up to the limit. Even
+  without them, what only the first part of a book asks about is forgotten in a part with no way back.
 - Ask about a keyword or an item near where it is obtained; a condition at the end of the book keeps
   it alive all the way there.
 - A threshold that sends the reader back into the story (rather than to an ending) keeps
@@ -690,6 +1001,9 @@ progress **cannot be opened** if:
 - a stat was added, removed or renamed, or its bounds no longer allow the value saved;
 - an item, keyword or variable it holds was removed or renamed;
 - the calendar was added, removed or shortened.
+
+A game in progress stays in the chapter of its page: moving a boundary, or cutting into chapters a book
+that had none, breaks nothing, and what the reader has with them stays until the next boundary.
 
 A threshold on the calendar that is renamed counts as not yet served in the games in progress, and
 one added whose moment has already passed sends the reader at their next step. A book that starts

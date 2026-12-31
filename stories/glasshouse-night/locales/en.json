@@ -208,5 +208,25 @@
   "place.bloom": "The flowering",
   "place.leaves": "Green leaves",
   "place.frost": "Hoarfrost",
-  "place.heir": "The new seed"
+  "place.heir": "The new seed",
+
+  "map.alt": "A night-time plan, seen from above, of a glasshouse and what stands around it.",
+  "map.area.entrance": "The entrance",
+  "map.area.office": "The office",
+  "map.area.glasshouse": "The great glasshouse",
+  "map.area.north": "The north wing",
+  "map.area.shed": "The shed",
+  "map.area.boiler": "The boiler room",
+  "map.area.cellar": "Under the glasshouse",
+  "map.point.gate": "The gate",
+  "map.point.desk": "The desk",
+  "map.point.basin": "The lantern plant",
+  "map.point.ladder": "The ladder",
+  "map.point.ferns": "The ferns",
+  "map.point.seedlings": "The seedlings",
+  "map.point.stove": "The stove",
+  "map.point.boiler": "The boiler",
+  "map.point.wheel": "Wheel and valves",
+  "map.point.channel": "The channel",
+  "map.point.tap": "The tap"
 }

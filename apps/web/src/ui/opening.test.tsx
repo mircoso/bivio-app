@@ -8,7 +8,9 @@ import { loadCatalogue } from '../books/catalogue';
 import type { Opened } from '../books/listing';
 import { memoryStore, type SaveStore } from '../saves/store';
 import type { Updates } from '../pwa/updates';
+import { createShelf } from '../books/shelf';
 import { english, italian, modules, story } from '../testing/book';
+import { BASE, libraryOf, server, version } from '../testing/device';
 import { App } from './App';
 
 function whole(): WholeCatalogue {
@@ -132,6 +134,39 @@ describe('opening a book', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     // The button used is gone: the focus is on the title of the book.
     expect(document.activeElement).toBe(title());
+  });
+
+  it('says that a book needs a newer app when it is written in a way this one does not know', async () => {
+    const one = version(1);
+    const file = JSON.parse(one.files[one.file] as string);
+    file.story.chapters = [{ id: 'one', titleKey: 'title', start: 'hall', weather: 'rain' }];
+    const catalogue = createShelf({
+      library: libraryOf({ sample: one.file }),
+      base: BASE,
+      fetcher: server({ ...one.files, [one.file]: JSON.stringify(file) }).fetcher,
+      caches: null,
+    });
+    const updates: Updates = {
+      subscribe: () => () => undefined,
+      snapshot: () => 'current',
+      register: async () => undefined,
+      check: vi.fn(async () => undefined),
+      apply: vi.fn(async () => undefined),
+      replaced: () => undefined,
+    };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    window.location.hash = '#/book/sample';
+    const user = app({ catalogue, updates });
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Per leggere questo libro serve una versione più recente di bivio. Ricarica la pagina per aggiornare.',
+    );
+    // Asking again would bring the same file.
+    expect(screen.queryByRole('button', { name: 'Riprova' })).toBeNull();
+    expect(updates.check).toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Ricarica' }));
+    expect(updates.apply).toHaveBeenCalled();
   });
 
   it('brings the book by itself once the network is back', async () => {

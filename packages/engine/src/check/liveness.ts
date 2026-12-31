@@ -3,9 +3,12 @@
  * that a rule asks about, there or anywhere that can be reached from there, and whether the time is
  * asked about. The rest may be forgotten, since no action or outcome ahead depends on it.
  *
+ * Into a chapter only what it carries crosses: nothing else can matter there of the ones before.
+ *
  * What a game has discovered is not part of this: the next game starts with it.
  */
-import type { Condition, Section, Story } from '../schema';
+import { carriedIn, chaptersOf, remembers, type Chapters } from '../chapters';
+import type { Chapter, Condition, Section, Story } from '../schema';
 import { timeTriggersOf } from '../time';
 import { exitsOf, rulesOf } from './walk';
 
@@ -25,6 +28,19 @@ const nothing = (): Live => ({
   time: false,
 });
 
+/** Of what can matter in a chapter, what is brought there from before it. */
+function brought(live: Live, { carries }: Chapter): Live {
+  const among = (names: Iterable<string>, live: ReadonlySet<string>) =>
+    new Set([...names].filter((name) => live.has(name)));
+  return {
+    stats: among(carriedIn(carries.stats).keys(), live.stats),
+    items: among(carriedIn(carries.items).keys(), live.items),
+    keywords: among(carries.keywords, live.keywords),
+    visited: among(carries.visited, live.visited),
+    time: carries.calendar && live.time,
+  };
+}
+
 /** Adds to `into` all of `from`, and says whether that was anything new. */
 function join(into: Live, from: Live): boolean {
   let grown = false;
@@ -43,14 +59,14 @@ function join(into: Live, from: Live): boolean {
   return grown;
 }
 
-function ask(live: Live, name: string, condition: Condition): void {
+function ask(story: Story, live: Live, name: string, condition: Condition): void {
   switch (condition.type) {
     case 'all':
     case 'any':
-      condition.of.forEach((inner) => ask(live, name, inner));
+      condition.of.forEach((inner) => ask(story, live, name, inner));
       return;
     case 'not':
-      ask(live, name, condition.condition);
+      ask(story, live, name, condition.condition);
       return;
     case 'stat':
       live.stats.add(condition.stat);
@@ -62,7 +78,10 @@ function ask(live: Live, name: string, condition: Condition): void {
       live.keywords.add(condition.keyword);
       return;
     case 'visited':
-      live.visited.add(condition.section);
+      // About a section of another chapter, unless it is carried, the answer is always no.
+      if (remembers(story, condition.section, name)) {
+        live.visited.add(condition.section);
+      }
       return;
     case 'firstVisit':
       // Asked about the section itself: whether it has been visited matters wherever it can be
@@ -77,20 +96,20 @@ function ask(live: Live, name: string, condition: Condition): void {
 }
 
 /**
- * What the rules read while the reader is in a section. A threshold may hold wherever they are, so
- * the stats that have one are read everywhere.
+ * What the rules read while the reader is in a section. A threshold may hold wherever it works, so
+ * the stats that have one, or the time, are read all over there.
  */
-function readIn(story: Story, name: string, section: Section): Live {
+function readIn(story: Story, chapters: Chapters, name: string, section: Section): Live {
   const live = nothing();
-  // A threshold on the calendar may hold wherever the reader is: the time is read everywhere.
-  live.time = timeTriggersOf(story).length > 0;
-  for (const [name, { triggers }] of Object.entries(story.stats)) {
-    if (triggers.length > 0) {
-      live.stats.add(name);
+  const works = ({ to }: { to: string }) => chapters.works(to, name);
+  live.time = timeTriggersOf(story).some(works);
+  for (const [stat, { triggers }] of Object.entries(story.stats)) {
+    if (triggers.some(works)) {
+      live.stats.add(stat);
     }
   }
   for (const { condition } of rulesOf(name, section)) {
-    ask(live, name, condition);
+    ask(story, live, name, condition);
   }
   if (section.type === 'check' && section.check.stat !== undefined) {
     live.stats.add(section.check.stat);
@@ -102,9 +121,12 @@ function readIn(story: Story, name: string, section: Section): Live {
 
 /** What can matter from each section on. */
 export function liveness(story: Story): ReadonlyMap<string, Live> {
+  const chapters = chaptersOf(story);
   const sections = Object.entries(story.sections);
-  const live = new Map(sections.map(([name, section]) => [name, readIn(story, name, section)]));
-  // A threshold may take the reader to its target from anywhere.
+  const live = new Map(
+    sections.map(([name, section]) => [name, readIn(story, chapters, name, section)]),
+  );
+  // A threshold may take the reader to its target from anywhere it works.
   const redirects = [
     ...Object.values(story.stats).flatMap(({ triggers }) => triggers),
     ...timeTriggersOf(story),
@@ -112,7 +134,12 @@ export function liveness(story: Story): ReadonlyMap<string, Live> {
   const next = new Map(
     sections.map(([name, section]) => [
       name,
-      [...new Set([...exitsOf(name, section).map((exit) => exit.to), ...redirects])],
+      [
+        ...new Set([
+          ...exitsOf(name, section).map((exit) => exit.to),
+          ...redirects.filter((target) => chapters.works(target, name)),
+        ]),
+      ],
     ]),
   );
 
@@ -125,7 +152,8 @@ export function liveness(story: Story): ReadonlyMap<string, Live> {
       const here = live.get(name) as Live;
       for (const target of next.get(name) ?? []) {
         const there = live.get(target);
-        if (there && join(here, there)) {
+        const begun = chapters.begun(name, target);
+        if (there && join(here, begun ? brought(there, begun) : there)) {
           grown = true;
         }
       }

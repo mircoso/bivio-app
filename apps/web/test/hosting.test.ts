@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { renderNotFound } from '../build/pages';
+import type { Hosting } from '../scripts/hosting';
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 
@@ -27,17 +28,21 @@ function rules(text: string): Record<string, string[]> {
 
 describe('the configuration of the hosting', () => {
   const config = () =>
-    ts.parseConfigFileTextToJson('wrangler.jsonc', read('wrangler.jsonc')).config as {
-      name: string;
-      compatibility_date: string;
-      assets: { directory: string; not_found_handling: string };
-      main?: string;
-    };
+    ts.parseConfigFileTextToJson('wrangler.jsonc', read('wrangler.jsonc')).config as Hosting;
 
-  it('publishes the build as files only, under the name of the app', () => {
+  it('publishes the build as files, under the name of the app', () => {
     expect(config()).toMatchObject({ name: 'bivio', assets: { directory: './dist' } });
-    expect(config().main).toBeUndefined();
     expect(config().compatibility_date).toMatch(/^20\d\d-\d\d-\d\d$/);
+  });
+
+  it('runs the worker first for the routes of the service alone, so files are served as before', () => {
+    expect(config().main).toBe('./worker/index.ts');
+    expect(config().assets).toMatchObject({ binding: 'ASSETS', run_worker_first: ['/api/*'] });
+  });
+
+  it('keeps the opinions in one database made by the migrations, and no log of requests', () => {
+    expect(config().d1_databases).toMatchObject([{ binding: 'DB', migrations_dir: 'migrations' }]);
+    expect(config().observability).toEqual({ enabled: false });
   });
 
   // Answering a missing file with the home page and 200 would have the worker keep that page
@@ -49,7 +54,7 @@ describe('the configuration of the hosting', () => {
   it('builds before it publishes, so that an old build is not sent out again', () => {
     const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
 
-    expect(scripts.deploy).toBe('vite build && wrangler deploy');
+    expect(scripts.deploy).toBe('node scripts/check-deploy.ts && vite build && wrangler deploy');
   });
 
   it('has the page, the worker and the manifest asked about every time', () => {

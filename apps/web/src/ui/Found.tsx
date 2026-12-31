@@ -9,15 +9,41 @@ import { useBookWords } from './words';
 export interface FoundProps {
   discoveries: Discoveries;
   text: BookText;
-  /** Says whether it could be forgotten. */
-  onForget: () => Promise<boolean>;
+  /** Says whether it could be forgotten. Without it the way to forget is offered elsewhere. */
+  onForget?: (() => Promise<boolean>) | undefined;
+}
+
+/** Forgets what has been found, after a question. */
+export function Forget({ onForget }: { onForget: () => Promise<boolean> }) {
+  const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      {failed && <p role="alert">{t('found.failed')}</p>}
+      <button type="button" className="quiet" onClick={() => setConfirming(true)}>
+        {t('found.forget')}
+      </button>
+      {confirming && (
+        <Confirm
+          title={t('found.forgetTitle')}
+          body={t('found.forgetBody')}
+          keep={t('found.keep')}
+          yes={t('found.forgetYes')}
+          onKeep={() => setConfirming(false)}
+          onYes={() => {
+            setConfirming(false);
+            void onForget().then((done) => setFailed(!done));
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 export function Found({ discoveries, text, onForget }: FoundProps) {
   const { t } = useTranslation();
   const { marks } = useBookWords(text);
-  const [confirming, setConfirming] = useState(false);
-  const [failed, setFailed] = useState(false);
   const titleId = useId();
   const { endings, secrets, unfoundEndings, explored } = discoveries;
 
@@ -46,23 +72,7 @@ export function Found({ discoveries, text, onForget }: FoundProps) {
         </>
       )}
       <p>{t('found.explored', { percent: explored })}</p>
-      {failed && <p role="alert">{t('found.failed')}</p>}
-      <button type="button" className="quiet" onClick={() => setConfirming(true)}>
-        {t('found.forget')}
-      </button>
-      {confirming && (
-        <Confirm
-          title={t('found.forgetTitle')}
-          body={t('found.forgetBody')}
-          keep={t('found.keep')}
-          yes={t('found.forgetYes')}
-          onKeep={() => setConfirming(false)}
-          onYes={() => {
-            setConfirming(false);
-            void onForget().then((done) => setFailed(!done));
-          }}
-        />
-      )}
+      {onForget && <Forget onForget={onForget} />}
     </section>
   );
 }

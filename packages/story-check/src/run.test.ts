@@ -10,6 +10,7 @@ const story = {
   id: 'sample',
   baseLanguage: 'it',
   titleKey: 'story.title',
+  audience: { minAge: 12 },
   start: 'start',
   endings: { victory: { titleKey: 'ending.victory' } },
   sections: { start: { type: 'ending', textKey: 'start.text', ending: 'victory' } },
@@ -52,6 +53,21 @@ describe('story-check', () => {
         'one: 0 errors, 0 warnings',
       ].join('\n'),
     });
+  });
+
+  it('warns of a book that does not say from what age it is', () => {
+    const { audience, ...silent } = story;
+    expect(audience).toBeDefined();
+    book('one', silent);
+
+    const { code, output } = check('one');
+
+    expect(code).toBe(0);
+    expect(output).toContain(
+      'warning no-audience story.json audience.minAge: no age is declared: the opinions and the ' +
+        'invitation to donate take the book for one for adults',
+    );
+    expect(output).toContain('one: 0 errors, 1 warning');
   });
 
   it('fails on a locale file whose name is not a language tag', () => {
@@ -450,6 +466,100 @@ describe('story-check on the pictures of a book', () => {
   });
 });
 
+describe('story-check on the areas of a map', () => {
+  it('words what is wrong with them', () => {
+    const area = (id: string, x: number, sections: string[]) => ({
+      id,
+      shape: { x, y: 0, width: 400, height: 600 },
+      sections,
+    });
+    const mapped = {
+      ...story,
+      map: {
+        image: { src: 'images/coast.svg', altKey: 'map.alt', width: 800, height: 600 },
+        points: [{ id: 'here', nameKey: 'point.here', x: 600, y: 100, sections: ['start'] }],
+        ways: [],
+        areas: [
+          area('west', 0, ['start']),
+          area('middle', 200, ['start']),
+          area('far', 401, ['start']),
+        ],
+      },
+    };
+    book('one', mapped, { ...texts, 'map.alt': 'D', 'point.here': 'E' });
+    write('one/images/coast.svg', '<svg viewBox="0 0 800 600"/>');
+
+    const { code, output } = check('one');
+
+    expect(code).toBe(1);
+    for (const line of [
+      'error area-outside-map story.json map.areas.2.shape: the area "far" reaches outside the picture, which is 800 by 600',
+      'error section-in-two-areas story.json map.areas.1.sections.0: the section "start" already uncovers the area "west"',
+      'warning areas-overlap story.json map.areas.1: "middle" covers 50% of "west", or the other way round',
+      'error point-not-uncovered story.json map.points.0.sections.0: "start" uncovers no area that holds this place, which would stay hidden',
+    ]) {
+      expect(output).toContain(line);
+    }
+  });
+
+  it('words what is wrong with places and ways', () => {
+    const mapped = {
+      ...story,
+      map: {
+        image: { src: 'images/coast.svg', altKey: 'map.alt', width: 800, height: 600 },
+        points: [
+          { id: 'here', nameKey: 'point.here', x: 100, y: 100, sections: ['start'] },
+          { id: 'far', nameKey: 'point.here', x: 700, y: 100, sections: ['end'] },
+        ],
+        ways: [{ between: ['here', 'far'] }, { between: ['far', 'here'], via: [[900, 0]] }],
+        areas: [
+          { id: 'west', shape: { x: 0, y: 0, width: 200, height: 600 }, sections: ['start'] },
+        ],
+      },
+      sections: {
+        ...story.sections,
+        end: { type: 'ending', textKey: 'start.text', ending: 'victory' },
+      },
+    };
+    book('one', mapped, { ...texts, 'map.alt': 'D', 'point.here': 'E' });
+    write('one/images/coast.svg', '<svg viewBox="0 0 800 600"/>');
+
+    const { output } = check('one');
+
+    for (const line of [
+      'error point-outside-areas story.json map.points.1: the place at (700, 100) is in no area: it would never be shown',
+      'warning way-leaves-areas story.json map.ways.0: the way from "here" to "far" is drawn across parts that neither place uncovers: they stay covered over it',
+      'error way-outside-map story.json map.ways.1.via.0: the point (900, 0) is outside the picture, which is 800 by 600',
+    ]) {
+      expect(output).toContain(line);
+    }
+  });
+
+  it('says which area no game uncovers', () => {
+    const mapped = {
+      ...story,
+      map: {
+        image: { src: 'images/coast.svg', altKey: 'map.alt', width: 800, height: 600 },
+        points: [{ id: 'here', nameKey: 'point.here', x: 100, y: 100, sections: ['start'] }],
+        areas: [
+          { id: 'west', shape: { x: 0, y: 0, width: 200, height: 600 }, sections: ['start'] },
+          { id: 'attic', shape: { x: 400, y: 0, width: 200, height: 600 }, sections: ['attic'] },
+        ],
+      },
+      sections: {
+        ...story.sections,
+        attic: { type: 'ending', textKey: 'start.text', ending: 'victory' },
+      },
+    };
+    book('one', mapped, { ...texts, 'map.alt': 'D', 'point.here': 'E' });
+    write('one/images/coast.svg', '<svg viewBox="0 0 800 600"/>');
+
+    expect(check('one').output).toContain(
+      'error area-never-discovered story.json map.areas.1: no way of playing the book uncovers the area "attic"',
+    );
+  });
+});
+
 describe('story-check --strict', () => {
   /** Two ways from the start, each to an ending of its own. */
   const fork = {
@@ -540,6 +650,202 @@ describe('story-check --strict', () => {
     book('one');
 
     expect(check(...args).code).toBe(2);
+  });
+});
+
+describe('story-check on a book in chapters', () => {
+  const way = (id: string, to: string, extra: object = {}) => ({
+    id,
+    textKey: 'go.text',
+    to,
+    ...extra,
+  });
+  const owe = { effects: [{ type: 'changeStat', stat: 'debt', by: 1 }] };
+  const page = (chapter: string, choices: object[]) => ({
+    chapter,
+    type: 'choices',
+    textKey: 'start.text',
+    choices,
+  });
+  /** The debt grows to 9 in the first chapter; the second knows it as it is told to carry it. */
+  const chaptered = (carried: unknown, sections: object = {}) => ({
+    ...story,
+    stats: { debt: { nameKey: 'go.text', initial: 0, max: 9 } },
+    chapters: [
+      { id: 'dusk', titleKey: 'go.text', start: 'start' },
+      { id: 'dawn', titleKey: 'go.text', start: 'gate', carries: { stats: [carried] } },
+    ],
+    sections: {
+      start: page('dusk', [way('owe', 'start', owe), way('go', 'gate')]),
+      gate: page('dawn', [
+        way('on', 'end', { when: { type: 'stat', stat: 'debt', atLeast: 1 } }),
+        way('off', 'end'),
+      ]),
+      end: { chapter: 'dawn', type: 'ending', textKey: 'start.text', ending: 'victory' },
+      ...sections,
+    },
+  });
+  const walk = (actions: string[]) => ({
+    walkthroughs: [{ name: 'a', actions, reach: { ending: 'victory' } }],
+  });
+
+  it('says what each chapter came to, and what multiplies the ways into it', () => {
+    book('one', chaptered('debt'), roadTexts);
+    book('two', chaptered({ stat: 'debt', steps: [1] }), roadTexts);
+
+    expect(check('one').output.split('\n')).toEqual([
+      'one: explored 21 states in 2 chapters, of at most 1000000 in each: all of them',
+      'one: chapter "dusk": started in 1 state, 10 states: all of them',
+      'one: chapter "dawn": entered in 10 states, 11 states: all of them; ' +
+        'multiplied by the stat "debt" (×10)',
+      'one: 0 errors, 0 warnings',
+    ]);
+    expect(check('two').output).toContain(
+      'chapter "dawn": entered in 2 states, 3 states: all of them; ' +
+        'multiplied by the stat "debt" (×2)',
+    );
+  });
+
+  it('says which chapter was not explored whole, and what of each was played', () => {
+    book('one', chaptered('debt'), roadTexts);
+    write('one/walkthroughs.json', walk(['go', 'off']));
+
+    const { code, output } = check('--max-states', '10', '--random-games', '0', 'one');
+
+    expect(code).toBe(0);
+    expect(output).toContain(
+      'warning exploration-incomplete story.json chapters.1: the result is incomplete: ' +
+        'the search of the chapter "dawn" stopped at 10 states, all taken by the ways into it (it is entered in ' +
+        '10 different states: make its `carries` narrower), so sections',
+    );
+    // What comes of its ways depends on the other: it is not known whole either.
+    expect(output).toContain(
+      'chapter "dusk": started in 1 state, 10 states: all seen, DEAD ENDS NOT ALL KNOWN ' +
+        '(a chapter it leads to is INCOMPLETE); played: sections 1 of 1, choices 1 of 2, ' +
+        'endings 0 of 0',
+    );
+    expect(output).toContain(
+      'chapter "dawn": entered in 10 states, 10 states: INCOMPLETE; ' +
+        'multiplied by the stat "debt" (×10); ' +
+        'played: sections 2 of 2, choices 1 of 2, endings 1 of 1',
+    );
+    expect(output).toContain('one: 0 errors, 1 warning, NOT ALL CHECKED');
+  });
+
+  it('asks --min-coverage of the chapters that were not explored whole', () => {
+    // Three choices of four are played in the first chapter, one of two in the other: more than
+    // half of the book, but not of the chapter.
+    const ways = [way('owe', 'start', owe), way('a', 'gate'), way('b', 'gate'), way('c', 'gate')];
+    book('one', chaptered('debt', { start: page('dusk', ways) }), roadTexts);
+    const games = ['a', 'b', 'c'].map((by) => ({
+      name: by,
+      actions: [by, 'off'],
+      reach: { ending: 'victory' },
+    }));
+    write('one/walkthroughs.json', { walkthroughs: games });
+    const cut = ['--max-states', '10', '--random-games', '0', '--strict', '--min-coverage'];
+
+    expect(check(...cut, '50', 'one')).toMatchObject({ code: 0 });
+    const { code, output } = check(...cut, '66', 'one');
+    expect(code).toBe(1);
+    expect(output).toContain('one: played: sections 3 of 3, choices 4 of 6, endings 1 of 1');
+    expect(output).toContain(
+      'one: failed by --strict: less than 66% was played of the chapter "dawn"',
+    );
+    // The first leads to the other, so its dead ends are not known: it is asked for as well.
+    expect(check(...cut, '76', 'one').output).toContain(
+      'one: failed by --strict: less than 76% was played of the chapters "dusk", "dawn"',
+    );
+    expect(check(...cut.slice(0, -1), 'one').output).toContain(
+      'one: failed by --strict: not every state was explored of the chapter "dawn"; ' +
+        'not every dead end is known of the chapter "dusk"',
+    );
+  });
+
+  it('says that there are more ways into a chapter than it had room for', () => {
+    book('one', chaptered('debt'), roadTexts);
+    const many = way('go', 'gate', { effects: [{ type: 'changeStat', stat: 'debt', by: 2 }] });
+    const few = [way('no', 'gate'), way('one', 'gate', owe), many];
+    book('two', chaptered('debt', { start: page('dusk', few) }), roadTexts);
+
+    const { output } = check('--max-states', '2', '--random-games', '0', 'two');
+
+    expect(output).toContain('it is entered in more than 2 different states: make its `carries`');
+    expect(output).toContain('chapter "dawn": entered in at least 2 states, 2 states: INCOMPLETE');
+  });
+
+  it('names what multiplies the ways in, together where it goes together', () => {
+    const both = chaptered('debt');
+    const lend = {
+      effects: ['debt', 'fame'].map((stat) => ({ type: 'changeStat', stat, by: 1 })),
+    };
+    const rich = { when: { type: 'stat', stat: 'fame', atLeast: 5 } };
+    const story = {
+      ...both,
+      stats: { ...both.stats, fame: { nameKey: 'go.text', initial: 0, max: 9 } },
+      keywords: ['high'],
+      sections: {
+        ...both.sections,
+        start: page('dusk', [way('owe', 'start', lend), way('go', 'gate')]),
+        gate: page('dawn', [way('on', 'end', rich), way('off', 'end')]),
+      },
+    };
+    story.chapters[1] = { ...story.chapters[1], carries: { stats: ['debt', 'fame'] } } as never;
+    (story.sections.gate as { choices: object[] }).choices.push(
+      way('owing', 'end', { when: { type: 'stat', stat: 'debt', atLeast: 1 } }),
+    );
+    book('one', story, roadTexts);
+
+    expect(check('one').output).toContain(
+      'chapter "dawn": entered in 10 states, 11 states: all of them; ' +
+        'multiplied by the stat "debt" and the stat "fame" together (×10)',
+    );
+  });
+
+  it('plays random games into every chapter', () => {
+    book('one', chaptered('debt'), roadTexts);
+
+    const { output } = check('--random-games', '40', 'one');
+
+    expect(output).toContain('random play: 40 games, seed 1');
+    expect(output).toContain('played: sections 3 of 3, choices 4 of 4, endings 1 of 1');
+  });
+
+  it('says in words what chapters forbid', () => {
+    const wrong = chaptered('debt', {
+      start: page('dusk', [way('skip', 'end'), way('go', 'gate')]),
+      gate: page('dawn', [way('off', 'end'), way('back', 'start')]),
+      lost: { type: 'ending', textKey: 'start.text', ending: 'victory' },
+    });
+    wrong.chapters[0] = { ...wrong.chapters[0], carries: { stats: ['debt'] } } as never;
+    book('one', wrong, roadTexts);
+
+    const { output } = check('one');
+
+    for (const line of [
+      'chapter-side-entry story.json sections.start.choices.0.to: "end" is not the start of ' +
+        'the chapter "dawn", which is entered through "gate" only',
+      'chapter-way-back story.json sections.gate.choices.1.to: "start" is in the chapter ' +
+        '"dusk", which has been left for good',
+      'section-without-chapter story.json sections.lost: the book has chapters: name the one',
+      'first-chapter-carries story.json chapters.0.carries: nothing comes before',
+    ]) {
+      expect(output).toContain(`error ${line}`);
+    }
+  });
+
+  it('says in words what is asked about and was left behind', () => {
+    const left = chaptered('debt');
+    left.chapters[1] = { ...left.chapters[1], carries: {} } as never;
+    book('one', left, roadTexts);
+
+    const { code, output } = check('one');
+
+    expect(code).toBe(1);
+    expect(output).toContain(
+      'error not-carried story.json sections.gate.choices.0.when: the stat "debt" does not ' +
+        'reach the chapter "dawn", and nothing there has set it by then',
+    );
   });
 });
 

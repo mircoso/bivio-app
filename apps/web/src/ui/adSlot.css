@@ -1,0 +1,93 @@
+/*
+ * The room of an advert, the same before it arrives and after. Sizes are in rem, so they grow with
+ * the text; where the column holds few letters, it is taller. Nothing in it moves.
+ */
+
+.ad-slot {
+  container-type: inline-size;
+}
+
+.ad-room {
+  block-size: 11rem;
+  /* Never needed at the sizes it is measured at: a longer text would still be read. */
+  overflow: auto;
+}
+
+.ad-slot.ad-ending {
+  max-inline-size: var(--measure);
+  margin-block-start: 1.5rem;
+}
+
+/* In the list of books it stands on the path, but it is not a way of the story: no branch. */
+.books > li.ad-slot {
+  display: block;
+  padding-block: 0.5rem;
+}
+
+.books > li.ad-slot::after {
+  display: none;
+}
+
+/* With the network gone there is nothing to see: the room alone stays. */
+.ad-room[data-offline] > .ad:not(:focus-within) {
+  visibility: hidden;
+}
+
+.ad {
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--soft);
+  border-radius: 0.5rem;
+  font-size: var(--base);
+}
+
+.ad-slot .ad p {
+  margin: 0;
+}
+
+.ad-slot .ad-label {
+  color: var(--soft);
+  font-size: var(--small);
+}
+
+.ad-body {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.ad-body img {
+  flex: none;
+  inline-size: 3rem;
+  block-size: 4.5rem;
+  object-fit: contain;
+}
+
+.ad-body > div {
+  min-inline-size: 0;
+}
+
+.ad-body a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-weight: 700;
+}
+
+@container (max-width: 15rem) {
+  .ad-room {
+    block-size: 18rem;
+  }
+
+  .ad {
+    padding: 0.5rem;
+  }
+
+  .ad-body {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .ad-body img {
+    display: none;
+  }
+}

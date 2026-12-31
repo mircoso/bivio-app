@@ -29,6 +29,7 @@
   },
   "book": {
     "unavailable": "This book is not on this device yet. Opening it the first time needs a connection.",
+    "needsUpdate": "This book needs a newer version of bivio. Reload the page to update.",
     "retry": "Try again",
     "kept": "This book is on this device: it can be read with no connection.",
     "notKept": "Not all of this book could be kept on this device. Without a connection some of it may be missing.",
@@ -193,7 +194,11 @@
     "walked": "taken",
     "walkedEarlier": "taken in an earlier game",
     "closed": "closed",
-    "chartLegend": "Solid line: a way taken in this game. Dashed: in earlier games. With a ✕: closed."
+    "chartLegend": "Solid line: a way taken in this game. Dashed: in earlier games. With a ✕: closed.",
+    "areas": "Areas uncovered",
+    "seenEarlier": "seen in an earlier game",
+    "fogLegend": "What you have not found yet stays veiled.",
+    "fogEarlier": "With a dashed outline: seen in earlier games, under a light veil."
   },
   "save": {
     "saved": "Saved · {{time}}",
@@ -279,6 +284,70 @@
     "later": "Not now",
     "never": "Do not show again"
   },
+  "visits": {
+    "title": "Visit counting",
+    "what": "On its official site bivio counts visits anonymously with GoatCounter: how many times it is opened or installed, which books are opened and read to an ending (not which ending), and how many times the link to donate is used. No cookies; never texts, names, choices or saved games. With each count the service receives the network address, the kind of browser and its language and, when the app is opened, the site you came from. It states that it does not store the address or the full identification of the browser, which it keeps in memory for at most 8 hours to tell repeated visits apart, and that it stores totals only: by browser, system, language, country or region and site of origin. Copies published elsewhere do not contact the counter.",
+    "off": "In this copy counting is switched off: nothing is counted.",
+    "notKept": "The browser does not let the choice be kept: it lasts until you close or reload the page.",
+    "exclude": "Do not count my visits",
+    "refused": "Your browser asks not to be tracked: nothing is counted."
+  },
+  "opinions": {
+    "link": "What readers think",
+    "title": "What readers think",
+    "parents": "For parents",
+    "readOnly": "Published opinions can only be read here: nothing can be sent about books for the little ones.",
+    "notOpen": "Writing is not open yet: for now opinions can only be read.",
+    "pageTitle": "Opinions – {{title}}",
+    "back": "Back to the book",
+    "summary_one": "{{average}} out of 5 · {{count}} review",
+    "summary_other": "{{average}} out of 5 · {{count}} reviews",
+    "reviews": "Reviews",
+    "discussion": "Discussion",
+    "writeReview": "Write a review",
+    "writePost": "Write a message",
+    "reply": "Reply",
+    "replyTo": "Reply to {{name}}",
+    "repliesTo": "Replies to {{name}}",
+    "notice": "If it is approved, the text, the stars and the name you choose become public, for anyone to see. It is read before it appears, and may not be published at all. With them the book, the language and the date are kept, without your address or anything else about you, in a Cloudflare database in the European Union held by the author of bivio. What is erased may stay in backup copies for up to 7 days. Do not write personal data, yours or anyone else’s. For the little ones, a grown-up writes.",
+    "removal": "To have something taken down, write to",
+    "removalPublic": "or, in public:",
+    "takeDown": "Ask to have a contribution removed",
+    "stars": "Rating",
+    "starCount_one": "{{count}} star",
+    "starCount_other": "{{count}} stars",
+    "score": "{{stars}} out of 5",
+    "text": "Text",
+    "name": "Name to show",
+    "spoiler": "Gives away the story",
+    "spoilerShow": "Gives away the story: show",
+    "send": "Send",
+    "sending": "Sending",
+    "cancel": "Cancel",
+    "received": "Received: it will appear after it is read.",
+    "problem": {
+      "invalid": "Check the rating, the text and the name: all are needed.",
+      "limited": "You have sent a lot in a short time: try again in a few minutes.",
+      "busy": "Too many messages are waiting to be read: try again later.",
+      "paused": "New messages cannot be sent for now: those published can still be read.",
+      "closed": "Nothing can be sent about this book.",
+      "name": "This name is kept aside: choose another.",
+      "letters": "For now a name may have only Latin letters (accented ones too), digits, spaces, apostrophes, hyphens and full stops.",
+      "parent": "The message you are replying to is no longer there.",
+      "offline": "You are offline: your text stays here, send it when the connection is back.",
+      "failed": "It could not be sent. Try again later."
+    },
+    "noReviews": "No review yet: write the first one.",
+    "noneReviews": "No review.",
+    "noPosts": "Nobody has written yet: start.",
+    "nonePosts": "No message.",
+    "loading": "Loading the opinions",
+    "unreachable": "The opinions could not be read.",
+    "retry": "Try again",
+    "older": "Show older ones",
+    "offline": "Reading and writing opinions needs the network. The book can be read without it.",
+    "unavailable": "This copy has no opinions."
+  },
   "genre": {
     "fantasy": "Fantasy",
     "fairy-tale": "Fairy tale",
@@ -301,5 +370,11 @@
     "count_other": "{{count}} books",
     "none": "No book matches these filters.",
     "reset": "Show all books"
+  },
+  "grownups": {
+    "title": "For grown-ups",
+    "note": "Saved games, starting the book again and the library are here: they are for whoever reads along.",
+    "back": "Back to the book",
+    "confirm": "I am a grown-up"
   }
 }

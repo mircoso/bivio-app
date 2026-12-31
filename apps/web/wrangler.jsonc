@@ -1,14 +1,38 @@
-// Publishing on Cloudflare Workers, as static files with no code of its own on the server.
+// Publishing on Cloudflare Workers: the app as static files, and a small worker for the opinions of
+// the readers (`worker/`), with a D1 database. Free plan only.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "bivio",
   "compatibility_date": "2026-12-17",
+  "main": "./worker/index.ts",
   "workers_dev": true,
   "routes": [{ "pattern": "bivio.mircoso.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // The worker answers these alone: every other address is served as a file.
+    "run_worker_first": ["/api/*"],
     // A missing file is answered with 404.html and 404. Never with the home page and 200: the
     // service worker would keep that page in the file's place.
     "not_found_handling": "404-page",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bivio",
+      // The database of the opinions, kept in the European Union. Not a secret: without the
+      // account's login it opens nothing. A copy published elsewhere creates its own (README).
+      "database_id": "da020d93-8c4a-4b17-90d5-93e8bfa9cf3d",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "vars": {
+    // "yes" pauses new submissions: the pages show no form, and reading goes on. It stays paused
+    // until this says "no" and the app is published again.
+    "SUBMISSIONS_PAUSED": "no",
+  },
+  // No log of the requests is kept: it would hold the readers' network addresses.
+  "observability": {
+    "enabled": false,
   },
 }

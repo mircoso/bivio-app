@@ -6,7 +6,9 @@ import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from '
 import { useTranslation } from 'react-i18next';
 
 export interface PanelProps {
-  title: string;
+  title: ReactNode;
+  /** The words of the button that closes it, when not the usual ones. */
+  closeLabel?: ReactNode;
   onClose: () => void;
   /** Tells one panel from another to what looks for them in the page. */
   name?: string;
@@ -38,7 +40,7 @@ function useRoomAtTheHead(
   }, [panel, head]);
 }
 
-export function Panel({ title, onClose, name, children }: PanelProps) {
+export function Panel({ title, closeLabel, onClose, name, children }: PanelProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -77,7 +79,7 @@ export function Panel({ title, onClose, name, children }: PanelProps) {
       <header ref={head} className="drawer-head">
         <h2 id={titleId}>{title}</h2>
         <button type="button" className="quiet" onClick={onClose}>
-          {t('panel.close')}
+          {closeLabel ?? t('panel.close')}
         </button>
       </header>
       {children}

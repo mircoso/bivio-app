@@ -2,8 +2,10 @@ import { isLanguageTag } from '@bivio/engine';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import type { Catalogue } from '../books/listing';
+import { NO_COUNTER, type Counter } from '../counter/deferred';
 import { createI18n, FALLBACK_LANGUAGE, uiLanguages } from '../i18n';
 import { matchLanguage, preferredLanguage } from '../i18n/match';
+import type { Opinions } from '../opinions/client';
 import { browserKeyValueStore } from '../platform/storage';
 import type { Install } from '../pwa/install';
 import { createUpdates, type Updates } from '../pwa/updates';
@@ -11,7 +13,9 @@ import type { SaveStore } from '../saves/store';
 import type { Donation } from '../support/donation';
 import { trackWrites, type TrackedStore } from '../saves/track';
 import { About } from './About';
+import { CounterContext } from './counting';
 import { Library } from './Library';
+import { OpinionsContext } from './opinions-context';
 import { Reader } from './Reader';
 import { useRoute } from './route';
 import { restoreFilter } from './shelfFilter';
@@ -28,6 +32,10 @@ export interface AppProps {
   install?: Install;
   /** The invitation to donate; without it, none is made. */
   donation?: Donation;
+  /** The count of visits; without it, nothing is counted. */
+  counter?: Counter;
+  /** What readers think of the books; without it, a copy of the app has none. */
+  opinions?: Opinions;
 }
 
 const NO_UPDATES = createUpdates({ container: undefined, reload: () => window.location.reload() });
@@ -83,6 +91,8 @@ export function App({
   updates = NO_UPDATES,
   install = NO_INSTALL,
   donation = NO_DONATION,
+  counter = NO_COUNTER,
+  opinions,
 }: AppProps) {
   const offered = useMemo(
     () => [...new Set([...uiLanguages, ...catalogue.books.flatMap((book) => book.languages)])],
@@ -103,7 +113,9 @@ export function App({
   const route = useRoute();
   // Whether the reader has gone from one screen to another since the app was opened.
   // No book is named `#about`: it tells that page from the library.
-  const screen = route.about ? '#about' : route.bookId;
+  // Nor does a book have a `#` in it: that tells its opinions from its page.
+  const opinionsOf = route.view === 'opinions' ? `${route.bookId}#opinions` : route.bookId;
+  const screen = route.about ? '#about' : opinionsOf;
   const [firstScreen] = useState(screen);
   const [moved, setMoved] = useState(false);
   if (!moved && screen !== firstScreen) {
@@ -154,37 +166,45 @@ export function App({
 
   return (
     <I18nextProvider i18n={i18n}>
-      {route.about && <About arrived={moved} language={language} onLanguage={chooseLanguage} />}
-      {store &&
-        !route.about &&
-        (route.bookId === null ? (
-          <Library
-            arrived={moved}
-            catalogue={catalogue}
-            install={install}
-            store={store.store}
-            language={language}
-            languages={offered}
-            onLanguage={chooseLanguage}
-          />
-        ) : (
-          <Reader
-            key={route.bookId}
-            arrived={moved}
-            catalogue={catalogue}
-            bookId={route.bookId}
-            view={route.view}
+      <CounterContext value={counter}>
+        <OpinionsContext value={opinions ?? null}>
+          {route.about && <About arrived={moved} language={language} onLanguage={chooseLanguage} />}
+          {store &&
+            !route.about &&
+            (route.bookId === null ? (
+              <Library
+                arrived={moved}
+                catalogue={catalogue}
+                install={install}
+                store={store.store}
+                language={language}
+                languages={offered}
+                onLanguage={chooseLanguage}
+              />
+            ) : (
+              <Reader
+                key={route.bookId}
+                arrived={moved}
+                catalogue={catalogue}
+                bookId={route.bookId}
+                view={route.view}
+                onReload={reload}
+                onUnavailable={() => void updates.check()}
+                store={store.store}
+                newSeed={newSeed}
+                language={language}
+                onLanguage={chooseLanguage}
+                donation={donation}
+              />
+            ))}
+          {/* After the screen: whenever it appears, nothing above it moves. */}
+          <NewVersionNotice
+            available={version === 'available'}
+            unsaved={unsaved}
             onReload={reload}
-            onUnavailable={() => void updates.check()}
-            store={store.store}
-            newSeed={newSeed}
-            language={language}
-            onLanguage={chooseLanguage}
-            donation={donation}
           />
-        ))}
-      {/* After the screen: whenever it appears, nothing above it moves. */}
-      <NewVersionNotice available={version === 'available'} unsaved={unsaved} onReload={reload} />
+        </OpinionsContext>
+      </CounterContext>
     </I18nextProvider>
   );
 }

@@ -192,14 +192,33 @@ export async function tabTo(page: Page, control: Locator): Promise<void> {
   throw new Error(`The keyboard cannot reach ${String(control)}`);
 }
 
-/** Every test fails if the page reports an error. */
-export const test = base.extend<{ noErrors: undefined }>({
+/** Every test fails if the page reports an error, or asks anything of the real counter. */
+export const test = base.extend<{ noErrors: undefined; noRealCounts: undefined }>({
+  // The browser cannot find the real counter (see the configuration), so nothing reaches it; a
+  // build for tests that tried to would be noticed here. Listening changes nothing of the caches.
+  noRealCounts: [
+    async ({ context }, use) => {
+      const counted: string[] = [];
+      context.on('request', (request) => {
+        if (new URL(request.url()).hostname.endsWith('goatcounter.com')) {
+          counted.push(request.url());
+        }
+      });
+      await use(undefined);
+      expect(counted).toEqual([]);
+    },
+    { auto: true },
+  ],
   noErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => {
-        if (message.type() === 'error') {
+        // Behind the worker the library asks for the averages once it is shown: a test that takes
+        // the server away just then makes the browser say so, and the app goes on without them.
+        const lost =
+          message.location().url.endsWith('/api/ratings') && message.text().includes('net::ERR_');
+        if (message.type() === 'error' && !lost) {
           errors.push(message.text());
         }
       });
@@ -210,8 +229,27 @@ export const test = base.extend<{ noErrors: undefined }>({
   ],
 });
 
+/**
+ * Waits for what is fading or changing colour to get there: half way, its contrast is not the one
+ * the reader is given. What goes on for ever is not waited for.
+ */
+const settled = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      document
+        .getAnimations()
+        .every(
+          (animation) =>
+            animation.playState !== 'running' ||
+            animation.effect?.getComputedTiming().endTime === Infinity,
+        ),
+    undefined,
+    { timeout: 5000 },
+  );
+
 /** No serious accessibility problem and no sideways scrolling. */
 export async function expectAccessible(page: Page, where: string) {
+  await settled(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   const serious = violations.filter(({ impact }) => impact === 'serious' || impact === 'critical');
   expect(

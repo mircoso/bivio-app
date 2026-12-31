@@ -2,6 +2,7 @@
  * The rules: a pure reducer over plain data. The same story, seed, memory and actions always
  * produce the same state.
  */
+import { carryInto, chaptersOf, firstMoment, initialStats } from './chapters';
 import { conditionsOf } from './check/walk';
 import { holds, within } from './conditions';
 import { addOnce, addPassage, applyEffects, setStat } from './effects';
@@ -87,6 +88,8 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
     ({ condition }) => condition.type === 'firstVisit' || condition.type === 'firstVisitEver',
   );
 
+  const chapters = chaptersOf(story);
+
   const isOpen = (state: GameState, choice: Choice) =>
     !choice.when || holds(story, state, choice.when);
 
@@ -103,6 +106,7 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
       const due = triggers.find(
         (trigger) =>
           within(value, trigger) &&
+          chapters.works(trigger.to, draft.sectionId) &&
           trigger.to !== draft.sectionId &&
           !draft.redirects.includes(trigger.to),
       );
@@ -113,6 +117,7 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
     const due = timeTriggersOf(story).find(
       (trigger) =>
         isDue(story, draft.calendar, trigger) &&
+        chapters.works(trigger.to, draft.sectionId) &&
         !draft.servedTriggers?.includes(trigger.id) &&
         !draft.redirects.includes(trigger.to),
     );
@@ -125,6 +130,7 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
       const { id, to } = trigger;
       if (
         to === draft.sectionId &&
+        chapters.works(to, draft.sectionId) &&
         isDue(story, draft.calendar, trigger) &&
         !draft.servedTriggers?.includes(id)
       ) {
@@ -155,8 +161,12 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
       addPassage(draft.passages, [draft.sectionId, arrival.by, sectionId]);
       addPassage(draft.memory.passages, [draft.sectionId, arrival.by, sectionId]);
     }
+    const begun = chapters.begun(draft.sectionId, sectionId);
     draft.sectionId = sectionId;
     draft.enemyHealth = null;
+    if (begun) {
+      carryInto(story, draft, begun);
+    }
     if (asksArrival) {
       const firstInRun = !draft.visited.includes(sectionId);
       const firstEver = firstInRun && !draft.memory.visited.includes(sectionId);
@@ -342,9 +352,6 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
     if (memory.storyId !== story.id) {
       throw new EngineError('memory-story-mismatch', `The memory belongs to "${memory.storyId}"`);
     }
-    const stats = Object.fromEntries(
-      Object.entries(story.stats).map(([name, stat]) => [name, stat.initial]),
-    );
     const remembered = normaliseMemory(memory);
     const run = remembered.runs + 1;
     const draft: GameState = {
@@ -356,11 +363,11 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
       visited: [],
       passages: [],
       run,
-      stats,
+      stats: initialStats(story),
       inventory: {},
       keywords: [],
       variables: {},
-      calendar: story.calendar ? { day: 1, slot: 0 } : null,
+      calendar: firstMoment(story),
       enemyHealth: null,
       pendingSectionId: null,
       redirects: [],
