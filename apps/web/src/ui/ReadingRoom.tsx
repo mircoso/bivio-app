@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObj
 import { useTranslation } from 'react-i18next';
 import { bookText, type Book } from '../books/catalogue';
 import type { Listing } from '../books/listing';
+import { NO_COUNTER } from '../counter/deferred';
 import { GameController, type Problem } from '../game/controller';
 import { discoveriesOf, remembersSomething } from '../game/discoveries';
 import type { SaveStore } from '../saves/store';
@@ -36,6 +37,8 @@ export interface ReadingRoomProps {
   /** Reloads the page with the newest version of the app. */
   onReload: () => void;
   donation: Donation;
+  /** Not published: only its administrator is reading it. Nothing is asked of a reader, nor counted. */
+  waiting: boolean;
   /** The books of the library, for the advert that may follow an ending. */
   shelf?: readonly Listing[];
 }
@@ -116,10 +119,12 @@ export function ReadingRoom({
   heading,
   onReload,
   donation,
+  waiting,
   shelf = [],
 }: ReadingRoomProps) {
   const { t } = useTranslation();
-  const counter = useCounter();
+  const everyone = useCounter();
+  const counter = waiting ? NO_COUNTER : everyone;
   const keeping = useSettled(kept);
   // The seed source is read when a game starts: a new one must not reopen the book.
   const [seeds] = useState(() => newSeed);
@@ -257,7 +262,11 @@ export function ReadingRoom({
           guarded={inPictures && memory.visited.length > 0 && <Forget onForget={forget} />}
         >
           {!inPictures && snapshot.slots.length > 0 && <p>{savesButton}</p>}
-          <OpinionsLink bookId={book.id} forParents={forChildren(book.story.audience)} />
+          {waiting ? (
+            <p className="aside">{t('reader.waitingOpinions')}</p>
+          ) : (
+            <OpinionsLink bookId={book.id} forParents={forChildren(book.story.audience)} />
+          )}
           {memory.visited.length > 0 && (
             <Found
               discoveries={discoveriesOf(book, memory, text)}
@@ -292,11 +301,13 @@ export function ReadingRoom({
         />
       )}
       {reading &&
+        !waiting &&
         !snapshot.outdated &&
         snapshot.state?.status === 'ended' &&
         !forChildren(book.story.audience) && <OpinionsLink bookId={book.id} />}
       {/* Only when the reader has just played their way to an ending, never on the way to it. */}
       {reading &&
+        !waiting &&
         !snapshot.outdated &&
         snapshot.step &&
         snapshot.state?.status === 'ended' &&
@@ -304,6 +315,7 @@ export function ReadingRoom({
       {/* Under the invitation, on the same occasion. */}
       {__WITH_ADS__ &&
         reading &&
+        !waiting &&
         !snapshot.outdated &&
         snapshot.step &&
         snapshot.state?.status === 'ended' && (

@@ -16,6 +16,8 @@ export interface Listing {
   languages: string[];
   /** The address of each picture it has at hand, by the path the story declares it with. */
   images: ReadonlyMap<string, string>;
+  /** Not published: only its administrator has it in the list. */
+  waiting?: boolean;
 }
 
 /** A book brought whole. */

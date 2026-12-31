@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import type { Catalogue } from '../books/listing';
+import type { LiveShelf } from '../books/live';
 import { NO_COUNTER, type Counter } from '../counter/deferred';
 import { createI18n, FALLBACK_LANGUAGE, uiLanguages } from '../i18n';
 import { matchLanguage, preferredLanguage } from '../i18n/match';
@@ -22,6 +23,8 @@ import { NewVersionNotice, Outdated } from './Updates';
 
 export interface AppProps {
   catalogue: Catalogue;
+  /** The books as the server says they are now; without it, those above. */
+  shelf?: LiveShelf;
   openStore: () => Promise<SaveStore>;
   newSeed: () => number;
   preferredLanguages: readonly string[];
@@ -57,13 +60,49 @@ const NO_DONATION: Donation = {
   never: () => undefined,
 };
 
+/** The books shown now, and whether another may still come. */
+function useBooks(catalogue: Catalogue, shelf: LiveShelf | undefined, bookId: string | null) {
+  const subscribe = shelf?.subscribe ?? NO_INSTALL.subscribe;
+  const books = useSyncExternalStore(subscribe, () => shelf?.snapshot() ?? catalogue);
+  const settled = useSyncExternalStore(subscribe, () => shelf?.settled() ?? true);
+
+  // Before the new screen is seen, so that it does not change once it is.
+  useLayoutEffect(() => shelf?.moved(), [shelf, bookId]);
+  useEffect(() => {
+    if (!shelf) {
+      return;
+    }
+    if (bookId !== null) {
+      // A book that is open can be read to the end, whatever becomes of it meanwhile.
+      if (settled) {
+        shelf.touched();
+      }
+      return;
+    }
+    const back = () => {
+      if (document.visibilityState === 'visible') {
+        shelf.moved();
+      }
+    };
+    const uses = ['pointerdown', 'keydown', 'wheel'] as const;
+    uses.forEach((use) => window.addEventListener(use, shelf.touched, { passive: true }));
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      uses.forEach((use) => window.removeEventListener(use, shelf.touched));
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [shelf, bookId, settled]);
+  return { books, settled };
+}
+
 const unavailable: SaveStore = {
   read: () => Promise.reject(new Error('No save store')),
   write: () => Promise.reject(new Error('No save store')),
 };
 
 export function App({
-  catalogue,
+  catalogue: built,
+  shelf,
   openStore,
   newSeed,
   preferredLanguages,
@@ -73,6 +112,10 @@ export function App({
   counter = NO_COUNTER,
   opinions,
 }: AppProps) {
+  // Before the address is first looked at.
+  useState(restoreFilter);
+  const route = useRoute();
+  const { books: catalogue, settled } = useBooks(built, shelf, route.bookId);
   const offered = useMemo(
     () => [...new Set([...uiLanguages, ...catalogue.books.flatMap((book) => book.languages)])],
     [catalogue],
@@ -87,9 +130,6 @@ export function App({
     store?.subscribe ?? NO_INSTALL.subscribe,
     () => store !== null && (store.store === unavailable || store.failing()),
   );
-  // Before the address is first looked at.
-  useState(restoreFilter);
-  const route = useRoute();
   // Whether the reader has gone from one screen to another since the app was opened.
   // No book is named `#about`: it tells that page from the library.
   // Nor does a book have a `#` in it: that tells its opinions from its page.
@@ -169,6 +209,7 @@ export function App({
                 key={route.bookId}
                 arrived={moved}
                 catalogue={catalogue}
+                settled={settled}
                 bookId={route.bookId}
                 view={route.view}
                 onReload={reload}

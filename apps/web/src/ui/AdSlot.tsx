@@ -52,7 +52,14 @@ export function AdSlot({ kind: slot, age, finished, books }: AdSlotProps) {
     arrived && adProvider() === 'house' && ADS.slots[slot].enabled
       ? chooseAd(
           ADS,
-          { slot, age, finished, books, refused: donationRefused(browserKeyValueStore()) },
+          {
+            slot,
+            age,
+            finished,
+            // One that waits is not to be offered, not even to its administrator.
+            books: books.filter(({ waiting }) => !waiting),
+            refused: donationRefused(browserKeyValueStore()),
+          },
           visit(),
         )
       : null;

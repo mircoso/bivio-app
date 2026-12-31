@@ -9,7 +9,8 @@ import '@fontsource/alegreya-sans/700.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import library from 'virtual:bivio/library';
-import { createShelf } from './books/shelf';
+import { createLiveShelf } from './books/live';
+import { ADMINISTRATOR } from './books/shared';
 import { createRequests } from './books/requests';
 import { deferredCounter } from './counter/deferred';
 import { createPreference } from './counter/preference';
@@ -52,7 +53,12 @@ const updates = createUpdates({
   },
 });
 const requests = createRequests((input, init) => fetch(input, init));
-const catalogue = createShelf({
+/** How long what is different in the books is waited for: the library is there without it. */
+const PATIENCE_MS = 10_000;
+const questions = createRequests((input, init) => fetch(input, init), PATIENCE_MS);
+const shelf = createLiveShelf({
+  ask: (url) => questions.fetch(url, { cache: 'no-store', credentials: 'same-origin' }),
+  storage: browserKeyValueStore(),
   library,
   base: document.baseURI,
   // Past what the browser has set aside: a "not found" it remembers must not stand in for a book.
@@ -102,13 +108,40 @@ const opinions = opinionsEnabled(import.meta.env.MODE, import.meta.env.VITE_OPIN
     })
   : undefined;
 
+void shelf.refresh();
+/** At most once a minute, for whoever goes back and forth between two windows. */
+const MINUTE = 60 * 1000;
+let lastAsked = performance.now();
+const askAgain = () => {
+  if (performance.now() - lastAsked >= MINUTE) {
+    lastAsked = performance.now();
+    void shelf.refresh();
+  }
+};
+// The moderation page, in another window: a session has begun or ended, or a book has changed.
+window.addEventListener('storage', ({ key }) => {
+  if (key === ADMINISTRATOR || key === null) {
+    void shelf.refresh();
+  }
+});
+// Brought back as it was left, by going back to it: it has heard nothing meanwhile.
+window.addEventListener('pageshow', ({ persisted }) => {
+  if (persisted) {
+    void shelf.refresh();
+  }
+});
+
 void updates.register();
 // An app left open for days would otherwise never hear of a new version.
 const HOUR = 60 * 60 * 1000;
-window.setInterval(() => void updates.check(), HOUR);
+window.setInterval(() => {
+  void updates.check();
+  askAgain();
+}, HOUR);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     void updates.check();
+    askAgain();
   }
 });
 
@@ -120,7 +153,8 @@ if (import.meta.env.VITE_BUILD_ID) {
 createRoot(container).render(
   <StrictMode>
     <App
-      catalogue={catalogue}
+      catalogue={shelf.snapshot()}
+      shelf={shelf}
       openStore={openStore}
       newSeed={newSeed}
       preferredLanguages={navigator.languages}

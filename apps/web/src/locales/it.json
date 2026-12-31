@@ -25,6 +25,10 @@
     "choices": "Che cosa puoi fare",
     "redirect": "C’è qualcosa che non aspetta.",
     "notFound": "Questo libro non c’è.",
+    "withdrawn": "Questo libro per ora non è disponibile. La tua partita è ancora su questo dispositivo: se il libro torna, la ritrovi qui.",
+    "waiting": "In attesa",
+    "waitingNotice": "In attesa: lo vedi solo tu. Si legge con la rete, perché qui non ne resta copia; la tua partita sì.",
+    "waitingOpinions": "Le opinioni si aprono quando il libro è pubblico.",
     "time": "Giorno {{day}}, {{slot}}",
     "mayNotSave": "I progressi non vengono salvati su questo dispositivo: chiudendo la pagina andranno persi."
   },

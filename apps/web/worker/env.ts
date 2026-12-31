@@ -33,4 +33,6 @@ export interface Env {
    * there is no such page either.
    */
   MODERATION_TOTP?: string;
+  /** The name of the official site: the moderation page is there, and sent to from `workers.dev`. */
+  OFFICIAL_HOST?: string;
 }

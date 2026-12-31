@@ -115,6 +115,11 @@ The title of a book is there at once, from the library's card; under it "opening
 has arrived. A book that cannot be had says why in plain words and offers to try again; it also
 tries by itself when the network returns. Once a book is wholly on the device, its page says so.
 
+The list of the books is never waited for: it is there at once, as it was last known. What the server
+then says of it is put in only while nobody is using the library, or else at the next screen or the next
+return to the app, so that nothing moves under a hand. A book withdrawn while it is read stays until the
+reader leaves it.
+
 ## Pictures
 
 A picture shows what the protagonist has in front of them, never the protagonist. Flat shapes, few
@@ -212,6 +217,10 @@ concerns the whole page takes the place of the lists. The lists change only when
 again. Only the question before erasing makes an entry taller, at the press itself, and what it has
 taken is kept. As a second line of defence, a press of the pointer on an entry that has moved in the
 last half second is not heard; the keyboard always is.
+
+The books come last, those that wait before the others. Both publishing and withdrawing ask first, for
+everyone sees what they do at once. In the library a book that waits has a small mark in the colour of
+the notes, in words and not in colour alone, and no other difference: it is judged as readers will see it.
 
 ## Motion
 

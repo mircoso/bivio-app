@@ -3,14 +3,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PostsPage, Ratings, ReviewsPage } from '../../src/opinions/contract';
 import { createApi } from '../../worker/api';
+import { createBooks } from '../../worker/books';
 import type { Env } from '../../worker/env';
 import { memoryDatabase } from './database';
+import { draftOf, indexOf } from './index-of';
 
 const HOST = 'https://bivio.test';
 const BOOK = 'glasshouse-night';
 const OTHER = 'town-walk';
 /** For young children: the build says it takes nothing. */
 const SMALL = 'acorn-hunt';
+/** Drafts: one that waits, and one that is published in some tests. */
+const WAITING = 'attic-light';
+const NEW = 'river-door';
 const SOURCE = '203.0.113.7';
 
 let database: ReturnType<typeof memoryDatabase>;
@@ -27,12 +32,15 @@ beforeEach(() => {
     ASSETS: {
       fetch: async (request) => {
         asked.push(new URL(request.url).pathname);
-        return Response.json({ [BOOK]: true, [OTHER]: true, [SMALL]: false });
+        return Response.json(
+          indexOf({ [BOOK]: true, [OTHER]: true, [SMALL]: false }, draftOf(WAITING), draftOf(NEW)),
+        );
       },
     },
   };
   now = Date.parse('2026-12-30T10:00:00Z');
-  api = createApi({ now: () => now });
+  const clock = () => now;
+  api = createApi({ now: clock, books: createBooks(clock) });
 });
 
 const get = (path: string, init?: RequestInit) => api(new Request(`${HOST}${path}`, init), env);
@@ -517,7 +525,64 @@ describe('the addresses', () => {
     await posts();
     await send(post);
 
-    expect(asked).toEqual(['/known-books.json']);
+    expect(asked).toEqual(['/new-books/index.json']);
+  });
+});
+
+describe('a book that is not for everyone', () => {
+  const decide = (id: string, state: string) =>
+    database.sqlite
+      .prepare("INSERT OR REPLACE INTO books (id, state, changed_at) VALUES (?, ?, 'x')")
+      .run(id, state);
+  /** What the routes say of a book, but for its name. */
+  const saidOf = async (book: string) =>
+    Promise.all(
+      [
+        get(`/api/books/${book}/reviews`),
+        get(`/api/books/${book}/posts`),
+        send(post, { book }),
+      ].map(async (asked) => {
+        const response = await asked;
+        return [response.status, [...response.headers], await response.text()];
+      }),
+    );
+
+  it('is answered for as a book there is not', async () => {
+    const unknown = await saidOf('no-such-book');
+
+    expect(unknown.map(([status]) => status)).toEqual([404, 404, 404]);
+    expect(await saidOf(WAITING)).toEqual(unknown);
+    decide(BOOK, 'waiting');
+    expect(await saidOf(BOOK)).toEqual(unknown);
+    expect(rows()).toEqual([]);
+  });
+
+  it('has its average told to nobody, from the moment it is withdrawn', async () => {
+    stored({ stars: 5 });
+    stored({ stars: 3, book_id: OTHER });
+    stored({ stars: 1, book_id: WAITING });
+    expect(Object.keys((await read<Ratings>('/api/ratings')).ratings)).toEqual([BOOK, OTHER]);
+
+    // The averages are kept for a minute: what is shown of them is not.
+    decide(BOOK, 'waiting');
+    expect(Object.keys((await read<Ratings>('/api/ratings')).ratings)).toEqual([OTHER]);
+  });
+
+  it('takes opinions as soon as it is published, and has back those it had', async () => {
+    stored({ stars: 5 });
+    decide(NEW, 'public');
+    expect((await send(post, { book: NEW })).status).toBe(202);
+
+    decide(BOOK, 'waiting');
+    decide(BOOK, 'public');
+    expect((await reviews()).items).toHaveLength(1);
+  });
+
+  it('is not made out from nothing when nobody can have decided: the opinions go on', async () => {
+    database.sqlite.exec('DROP TABLE books');
+
+    expect((await get(`/api/books/${BOOK}/reviews`)).status).toBe(200);
+    expect((await get(`/api/books/${WAITING}/reviews`)).status).toBe(404);
   });
 });
 

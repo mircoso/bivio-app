@@ -43,7 +43,7 @@ export interface ModerationList {
 
 /** Why the server did not do what was asked. */
 export type ModerationError =
-  'origin' | 'type' | 'large' | 'invalid' | 'credentials' | 'limited' | 'unchanged';
+  'origin' | 'type' | 'large' | 'invalid' | 'credentials' | 'limited' | 'unchanged' | 'unready';
 
 // eslint-disable-next-line no-control-regex
 const CONTROLS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g;

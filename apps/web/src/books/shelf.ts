@@ -5,7 +5,7 @@
  */
 import { BOOKS_CACHE, bookIdOf, download, keepPicture, kept } from './kept';
 import type { BooksCache, Fetcher } from './kept';
-import { listingOf, type LibraryData } from './library';
+import { listingOf, type BookCard, type LibraryData } from './library';
 import type { Catalogue, Opened } from './listing';
 
 export interface ShelfEnvironment {
@@ -17,7 +17,16 @@ export interface ShelfEnvironment {
   caches: { open: (name: string) => Promise<BooksCache> } | null;
 }
 
-export function createShelf({ library, base, fetcher, caches }: ShelfEnvironment): Catalogue {
+/** Opens books by their cards. */
+export interface Opener {
+  peek: (card: BookCard, waiting: boolean) => Opened | undefined;
+  /** A book that waits is not written on the device. */
+  open: (card: BookCard, waiting: boolean) => Promise<Opened>;
+}
+
+export function createOpener({ base, fetcher, caches }: Omit<ShelfEnvironment, 'library'>): Opener {
+  /** By version of a book, and apart those that may not be kept. */
+  const nameOf = (card: BookCard, waiting: boolean) => `${waiting ? 'waiting ' : ''}${card.file}`;
   const ready = new Map<string, Opened>();
   const coming = new Map<string, Promise<Opened>>();
   const address = (path: string) => new URL(path, base).href;
@@ -31,12 +40,12 @@ export function createShelf({ library, base, fetcher, caches }: ShelfEnvironment
     }
   };
 
-  async function bring(id: string): Promise<Opened> {
-    const card = library.books.find((one) => one.id === id);
-    if (!card) {
-      throw new Error(`There is no book "${id}"`);
-    }
-    const [cache, { bookFromPackage }] = await Promise.all([openCache(), import('./package')]);
+  async function bring(card: BookCard, waiting: boolean): Promise<Opened> {
+    const { id } = card;
+    const [cache, { bookFromPackage }] = await Promise.all([
+      waiting ? null : openCache(),
+      import('./package'),
+    ]);
 
     /** A version of the book, from the device or the network: it is read before it is kept. */
     const read = async (url: string) => {
@@ -113,7 +122,7 @@ export function createShelf({ library, base, fetcher, caches }: ShelfEnvironment
           (error: unknown) => {
             console.warn(`"${id}" is not all kept on this device`, error);
             // Another opening tries again.
-            ready.delete(id);
+            ready.delete(nameOf(card, waiting));
             return false;
           },
         )
@@ -122,26 +131,58 @@ export function createShelf({ library, base, fetcher, caches }: ShelfEnvironment
   }
 
   return {
-    books: library.books.map(listingOf),
-    broken: library.broken,
-    skipped: library.skipped,
-    peek: (id) => ready.get(id),
-    open(id) {
-      const at = ready.get(id);
+    peek: (card, waiting) => ready.get(nameOf(card, waiting)),
+    open(card, waiting) {
+      const name = nameOf(card, waiting);
+      const at = ready.get(name);
       if (at) {
         return Promise.resolve(at);
       }
-      let pending = coming.get(id);
+      let pending = coming.get(name);
       if (!pending) {
-        pending = bring(id)
+        pending = bring(card, waiting)
           .then((opened) => {
-            ready.set(id, opened);
+            ready.set(name, opened);
             return opened;
           })
-          .finally(() => coming.delete(id));
-        coming.set(id, pending);
+          .finally(() => coming.delete(name));
+        coming.set(name, pending);
       }
       return pending;
     },
   };
 }
+
+/** The books of these cards as the app lists and opens them; `waiting` are its administrator's. */
+export function catalogueOf(
+  { broken, skipped }: LibraryData,
+  books: readonly BookCard[],
+  waiting: readonly BookCard[],
+  opener: Opener,
+): Catalogue {
+  const cards = new Map<string, { card: BookCard; waits: boolean }>([
+    ...books.map((card) => [card.id, { card, waits: false }] as const),
+    ...waiting.map((card) => [card.id, { card, waits: true }] as const),
+  ]);
+  return {
+    books: [
+      ...books.map(listingOf),
+      ...waiting.map((card) => ({ ...listingOf(card), waiting: true })),
+    ],
+    broken,
+    skipped,
+    peek(id) {
+      const had = cards.get(id);
+      return had && opener.peek(had.card, had.waits);
+    },
+    open(id) {
+      const had = cards.get(id);
+      return had
+        ? opener.open(had.card, had.waits)
+        : Promise.reject(new Error(`There is no book "${id}"`));
+    },
+  };
+}
+
+export const createShelf = ({ library, ...environment }: ShelfEnvironment): Catalogue =>
+  catalogueOf(library, library.books, [], createOpener(environment));

@@ -1,4 +1,5 @@
 /** The page's side of the moderation: its routes, on the server the page comes from. */
+import type { BookAction, ManagedBook } from '../books/shared';
 import type { Asked, ModerationList } from '../opinions/moderation';
 
 /**
@@ -10,6 +11,7 @@ export type Problem = 'credentials' | 'limited' | 'closed' | 'unchanged' | 'fail
 export interface Lists {
   waiting: ModerationList;
   published: ModerationList;
+  books: ManagedBook[];
 }
 
 /** None of them rejects. */
@@ -20,6 +22,7 @@ export interface ModerationService {
   lists: () => Promise<Lists | Problem>;
   /** The ids of all that has changed: what is taken down takes its replies with it. */
   act: (id: number, asked: Asked) => Promise<number[] | Problem>;
+  decide: (book: string, action: BookAction) => Promise<string[] | Problem>;
 }
 
 export interface ModerationEnvironment {
@@ -76,17 +79,25 @@ export function createModerationService({
       done(await ask<{ status: string }>('POST', 'session', 'status', { key, code })),
     signOut: async () => done(await ask<{ status: string }>('DELETE', 'session', 'status')),
     async lists() {
-      const [waiting, published] = await Promise.all([
+      const [waiting, published, books] = await Promise.all([
         ask<ModerationList>('GET', 'pending', 'items'),
         ask<ModerationList>('GET', 'published', 'items'),
+        ask<{ items: ManagedBook[] }>('GET', 'books', 'items'),
       ]);
       if (typeof waiting === 'string') {
         return waiting;
       }
-      return typeof published === 'string' ? published : { waiting, published };
+      if (typeof published === 'string') {
+        return published;
+      }
+      return typeof books === 'string' ? books : { waiting, published, books: books.items };
     },
     async act(id, asked) {
       const had = await ask<{ changed: number[] }>('POST', `items/${id}`, 'changed', asked);
+      return typeof had === 'string' ? had : had.changed;
+    },
+    async decide(book, action) {
+      const had = await ask<{ changed: string[] }>('POST', `books/${book}`, 'changed', { action });
       return typeof had === 'string' ? had : had.changed;
     },
   };

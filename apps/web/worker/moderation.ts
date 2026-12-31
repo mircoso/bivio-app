@@ -6,17 +6,20 @@
 import { z } from 'zod';
 import type { Judged, ModerationList } from '../src/opinions/moderation';
 import { createAttempts } from './attempts';
+import type { Books } from './books';
 import type { Env } from './env';
-import { answer, bodyOf, fromElsewhere, isJson, parsed, refuse } from './http';
+import { answer, bodyOf, fromElsewhere, inTheClear, isJson, parsed, refuse } from './http';
 import { WINDOW_MS } from './limiter';
 import { changeSql, LISTED, PUBLISHED_SQL, WAITING_SQL, type Listed } from './moderation-rules';
 import { nameWarnings } from './names';
 import {
-  CLOSED_SESSION,
-  hasSession,
+  closedSession,
   isKey,
+  MODERATING,
   openedSession,
+  READING,
   secretsOf,
+  sessionEnd,
   type Secrets,
 } from './session';
 import { stepOf } from './totp.ts';
@@ -47,14 +50,6 @@ const PAGE_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
 };
-
-/**
- * Over a connection anyone on the way can read, nothing is taken: neither the key nor a session. Only
- * on this machine, where the app is tried, is there none better. Whether the hosting sends to the
- * encrypted address by itself is a setting of the domain, and is not relied on.
- */
-const inTheClear = ({ protocol, hostname }: URL) =>
-  protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(hostname);
 
 const signingIn = z.strictObject({ key: z.string(), code: z.string() });
 const acting = z.union([
@@ -91,6 +86,15 @@ async function list(env: Env, sql: string): Promise<Response> {
   return answer(had);
 }
 
+const deciding = z.strictObject({ action: z.enum(['publish', 'withdraw']) });
+
+/** Gives both cookies: the one that moderates, and the one that only reads. */
+function withCookies(body: unknown, cookies: readonly string[]): Response {
+  const response = answer(body);
+  cookies.forEach((cookie) => response.headers.append('Set-Cookie', cookie));
+  return response;
+}
+
 /** What was sent as JSON, or how it is refused. */
 async function read<T>(request: Request, as: z.ZodType<T>): Promise<T | Response> {
   if (!isJson(request)) {
@@ -119,7 +123,7 @@ async function useStep(env: Env, step: number): Promise<boolean> {
   return used !== null && used.step > 0;
 }
 
-export function createModeration({ now = Date.now }: { now?: () => number } = {}) {
+export function createModeration({ now, books }: { now: () => number; books: Books }) {
   const attempts = createAttempts(now);
 
   /**
@@ -156,7 +160,11 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
       return refuse(401, 'credentials');
     }
     await attempt.forgiven();
-    return answer({ status: 'open' }, 200, { 'Set-Cookie': await openedSession(secrets, now()) });
+    const time = now();
+    return withCookies(
+      { status: 'open' },
+      await Promise.all([MODERATING, READING].map((kind) => openedSession(secrets, time, kind))),
+    );
   }
 
   async function act(request: Request, env: Env, id: number): Promise<Response> {
@@ -174,6 +182,18 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
     return changed.length === 0 ? refuse(409, 'unchanged') : answer({ changed });
   }
 
+  async function decide(request: Request, env: Env, id: string): Promise<Response> {
+    const asked = await read(request, deciding);
+    if (asked instanceof Response) {
+      return asked;
+    }
+    const done = await books.change(env, request, id, asked.action);
+    if (done === null) {
+      return refuse(404, 'unknown');
+    }
+    return done === 'changed' ? answer({ changed: [id] }) : refuse(409, done);
+  }
+
   return {
     /** Null for what is not there, whoever asks being told no more than that. */
     async api(request: Request, env: Env): Promise<Response | null> {
@@ -186,7 +206,7 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
       if (route === 'POST /api/moderation/session') {
         return signIn(request, env, secrets);
       }
-      if (!(await hasSession(secrets, request, now()))) {
+      if ((await sessionEnd(secrets, request, now())) === null) {
         return null;
       }
       if (route === 'GET /api/moderation/pending') {
@@ -195,17 +215,22 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
       if (route === 'GET /api/moderation/published') {
         return list(env, PUBLISHED_SQL);
       }
+      if (route === 'GET /api/moderation/books') {
+        return answer({ items: await books.list(env, request) });
+      }
       const leaving = route === 'DELETE /api/moderation/session';
       const [, id] = /^POST \/api\/moderation\/items\/([1-9]\d{0,14})$/.exec(route) ?? [];
-      if (!leaving && id === undefined) {
+      const [, book] = /^POST \/api\/moderation\/books\/([a-z0-9][a-z0-9_-]*)$/.exec(route) ?? [];
+      if (!leaving && id === undefined && book === undefined) {
         return null;
       }
       if (!fromThePage(request)) {
         return refuse(403, 'origin');
       }
-      return leaving
-        ? answer({ status: 'closed' }, 200, { 'Set-Cookie': CLOSED_SESSION })
-        : act(request, env, Number(id));
+      if (leaving) {
+        return withCookies({ status: 'closed' }, [MODERATING, READING].map(closedSession));
+      }
+      return book === undefined ? act(request, env, Number(id)) : decide(request, env, book);
     },
 
     /** The page, at its two addresses alone. */
@@ -214,8 +239,13 @@ export function createModeration({ now = Date.now }: { now?: () => number } = {}
       if (secretsOf(env) === null || !PAGES.includes(url.pathname)) {
         return null;
       }
-      if (inTheClear(url)) {
+      // Only the page: the app at that address has the games of whoever uses it there.
+      const elsewhere = env.OFFICIAL_HOST !== undefined && url.hostname.endsWith('.workers.dev');
+      if (elsewhere || inTheClear(url)) {
         url.protocol = 'https:';
+        if (elsewhere) {
+          url.host = env.OFFICIAL_HOST as string;
+        }
         return new Response(null, {
           status: 301,
           headers: { Location: url.href, 'Cache-Control': 'no-store' },

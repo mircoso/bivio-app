@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bookText, type Catalogue, type Listing, type Opened } from '../books/listing';
+import { NO_COUNTER } from '../counter/deferred';
 import { uiLanguages } from '../i18n';
 import type { SaveStore } from '../saves/store';
 import type { Donation } from '../support/donation';
@@ -15,6 +16,8 @@ import { useBookWords } from './words';
 
 export interface ReaderProps {
   catalogue: Catalogue;
+  /** False while a book not among those may still come. */
+  settled: boolean;
   /** The book the address names: there may be none. */
   bookId: string;
   /** The page of the book, the reading of it, or what readers think of it. */
@@ -31,7 +34,40 @@ export interface ReaderProps {
   donation: Donation;
 }
 
-export function Reader({ catalogue, bookId, language, onLanguage, view, ...rest }: ReaderProps) {
+/**
+ * In place of a book that is not among those shown. Who has a game in it is told that the game is
+ * still there: the book may have been withdrawn for a while.
+ */
+function NoBook({ bookId, store }: { bookId: string; store: SaveStore }) {
+  const { t } = useTranslation();
+  const [started, setStarted] = useState<boolean | null>(null);
+  useEffect(() => {
+    let current = true;
+    store
+      .read(bookId)
+      .then(({ game }) => game !== null)
+      .catch(() => false)
+      .then((had) => current && setStarted(had));
+    return () => {
+      current = false;
+    };
+  }, [store, bookId]);
+  return started === null ? (
+    <p>{t('reader.loading')}</p>
+  ) : (
+    <p className="notice">{t(started ? 'reader.withdrawn' : 'reader.notFound')}</p>
+  );
+}
+
+export function Reader({
+  catalogue,
+  settled,
+  bookId,
+  language,
+  onLanguage,
+  view,
+  ...rest
+}: ReaderProps) {
   const { t } = useTranslation();
   // Kept here, so that going to the opinions and back is not coming to the book again.
   const countedRef = useRef(false);
@@ -50,8 +86,15 @@ export function Reader({ catalogue, bookId, language, onLanguage, view, ...rest 
         <LanguageSelect language={language} languages={languages} onLanguage={onLanguage} />
       </header>
       <main>
+        {listing?.waiting && <p className="notice">{t('reader.waitingNotice')}</p>}
         {!listing ? (
-          <p className="notice">{t('reader.notFound')}</p>
+          settled ? (
+            <NoBook bookId={bookId} store={rest.store} />
+          ) : (
+            <p>{t('reader.loading')}</p>
+          )
+        ) : view === 'opinions' && listing.waiting ? (
+          <p>{t('reader.waitingOpinions')}</p>
         ) : view === 'opinions' ? (
           // The book itself is not needed, nor brought.
           <OpinionsPage
@@ -252,7 +295,7 @@ function useOpenBook(catalogue: Catalogue, id: string, onUnavailable: () => void
   return { ready, failed, retry };
 }
 
-interface BookScreenProps extends Omit<ReaderProps, 'bookId' | 'onLanguage' | 'view'> {
+interface BookScreenProps extends Omit<ReaderProps, 'bookId' | 'onLanguage' | 'view' | 'settled'> {
   listing: Listing;
   view: BookView;
   /** Whether this coming to the book has been counted. */
@@ -283,7 +326,9 @@ function BookScreen({
   }, [title]);
 
   // Once for each time the reader comes to the book, when it is there to be read.
-  const counter = useCounter();
+  const everyone = useCounter();
+  // Whoever reads a book that waits is not one of its readers.
+  const counter = listing.waiting ? NO_COUNTER : everyone;
   useEffect(() => {
     if (ready && !countedRef.current) {
       countedRef.current = true;
@@ -310,6 +355,7 @@ function BookScreen({
           language={language}
           heading={heading}
           onReload={onReload}
+          waiting={listing.waiting ?? false}
           {...(__WITH_ADS__ ? { shelf: catalogue.books } : null)}
           {...rest}
         />

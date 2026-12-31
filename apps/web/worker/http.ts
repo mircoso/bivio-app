@@ -22,6 +22,14 @@ export const refuse = (
   headers?: Record<string, string>,
 ) => answer({ error }, status, headers);
 
+/**
+ * Over a connection anyone on the way can read, nothing is taken: neither the key nor a session. Only
+ * on this machine, where the app is tried, is there none better. Whether the hosting sends to the
+ * encrypted address by itself is a setting of the domain, and is not relied on.
+ */
+export const inTheClear = ({ protocol, hostname }: URL) =>
+  protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+
 /** The page of another site cannot send anything in the name of a reader. */
 export function fromElsewhere({ headers, url }: Request): boolean {
   const origin = headers.get('origin');

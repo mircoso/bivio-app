@@ -1,7 +1,7 @@
 /** The books kept on the device: what a new version of the app carries over, and what it drops. */
 import { describe, expect, it } from 'vitest';
-import { at, BASE, fakeCache, server, version } from '../testing/device';
-import { bookIdOf, carry, dropStale, keepBook } from './kept';
+import { at, BASE, cardOf, fakeCache, server, version } from '../testing/device';
+import { bookIdOf, carry, dropStale, forget, keepBook, remember, remembered } from './kept';
 
 const one = version(1);
 const two = version(2);
@@ -58,6 +58,8 @@ describe('keeping a book', () => {
   it('knows the book of a file, and of nothing else', () => {
     expect(bookIdOf(at(one.file))).toBe('sample');
     expect(bookIdOf(at('books/a-book_2.Xy_-.json'))).toBe('a-book_2');
+    expect(bookIdOf(at('new-books/a-book_2/-Xy_.json'))).toBe('a-book_2');
+    expect(bookIdOf(at('new-books/shelf.json'))).toBeNull();
     expect(bookIdOf(at(one.picture))).toBeNull();
     expect(bookIdOf(at('books/.carried'))).toBeNull();
   });
@@ -145,5 +147,67 @@ describe('once a new version is in charge', () => {
     await dropStale(cache, { other: other.file }, BASE);
 
     expect(cache.paths()).toEqual(['books/.carried', ...files(other)].sort());
+  });
+});
+
+describe('what the page was told of the books', () => {
+  const told = {
+    format: 1,
+    add: [cardOf('late', 'new-books/late/v1.json')],
+    hide: ['other'],
+  } as const;
+  const differences = { ...told, add: [...told.add], hide: [...told.hide] };
+
+  it('is there for the worker, also once a new version is in charge', async () => {
+    const cache = await keeping(one);
+    expect(await remembered(cache, BASE)).toBeNull();
+
+    await remember(cache, differences, BASE);
+    await dropStale(cache, { sample: one.file }, BASE);
+
+    expect(await remembered(cache, BASE)).toEqual(differences);
+    expect(cache.paths()).toEqual(['books/.differences', ...files(one)].sort());
+  });
+
+  it('is nothing when it cannot be read', async () => {
+    const cache = fakeCache();
+    await cache.put(at('books/.differences'), new Response('<!doctype html>'));
+
+    expect(await remembered(cache, BASE)).toBeNull();
+  });
+});
+
+describe('a book withdrawn', () => {
+  const none = { format: 1 as const, add: [], hide: [] };
+
+  it('goes from the device in every version, and what others share with it stays', async () => {
+    // The two books have the same picture.
+    const cache = await keeping(one, two, other);
+    expect(one.picture).toBe(other.picture);
+
+    await forget(cache, { ...none, hide: ['sample'] }, BASE);
+
+    expect(cache.paths()).toEqual(files(other));
+  });
+
+  it('goes with all that is at its address when it was never part of the app', async () => {
+    const late = version(1, 'late', true);
+    const cache = await keeping(one, late);
+    await cache.put(at('new-books/late/cover/C0ver.svg'), new Response('<svg/>'));
+
+    await forget(cache, { ...none, add: [cardOf('late', late.file)] }, BASE);
+    expect(cache.paths()).toHaveLength(5);
+    await forget(cache, none, BASE);
+
+    expect(cache.paths()).toEqual(files(one));
+  });
+
+  it('is all that goes: what another version of the app has brought is left', async () => {
+    const cache = await keeping(one, two);
+    await carry(cache, {}, { base: BASE, fetcher: server({}).fetcher, everything: false });
+
+    await forget(cache, { ...none, hide: ['other'] }, BASE);
+
+    expect(cache.paths()).toEqual(['books/.carried', ...files(one), ...files(two)].sort());
   });
 });

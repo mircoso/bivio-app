@@ -7,6 +7,7 @@ import { bookFolders, KEPT_OFFLINE, libraryPlugin } from './build/library.ts';
 import { buildManifest, readInterfaceTexts } from './build/manifest.ts';
 import { adsOffPlugin } from './build/ads.ts';
 import { appHead, notFoundPage, updatingPage } from './build/pages.ts';
+import { APART } from './src/books/shared.ts';
 import { ADS } from './src/support/ads.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -24,6 +25,8 @@ export default defineConfig(({ mode }) => {
     ...(invented ? [] : bookFolders(mode, here('../..'))),
     ...(mode === 'e2e' ? [ofTests] : []),
   ];
+  // The books that wait, which only the build of the official site has: `scripts/build-site.ts`.
+  const apart = process.env.BIVIO_AWAITING;
   // Development and test builds carry the adverts, to switch them on by the address.
   const forTrying = mode === 'development' || mode === 'e2e';
   const withAds = ADS.provider !== 'none' || forTrying;
@@ -45,7 +48,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       ...(withAds ? [] : [adsOffPlugin()]),
-      libraryPlugin(books),
+      libraryPlugin(books, { apart }),
       appIcons(),
       appHead(manifest.name ?? ''),
       notFoundPage(texts),
@@ -64,7 +67,14 @@ export default defineConfig(({ mode }) => {
           globPatterns: [KEPT_OFFLINE],
           // The 404 page is for the server: kept, it would be one more address to answer. The
           // moderation page is for the author alone, and is always asked of the server.
-          globIgnores: ['404.html', 'assets/img/**', 'moderation.html', 'assets/moderation-*'],
+          // What is under the last is not for everyone: not even its names are to be listed here.
+          globIgnores: [
+            '404.html',
+            'assets/img/**',
+            'moderation.html',
+            'assets/moderation-*',
+            `${APART}**`,
+          ],
           // Every file, those named after their content too, is fetched past the browser's cache
           // when it is first kept: a hosting may have let a "not found" be remembered there.
           // The plugin would leave out what is under `assets/`: here the expression matches nothing.

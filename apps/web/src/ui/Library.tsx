@@ -70,10 +70,11 @@ function Entry({ book, language, started }: { book: Listing; language: string; s
         <h2 id={titleId} {...marks}>
           {text(titleKey)}
         </h2>
+        {book.waiting && <p className="waiting">{t('reader.waiting')}</p>}
         {descriptionKey !== undefined && <p {...marks}>{text(descriptionKey)}</p>}
         <BookFacts about={book.story} />
         <p className="aside">{writtenIn}</p>
-        <BookRating bookId={book.id} />
+        {!book.waiting && <BookRating bookId={book.id} />}
         <a className="button" href={bookLink(book.id)} aria-describedby={titleId}>
           {t(started ? 'library.continue' : 'library.read')}
         </a>

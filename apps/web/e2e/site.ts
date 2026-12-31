@@ -58,7 +58,14 @@ const APP = fileURLToPath(new URL('..', import.meta.url));
 /** A build behind the worker, with an empty database of its own. */
 async function startWorker(folder: string) {
   const { createTestHarness } = await import('wrangler');
-  const server = createTestHarness({ workers: [{ config: hostingOf(APP, folder) }] });
+  const hosting = hostingOf(APP, folder);
+  // Those of the other server of the tests: `moderation-page.ts` opens a session with them.
+  const vars = {
+    ...hosting.vars,
+    MODERATION_KEY: process.env.BIVIO_E2E_KEY as string,
+    MODERATION_TOTP: process.env.BIVIO_E2E_TOTP as string,
+  };
+  const server = createTestHarness({ workers: [{ config: { ...hosting, vars } }] });
   await server.listen();
   await server.getWorker().applyD1Migrations('DB');
   return server;
@@ -102,9 +109,13 @@ async function pass(
     [...answered.headers].filter(
       ([name]) => !['content-encoding', 'content-length', 'transfer-encoding'].includes(name),
     ),
-  );
+  ) as Record<string, string | string[]>;
+  // One header for each cookie: joined in one they would be a single cookie.
+  if (answered.headers.has('set-cookie')) {
+    kept['set-cookie'] = answered.headers.getSetCookie();
+  }
   // The hosting sends some addresses to others: those are under the folder too.
-  if (kept.location?.startsWith('/')) {
+  if (typeof kept.location === 'string' && kept.location.startsWith('/')) {
     kept.location = `${base}${kept.location.slice(1)}`;
   }
   response.writeHead(answered.status, kept).end(Buffer.from(await answered.arrayBuffer()));

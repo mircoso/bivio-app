@@ -1,0 +1,12 @@
+{
+  "title": "La porta della cantina",
+  "description": "Una prova: La porta della cantina.",
+  "ending.out": "Fuori",
+  "alt.cover": "Una porta chiusa.",
+  "alt.room": "Una stanza vuota.",
+  "door.text": "La porta della cantina: la porta è socchiusa.",
+  "door.open": "Apri la porta",
+  "room.text": "La porta della cantina: la stanza è vuota.",
+  "room.leave": "Esci",
+  "out.text": "La porta della cantina: sei fuori."
+}

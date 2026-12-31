@@ -7,6 +7,7 @@
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 
 export function configFor(worker: boolean) {
@@ -19,6 +20,7 @@ export function configFor(worker: boolean) {
     // Read by the builds, by the servers and by the tests, in every process of the run.
     process.env.BIVIO_E2E_WORKER = '1';
     process.env.VITE_OPINIONS = 'on';
+    process.env.BIVIO_AWAITING = fileURLToPath(new URL('./e2e/awaiting', import.meta.url));
     process.env.BIVIO_E2E_STATE ??= join(tmpdir(), `bivio-d1-${port}`);
     process.env.BIVIO_E2E_KEY = 'a-made-up-key-of-the-tests';
     process.env.BIVIO_E2E_TOTP = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
@@ -34,7 +36,7 @@ export function configFor(worker: boolean) {
     // A walk through a whole book to see that every page fits is the same behind the worker: once is enough.
     testIgnore: worker
       ? [/-fit\.spec\.ts$/]
-      : ['opinions.spec.ts', /moderation(-still)?\.spec\.ts$/],
+      : ['opinions.spec.ts', 'waiting-books.spec.ts', /moderation(-still)?\.spec\.ts$/],
     fullyParallel: true,
     forbidOnly: Boolean(process.env.CI),
     // Makes the second build the tests of new versions need.

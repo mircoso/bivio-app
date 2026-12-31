@@ -281,3 +281,38 @@ describe('what an advert tells', () => {
     expect(advertHooks.onAdvertFollowed({ id: 'donate', slot: 'library' })).toBeUndefined();
   });
 });
+
+describe('a book that waits, on the shelf of its administrator', () => {
+  /** The same shelf, with one of its books not published. */
+  const waiting = (id: string, { books, ...rest }: WholeCatalogue = grown()) => ({
+    ...rest,
+    books: books.map((one) => (one.id === id ? { ...one, waiting: true } : one)),
+  });
+
+  it('has no advert at its ending', async () => {
+    address('?ads=house', '#/book/mine');
+    const { user } = app(waiting('mine'));
+
+    await finish(user);
+
+    expect(slot()).toBeNull();
+  });
+
+  it.each([
+    [
+      'is not offered by an advert',
+      waiting('other', catalogueOf(book('mine', 14), book('other', 14))),
+      0,
+    ],
+    ['would be, were it published', catalogueOf(book('mine', 14), book('other', 14)), 1],
+  ])('%s', async (_case, catalogue, adverts) => {
+    // Only the books of the shelf can be advertised.
+    ADS.house.splice(0);
+    address('?ads=house', '#/book/mine');
+    const { user } = app(catalogue as WholeCatalogue);
+
+    await finish(user);
+
+    expect(document.querySelectorAll('.ad-slot')).toHaveLength(adverts);
+  });
+});

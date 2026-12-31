@@ -35,14 +35,20 @@
       "reject": "Refuse",
       "remove": "Take down",
       "spoiler": "Mark as a spoiler",
-      "unmark": "Not a spoiler"
+      "unmark": "Not a spoiler",
+      "publish": "Publish",
+      "withdraw": "Withdraw",
+      "retire": "Withdraw"
     },
     "done": {
       "approve": "Published.",
       "reject": "Refused and erased.",
       "remove": "Taken down and erased.",
       "spoiler": "Marked as a spoiler.",
-      "unmark": "No longer marked as a spoiler."
+      "unmark": "No longer marked as a spoiler.",
+      "publish": "Published: everyone sees it now.",
+      "withdraw": "Withdrawn: only you see it now.",
+      "retire": "Withdrawn from the library. To remove its files too, move the folder to drafts/ and publish the site again."
     },
     "ask": {
       "reject": {
@@ -52,6 +58,18 @@
       "remove": {
         "title": "Take it down?",
         "body": "Its text and name are erased: they cannot be brought back from here. The replies to a message go with it."
+      },
+      "publish": {
+        "title": "Publish it?",
+        "body": "From now on everyone sees it in the library and can read it."
+      },
+      "withdraw": {
+        "title": "Withdraw it?",
+        "body": "From now on only you see it. Whoever has it on their device loses it when they next open the app with a network; saved games stay."
+      },
+      "retire": {
+        "title": "Withdraw it?",
+        "body": "It leaves the library at once, with its opinions; saved games stay. Its files, though, can still be read by whoever knows their address, until you move the folder to drafts/ and publish the site again."
       }
     },
     "problem": {
@@ -61,6 +79,17 @@
       "closed": "Moderation is not switched on here: the key or the secret of the codes is missing on the server.",
       "unchanged": "Nothing has changed: press “Refresh” to see how it is now.",
       "failed": "The server is not answering: check the network and try again."
+    },
+    "books": {
+      "title": "Books",
+      "none": "There are no books.",
+      "open": "Open the book",
+      "public": "Public",
+      "waiting": "Waiting: only you see it",
+      "since": "since {{date}}",
+      "unready": "It does not pass the checks of a book, so it cannot be published. Correct it and publish the site again.",
+      "toStories": "Its folder is still in drafts/. Move it to stories/ and publish the site again: it will no longer cost requests to the server.",
+      "toDrafts": "Its folder is still in stories/, and whoever knows the address of its files can read them. Move it to drafts/ and publish the site again."
     }
   }
 }

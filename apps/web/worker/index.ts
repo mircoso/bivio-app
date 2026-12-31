@@ -1,19 +1,20 @@
 /**
- * What runs on the server: the routes under `/api/`, those of the opinions and those of their
- * moderation, and the moderation page. Every other address is the app's files, answered as they are
+ * What runs on the server: the routes under `/api/`, those of the opinions and those of the
+ * moderation, the moderation page, and the books that are not part of the app (`books.ts`). Every other address is the app's files, answered as they are
  * without it; the configuration (`wrangler.jsonc`) runs this first for those addresses alone, so a
  * file that is there never reaches it.
  */
+import { APART } from '../src/books/shared';
 import { createApi } from './api';
+import { createBooks } from './books';
 import type { Env } from './env';
 import { createModeration } from './moderation';
+import { nothing } from './nothing';
 
-/** What the addresses of the page are answered as when it is not there: no build has this file. */
-const NOTHING = '/there-is-nothing-here';
-
-export function createWorker(options: { now?: () => number } = {}) {
-  const api = createApi(options);
-  const moderation = createModeration(options);
+export function createWorker({ now = Date.now }: { now?: () => number } = {}) {
+  const books = createBooks(now);
+  const api = createApi({ now, books });
+  const moderation = createModeration({ now, books });
 
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
@@ -25,10 +26,10 @@ export function createWorker(options: { now?: () => number } = {}) {
         return api(request, env);
       }
       if (/^\/modera(tion|zione)/.test(pathname)) {
-        return (
-          (await moderation.page(request, env)) ??
-          env.ASSETS.fetch(new Request(new URL(NOTHING, request.url), request))
-        );
+        return (await moderation.page(request, env)) ?? nothing(request, env);
+      }
+      if (pathname.startsWith(`/${APART}`)) {
+        return books.file(request, env);
       }
       // A file that is not there, asked for by the app: answered as the hosting answers it.
       return env.ASSETS.fetch(request);

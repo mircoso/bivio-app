@@ -4,11 +4,19 @@
  * content: a version of a book is never mixed with another, and two can be there at once.
  */
 
+import { readDifferences } from './differences';
+import { APART, type Differences } from './shared';
+
 export const BOOKS_CACHE = 'bivio-books';
 /** Written once an app that keeps books one by one has looked after those of this device. */
 const CARRIED = 'books/.carried';
+/** What the page was last told of the books, for the worker, which has no other way to know it. */
+const TOLD = 'books/.differences';
 
-const BOOK_FILE = /\/books\/([a-z0-9][a-z0-9_-]*)\.[\w-]+\.json$/;
+const NAME = '([a-z0-9][a-z0-9_-]*)';
+const BOOK_FILE = new RegExp(`/(?:books/${NAME}\\.|${APART}${NAME}/)[\\w-]+\\.json$`);
+/** Any file of a book that is not part of the app. */
+const FILE_APART = new RegExp(`/${APART}${NAME}/`);
 
 /** What is used of a `Cache`. */
 export interface BooksCache {
@@ -21,7 +29,10 @@ export interface BooksCache {
 export type Fetcher = (url: string) => Promise<Response>;
 
 /** The book a file is of, or null when it is not the file of one. */
-export const bookIdOf = (url: string): string | null => BOOK_FILE.exec(url)?.[1] ?? null;
+export function bookIdOf(url: string): string | null {
+  const [, among, apart] = BOOK_FILE.exec(url) ?? [];
+  return among ?? apart ?? null;
+}
 
 export const kept = (cache: BooksCache, url: string) => cache.match(url, { ignoreVary: true });
 
@@ -117,16 +128,18 @@ async function filesOf(cache: BooksCache, url: string, base: string): Promise<st
 /**
  * Once an app is in charge, drops what it no longer reads: the older versions of each book whose
  * version of now is all there, and the books it no longer has. A version still missing something
- * leaves the older ones, which are read in its place.
+ * leaves the older ones, which are read in its place. `also` are the addresses of other files to
+ * leave.
  */
 export async function dropStale(
   cache: BooksCache,
   books: Readonly<Record<string, string>>,
   base: string,
+  also: readonly string[] = [],
 ): Promise<void> {
   const all = (await cache.keys()).map(({ url }) => url);
   const there = new Set(all);
-  const needed = new Set([new URL(CARRIED, base).href]);
+  const needed = new Set([CARRIED, TOLD, ...also].map((path) => new URL(path, base).href));
   for (const id of new Set(all.map(bookIdOf))) {
     const file = id !== null && Object.hasOwn(books, id) ? books[id] : undefined;
     if (file === undefined) {
@@ -141,4 +154,45 @@ export async function dropStale(
     );
   }
   await Promise.all(all.filter((url) => !needed.has(url)).map((url) => cache.delete(url)));
+}
+
+export const remember = (cache: BooksCache, differences: Differences, base: string) =>
+  cache.put(new URL(TOLD, base).href, Response.json(differences));
+
+/** Null when nothing has been told, or it cannot be read. */
+export async function remembered(cache: BooksCache, base: string): Promise<Differences | null> {
+  try {
+    const told = await kept(cache, new URL(TOLD, base).href);
+    return told ? readDifferences(await told.json()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Drops the books that have been withdrawn, and nothing else: another version of the app may be
+ * about to take charge, with files of its own already here.
+ */
+export async function forget(
+  cache: BooksCache,
+  { add, hide }: Differences,
+  base: string,
+): Promise<void> {
+  const all = (await cache.keys()).map(({ url }) => url);
+  const added = new Set(add.map(({ id }) => id));
+  const apart = (url: string) => {
+    const id = FILE_APART.exec(url)?.[1];
+    return id !== undefined && !added.has(id);
+  };
+  const books = all.filter((url) => bookIdOf(url) !== null);
+  const isGone = (url: string) => hide.includes(bookIdOf(url) as string) || apart(url);
+  const filesIn = async (urls: string[]) =>
+    (await Promise.all(urls.map((url) => filesOf(cache, url, base)))).flatMap(
+      (files) => files ?? [],
+    );
+  const gone = books.filter(isGone);
+  // A picture may be in another book too.
+  const needed = new Set(await filesIn(books.filter((url) => !isGone(url))));
+  const dropped = new Set([...gone, ...(await filesIn(gone)), ...all.filter(apart)]);
+  await Promise.all([...dropped].filter((url) => !needed.has(url)).map((url) => cache.delete(url)));
 }

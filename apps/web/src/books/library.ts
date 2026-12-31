@@ -39,8 +39,8 @@ export interface BookPackage {
 }
 
 /** The files of the books by id. */
-export const filesOf = (library: LibraryData): Record<string, string> =>
-  Object.fromEntries(library.books.map((card) => [card.id, card.file]));
+export const filesOf = (books: readonly BookCard[]): Record<string, string> =>
+  Object.fromEntries(books.map((card) => [card.id, card.file]));
 
 export function listingOf(card: BookCard): Listing {
   const { id, baseLanguage, titleKey, descriptionKey, cover, coverAddress, languages } = card;

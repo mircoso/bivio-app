@@ -35,14 +35,20 @@
       "reject": "Rifiuta",
       "remove": "Togli dal sito",
       "spoiler": "Segna come spoiler",
-      "unmark": "Non è uno spoiler"
+      "unmark": "Non è uno spoiler",
+      "publish": "Pubblica",
+      "withdraw": "Ritira",
+      "retire": "Ritira"
     },
     "done": {
       "approve": "Pubblicata.",
       "reject": "Rifiutata e cancellata.",
       "remove": "Tolta dal sito e cancellata.",
       "spoiler": "Segnata come spoiler.",
-      "unmark": "Non è più segnata come spoiler."
+      "unmark": "Non è più segnata come spoiler.",
+      "publish": "Pubblicato: ora lo vedono tutti.",
+      "withdraw": "Ritirato: ora lo vedi solo tu.",
+      "retire": "Ritirato dalla libreria. Per togliere anche i file, sposta la cartella in drafts/ e pubblica di nuovo il sito."
     },
     "ask": {
       "reject": {
@@ -52,6 +58,18 @@
       "remove": {
         "title": "Togliere dal sito?",
         "body": "Il testo e il nome vengono cancellati: da qui non si possono recuperare. Con un messaggio se ne vanno anche le sue risposte."
+      },
+      "publish": {
+        "title": "Pubblicare?",
+        "body": "Da subito tutti lo vedono nella libreria e lo possono leggere."
+      },
+      "withdraw": {
+        "title": "Ritirare?",
+        "body": "Da subito lo vedi solo tu. Chi ce l’ha sul dispositivo lo perde quando riapre l’app con la rete; le partite salvate restano."
+      },
+      "retire": {
+        "title": "Ritirare?",
+        "body": "Sparisce subito dalla libreria, con le sue opinioni; le partite salvate restano. I suoi file però restano leggibili a chi ne conosce l’indirizzo, finché non sposti la cartella in drafts/ e pubblichi di nuovo il sito."
       }
     },
     "problem": {
@@ -61,6 +79,17 @@
       "closed": "Qui la moderazione non è attiva: sul server mancano la chiave o il segreto dei codici.",
       "unchanged": "Non è cambiato niente: premi «Aggiorna» per vedere com’è ora.",
       "failed": "Il server non risponde: controlla la rete e riprova."
+    },
+    "books": {
+      "title": "Libri",
+      "none": "Non c’è nessun libro.",
+      "open": "Apri il libro",
+      "public": "Pubblico",
+      "waiting": "In attesa: lo vedi solo tu",
+      "since": "dal {{date}}",
+      "unready": "Non supera il controllo dei libri, quindi non si può pubblicare. Correggilo e pubblica di nuovo il sito.",
+      "toStories": "La sua cartella è ancora in drafts/. Spostala in stories/ e pubblica di nuovo il sito: così non costa più richieste al server.",
+      "toDrafts": "La sua cartella è ancora in stories/, e chi conosce l’indirizzo dei file li può leggere. Spostala in drafts/ e pubblica di nuovo il sito."
     }
   }
 }

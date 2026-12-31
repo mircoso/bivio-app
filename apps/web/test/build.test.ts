@@ -1,13 +1,18 @@
 // @vitest-environment node
 import { IMAGE_EXTENSIONS } from '@bivio/engine/check';
-import { join } from 'node:path';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PAGE_COLOURS } from '../build/colours';
 import { appHead } from '../build/pages';
+import { compare } from '../scripts/check-books';
+import type { BookIndex } from '../src/books/shared';
+import { cardOf } from './worker/index-of';
 import {
   bookFolders,
-  contributionsOf,
+  indexOf,
   KEPT_OFFLINE,
   libraryPlugin,
   PICTURE_EXTENSIONS,
@@ -67,38 +72,92 @@ describe('the head of the page', () => {
 
 describe('the list of the books for the server', () => {
   const stories = fileURLToPath(new URL('../../../stories', import.meta.url));
-  const emitted = async (publish: boolean) => {
+  const warned: string[] = [];
+  const emitted = async (publish: boolean, apart?: string) => {
     const files = new Map<string, string>();
-    const plugin = libraryPlugin([stories], { publish });
+    const plugin = libraryPlugin([stories], { publish, ...(apart !== undefined && { apart }) });
     const bundle = plugin.generateBundle as unknown as (this: object) => Promise<void>;
     await bundle.call({
       emitFile: (file: { fileName: string; source: string }) =>
         files.set(file.fileName, file.source),
+      warn: (text: string) => warned.push(text),
     });
     return files;
   };
+  const card = (id: string, minAge?: number) => ({
+    ...cardOf(id),
+    ...(minAge !== undefined && { audience: { minAge } }),
+  });
 
-  it('is part of the published build, and says of each book only whether it takes opinions', async () => {
-    const list = JSON.parse((await emitted(true)).get('known-books.json') ?? 'null') as Record<
-      string,
-      unknown
-    >;
+  it('is where only the server reads it, with what a hosting without one answers', async () => {
+    const files = await emitted(true);
+    const { books } = JSON.parse(files.get('new-books/index.json') ?? '') as BookIndex;
 
-    expect(list['glasshouse-night']).toBe(true);
-    expect(Object.values(list).every((open) => typeof open === 'boolean')).toBe(true);
+    expect(books).toContainEqual(expect.objectContaining({ id: 'glasshouse-night' }));
+    expect(books.filter(({ draft }) => draft)).toEqual([]);
+    expect(JSON.parse(files.get('new-books/shelf.json') ?? '')).toEqual({
+      format: 1,
+      add: [],
+      hide: [],
+    });
     // Not one of the files the app keeps on the device.
     expect(KEPT_OFFLINE).not.toContain('json');
   });
 
   it('closes the books for young children', () => {
-    const books = [
-      { id: 'any' },
-      { id: 'six', audience: { minAge: 6 } },
-      { id: 'nine', audience: { minAge: 9 } },
-      { id: 'ten', audience: { minAge: 10 } },
-    ];
+    const { books } = indexOf(
+      [card('any'), card('six', 6), card('ten', 10)],
+      [card('nine', 9)],
+      () => true,
+    );
 
-    expect(contributionsOf(books)).toEqual({ any: true, six: false, nine: false, ten: true });
+    expect(books.map(({ id, opinions }) => [id, opinions])).toEqual([
+      ['any', true],
+      ['six', false],
+      ['ten', true],
+      ['nine', false],
+    ]);
+  });
+
+  it('says which drafts may be published', () => {
+    const { books } = indexOf([card('a')], [card('b'), card('c')], (id) => id === 'c');
+
+    expect(books.map(({ draft }) => draft)).toEqual([undefined, { ready: false }, { ready: true }]);
+  });
+
+  // From the folder to the word that stops the publication, as `npm run deploy` goes.
+  it('names a draft that cannot be read, which published stops the deploy and waiting does not', async () => {
+    const drafts = mkdtempSync(join(tmpdir(), 'bivio-drafts-'));
+    const file = join(drafts, 'cellar-door', 'story.json');
+    cpSync(fileURLToPath(new URL('../e2e/awaiting/cellar-door', import.meta.url)), dirname(file), {
+      recursive: true,
+    });
+    const { titleKey, ...untitled } = JSON.parse(readFileSync(file, 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    expect(titleKey).toBeDefined();
+    writeFileSync(file, JSON.stringify(untitled));
+
+    const files = await emitted(true, drafts).finally(() => rmSync(drafts, { recursive: true }));
+    const index = JSON.parse(files.get('new-books/index.json') ?? '') as BookIndex;
+
+    expect(index.broken).toEqual([
+      {
+        folder: 'cellar-door',
+        id: 'cellar-door',
+        why: expect.stringContaining('titleKey'),
+        draft: true,
+      },
+    ]);
+    expect(warned).toEqual([expect.stringMatching(/cellar-door[^]*titleKey/)]);
+    const row = { id: 'cellar-door', state: 'public' } as const;
+    expect(compare(index, [row]).problems).toHaveLength(1);
+    expect(compare(index, [])).toEqual({ problems: [], notices: [expect.any(String)] });
+  });
+
+  it('is not made of a book that is in both places', () => {
+    expect(() => indexOf([card('a')], [card('a')], () => true)).toThrow('"a" is both');
   });
 
   it('is not part of the worker of the page', async () => {

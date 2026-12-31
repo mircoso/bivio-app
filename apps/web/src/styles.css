@@ -628,6 +628,18 @@ button.way:active::before {
   font-weight: 700;
 }
 
+/* The mark of a book only its administrator sees. */
+.waiting {
+  justify-self: start;
+  width: fit-content;
+  padding: 0 0.5rem;
+  border: 1px solid var(--mark);
+  border-radius: 3px;
+  color: var(--mark);
+  font-family: var(--sans);
+  font-size: var(--small);
+}
+
 .notice,
 .panel {
   padding: 1rem;

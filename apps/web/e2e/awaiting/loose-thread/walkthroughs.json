@@ -1,0 +1,18 @@
+{
+  "walkthroughs": [
+    {
+      "name": "a friend",
+      "actions": ["leaf", "pond", "give"],
+      "reach": {
+        "ending": "friend"
+      }
+    },
+    {
+      "name": "home",
+      "actions": ["pond", "home"],
+      "reach": {
+        "ending": "home"
+      }
+    }
+  ]
+}

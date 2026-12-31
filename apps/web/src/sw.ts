@@ -11,13 +11,24 @@ import {
 } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import library from 'virtual:bivio/library';
-import { BOOKS_CACHE, carry, dropStale, isCarried, kept } from './books/kept';
+import { NO_DIFFERENCES, withDifferences } from './books/differences';
+import { BOOKS_CACHE, carry, dropStale, isCarried, kept, remembered } from './books/kept';
+import type { BooksCache } from './books/kept';
 import { filesOf } from './books/library';
 import { createRequests } from './books/requests';
+import { APART, AWAITING, DIFFERENCES } from './books/shared';
 
 declare const self: ServiceWorkerGlobalScope & typeof globalThis;
 
-const books = filesOf(library);
+/** The books there are, as the page was last told: those of the app, and what has changed since. */
+async function booksNow(cache: BooksCache) {
+  const differences = (await remembered(cache, scope)) ?? NO_DIFFERENCES;
+  return {
+    files: filesOf(withDifferences(library.books, differences)),
+    // Those of the app are kept with it.
+    covers: differences.add.flatMap(({ coverAddress }) => coverAddress ?? []),
+  };
+}
 const { scope } = self.registration;
 const requests = createRequests((input, init) => fetch(input, init));
 /** Past what the browser has set aside: a "not found" it remembers is not a book. */
@@ -50,12 +61,19 @@ self.addEventListener('install', (event) => {
       const cache = await openBooks();
       // An app that kept every book in its own list of files: none may be lost in the change.
       const everything = self.registration.active !== null && !(await isCarried(cache, scope));
-      await carry(cache, books, { base: scope, fetcher, everything });
+      const { files } = await booksNow(cache);
+      await carry(cache, files, { base: scope, fetcher, everything });
     })(),
   );
 });
 self.addEventListener('activate', (event) => {
-  event.waitUntil(openBooks().then((cache) => dropStale(cache, books, scope)));
+  event.waitUntil(
+    (async () => {
+      const cache = await openBooks();
+      const { files, covers } = await booksNow(cache);
+      await dropStale(cache, files, scope, covers);
+    })(),
+  );
 });
 
 cleanupOutdatedCaches();
@@ -69,7 +87,11 @@ registerRoute(
     ],
   }),
 );
+const lists = [DIFFERENCES, AWAITING].map((path) => `${scope}${path}`);
 registerRoute(
-  ({ url }) => [`${scope}books/`, `${scope}assets/img/`].some((from) => url.href.startsWith(from)),
+  ({ url }) =>
+    [`${scope}books/`, `${scope}assets/img/`, `${scope}${APART}`].some((from) =>
+      url.href.startsWith(from),
+    ) && !lists.includes(url.href),
   async ({ request }) => (await kept(await openBooks(), request.url)) ?? requests.fetch(request),
 );

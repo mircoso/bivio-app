@@ -244,10 +244,12 @@ test('a wrong key or code opens nothing, and the right ones leave nothing a scri
   }));
   expect(kept.cookie).toBe('');
   expect(kept.local + kept.session + kept.address).not.toContain(KEY);
-  // The one of the server, sent to the routes of moderation alone.
+  // Those of the server: one sent to the routes of moderation alone, one to the books that wait.
   const cookies = await page.context().cookies();
-  expect(cookies).toMatchObject([
-    { path: '/api/moderation', httpOnly: true, secure: true, sameSite: 'Strict' },
+  const ofTheServer = { httpOnly: true, secure: true, sameSite: 'Strict' };
+  expect(cookies.sort((one, other) => one.name.localeCompare(other.name))).toMatchObject([
+    { name: 'bivio_moderation', path: '/api/moderation', ...ofTheServer },
+    { name: 'bivio_reading', path: '/new-books', ...ofTheServer },
   ]);
   // The same code does not open a second one.
   await page.context().clearCookies();

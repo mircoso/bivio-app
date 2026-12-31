@@ -25,6 +25,8 @@ export interface WholeCatalogue extends Catalogue {
   books: Book[];
   /** The path of the `story.json` of each book, by id. */
   paths: Map<string, string>;
+  /** Why each of the broken folders cannot be read. */
+  reasons: Map<string, string>;
 }
 
 /** The content of each file, by path. */
@@ -96,6 +98,7 @@ export function loadCatalogue(
   const catalogue: WholeCatalogue = {
     books,
     paths: new Map(),
+    reasons: new Map(),
     broken: [],
     skipped: [],
     peek: opened,
@@ -132,6 +135,7 @@ export function loadCatalogue(
       // Saves are kept by story id: two books sharing one would overwrite each other.
       if (catalogue.books.some((other) => other.id === book.id)) {
         catalogue.broken.push(folder);
+        catalogue.reasons.set(folder, `Another folder has a book with the id "${book.id}"`);
       } else {
         catalogue.books.push(book);
         catalogue.paths.set(book.id, path);
@@ -139,6 +143,7 @@ export function loadCatalogue(
     } catch (error) {
       console.error(`The book in "${folder}" cannot be read`, error);
       catalogue.broken.push(folder);
+      catalogue.reasons.set(folder, error instanceof Error ? error.message : String(error));
     }
   }
   return catalogue;

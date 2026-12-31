@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { createTestHarness } from 'wrangler';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hostingOf } from '../../scripts/hosting';
+import { indexOf } from './index-of';
 
 const app = fileURLToPath(new URL('../..', import.meta.url));
 const BOOK = 'glasshouse-night';
@@ -21,13 +22,13 @@ let origin: string;
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'bivio-worker-'));
   const files = join(folder, 'dist');
-  await mkdir(files);
+  await mkdir(join(files, 'new-books'), { recursive: true });
   await writeFile(join(files, 'index.html'), '<!doctype html><title>the app</title>');
   await writeFile(join(files, '404.html'), '<!doctype html><title>no page</title>');
   await writeFile(join(files, 'sw.js'), '// the worker of the page');
   await writeFile(
-    join(files, 'known-books.json'),
-    JSON.stringify({ [BOOK]: true, 'for-the-small': false }),
+    join(files, 'new-books', 'index.json'),
+    JSON.stringify(indexOf({ [BOOK]: true, 'for-the-small': false })),
   );
   await writeFile(join(files, '_headers'), await readFile(join(app, 'public', '_headers')));
   // Writing is open here, whatever the published configuration says: it has its own tests.
@@ -158,7 +159,7 @@ describe('the service, in the runtime', () => {
     expect((await rows()).at(-1)).toMatchObject({ text, status: 'pending' });
   });
 
-  it.each(['nope', '..%2F..%2Fetc', '%2e%2e%2fknown-books.json', "x'%20OR%201=1--"])(
+  it.each(['nope', '..%2F..%2Fetc', '%2e%2e%2fnew-books%2findex.json', "x'%20OR%201=1--"])(
     'knows no book %s',
     async (book) => {
       expect((await ask(`/api/books/${book}/reviews`)).status).toBe(404);

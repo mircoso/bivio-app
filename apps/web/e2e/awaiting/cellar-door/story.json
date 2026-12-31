@@ -1,0 +1,53 @@
+{
+  "formatVersion": 1,
+  "id": "cellar-door",
+  "baseLanguage": "it",
+  "titleKey": "title",
+  "descriptionKey": "description",
+  "cover": {
+    "src": "images/cover.svg",
+    "altKey": "alt.cover"
+  },
+  "start": "door",
+  "stats": {},
+  "items": {},
+  "keywords": [],
+  "endings": {
+    "out": {
+      "titleKey": "ending.out"
+    }
+  },
+  "sections": {
+    "door": {
+      "type": "choices",
+      "textKey": "door.text",
+      "choices": [
+        {
+          "id": "open",
+          "textKey": "door.open",
+          "to": "room"
+        }
+      ]
+    },
+    "room": {
+      "type": "choices",
+      "textKey": "room.text",
+      "image": {
+        "src": "images/room.svg",
+        "altKey": "alt.room"
+      },
+      "choices": [
+        {
+          "id": "leave",
+          "textKey": "room.leave",
+          "to": "out"
+        }
+      ]
+    },
+    "out": {
+      "type": "ending",
+      "textKey": "out.text",
+      "ending": "out"
+    }
+  }
+}

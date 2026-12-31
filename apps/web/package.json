@@ -11,7 +11,7 @@
     "test": "vitest run",
     "build": "vite build",
     "predeploy": "node build/deploy-guard.ts",
-    "deploy": "node scripts/check-deploy.ts && vite build && wrangler deploy",
+    "deploy": "node scripts/check-deploy.ts && node scripts/build-site.ts && node scripts/check-books.ts && wrangler deploy",
     "e2e": "playwright test",
     "e2e:worker": "playwright test --config playwright.worker.config.ts"
   },

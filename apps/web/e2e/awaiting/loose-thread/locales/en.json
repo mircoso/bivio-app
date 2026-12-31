@@ -1,0 +1,12 @@
+{
+  "title": "The loose thread",
+  "description": "A trial: The loose thread.",
+  "ending.out": "Outside",
+  "alt.cover": "A closed door.",
+  "alt.room": "An empty room.",
+  "door.text": "The loose thread: the door is ajar.",
+  "door.open": "Open the door",
+  "room.text": "The loose thread: the room is empty.",
+  "room.leave": "Leave",
+  "out.text": "The loose thread: you are outside."
+}

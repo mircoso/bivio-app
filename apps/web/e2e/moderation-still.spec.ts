@@ -4,6 +4,7 @@
  * page is. The server is a stand-in, which answers when it is told and as it is told.
  */
 import { expect, test, type Page, type Route } from '@playwright/test';
+import type { ManagedBook } from '../src/books/shared';
 import type { Judged } from '../src/opinions/moderation';
 import { settled } from './moderation-page';
 
@@ -34,8 +35,30 @@ const PUBLISHED = [
   one(8, 'Otto', { kind: 'reply', parent: { name: 'Sei', text: 'Chi lo sa?', shown: true } }),
 ];
 
+const book = (id: string, title: string, more: Partial<ManagedBook> = {}): ManagedBook => ({
+  id,
+  state: 'waiting',
+  card: {
+    id,
+    baseLanguage: 'it',
+    languages: ['it'],
+    titleKey: 'title',
+    texts: { it: { title } },
+    file: `new-books/${id}/B00k.json`,
+  },
+  ...more,
+});
+const BOOKS = [
+  book('nove', 'Il nono libro, che ha un titolo più lungo degli altri', { draft: { ready: true } }),
+  book('dieci', 'Dieci', { draft: { ready: false } }),
+  book('undici', 'Undici', { state: 'public', draft: { ready: true } }),
+  book('dodici', 'Dodici', { state: 'public' }),
+];
+const TITLE = BOOKS[0]?.card.texts.it?.title as string;
+const ENTRIES = PENDING.length + PUBLISHED.length + BOOKS.length;
+
 /** The actions, and what each of them changes when it is done. */
-const ACTIONS: [button: string, name: string, changed: number[]][] = [
+const ACTIONS: [button: string, name: string, changed: (number | string)[]][] = [
   ['Approva', 'Uno', [1]],
   ['Segna come spoiler', 'Uno', [1]],
   ['Non è uno spoiler', 'Due', [2]],
@@ -45,10 +68,14 @@ const ACTIONS: [button: string, name: string, changed: number[]][] = [
   ['Non è uno spoiler', 'Sette', [7]],
   // A message takes its replies with it, in both lists.
   ['Togli dal sito', 'Sei', [6, 3, 8]],
+  ['Pubblica', TITLE, ['nove']],
+  ['Ritira', 'Undici', ['undici']],
+  ['Ritira', 'Dodici', ['dodici']],
 ];
-const ERASING = ['Rifiuta', 'Togli dal sito'];
+/** Those that ask first. */
+const ERASING = ['Rifiuta', 'Togli dal sito', 'Pubblica', 'Ritira'];
 
-type Answer = (route: Route, changed: number[]) => Promise<void>;
+type Answer = (route: Route, changed: (number | string)[]) => Promise<void>;
 const error = (status: number, why: string): Answer => {
   return (route) => route.fulfill({ status, json: { error: why } });
 };
@@ -76,7 +103,10 @@ async function opened(page: Page) {
     const path = new URL(route.request().url()).pathname.split('/moderation/')[1] as string;
     if (route.request().method() === 'GET') {
       await route.fulfill({
-        json: { items: path === 'pending' ? PENDING : PUBLISHED, more: false },
+        json: {
+          items: path === 'books' ? BOOKS : path === 'pending' ? PENDING : PUBLISHED,
+          more: false,
+        },
       });
       return;
     }
@@ -85,11 +115,11 @@ async function opened(page: Page) {
     waiting.push(route);
   });
   await page.goto('./moderazione');
-  await expect(entries(page)).toHaveCount(PENDING.length + PUBLISHED.length);
+  await expect(entries(page)).toHaveCount(ENTRIES);
   await settled(page);
   return {
     asked,
-    answer: async (how: Answer, changed: number[] = []) => {
+    answer: async (how: Answer, changed: (number | string)[] = []) => {
       await expect.poll(() => waiting.length).toBe(1);
       await how(waiting.pop() as Route, changed);
     },
@@ -115,7 +145,10 @@ type Places = Awaited<ReturnType<typeof places>>;
 /** Without the buttons of those that have none left. */
 const but = (all: Places, names: string[]) =>
   all.map((found) => (names.includes(found.name ?? '') ? { ...found, buttons: [] } : found));
-const nameOf = (id: number) => [...PENDING, ...PUBLISHED].find((had) => had.id === id)?.name ?? '';
+const nameOf = (id: number | string) =>
+  [...PENDING, ...PUBLISHED].find((had) => had.id === id)?.name ??
+  BOOKS.find((had) => had.id === id)?.card.texts.it?.title ??
+  '';
 
 for (const width of [320, 360, 390, 768]) {
   test.describe(`at ${width}px`, () => {
@@ -169,7 +202,7 @@ for (const width of [320, 360, 390, 768]) {
           });
           await page.getByRole('button', { name: 'Aggiorna' }).click();
           await expect(entries(page).getByRole('alert')).toHaveCount(0);
-          await expect(entries(page)).toHaveCount(PENDING.length + PUBLISHED.length);
+          await expect(entries(page)).toHaveCount(ENTRIES);
         }
       });
     }
@@ -201,13 +234,13 @@ for (const width of [320, 360, 390, 768]) {
       await expect(entries(page)).toHaveCount(0);
 
       await page.reload();
-      await expect(entries(page)).toHaveCount(PENDING.length + PUBLISHED.length);
+      await expect(entries(page)).toHaveCount(ENTRIES);
       await page.getByRole('button', { name: 'Esci' }).click();
       await give(noServer);
       await expect(page.getByRole('alert')).toBeVisible();
       await expect(entries(page)).toHaveCount(0);
       await page.getByRole('button', { name: 'Aggiorna' }).click();
-      await expect(entries(page)).toHaveCount(PENDING.length + PUBLISHED.length);
+      await expect(entries(page)).toHaveCount(ENTRIES);
     });
   });
 }

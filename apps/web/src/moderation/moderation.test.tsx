@@ -2,7 +2,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ManagedBook } from '../books/shared';
 import type { Judged } from '../opinions/moderation';
+import { cardOf } from '../testing/device';
 import { uiLanguages } from '../i18n';
 import { createModerationService } from './client';
 import { Moderation } from './Moderation';
@@ -38,12 +40,25 @@ const reply: Judged = {
 };
 const shown: Judged = { ...review, id: 1, kind: 'post', name: 'Eva', text: 'Ciao', spoiler: true };
 
+const bookOf = (id: string, title: string, over: Partial<ManagedBook>): ManagedBook => ({
+  id,
+  state: 'waiting',
+  card: { ...cardOf(id, `new-books/${id}/B00k.json`), texts: { it: { title } } },
+  ...over,
+});
+const story = bookOf('la-serra', 'La serra', { state: 'public' });
+const draft = bookOf('una-bozza', 'Una bozza', { draft: { ready: true } });
+const rough = bookOf('da-finire', 'Da finire', { draft: { ready: false } });
+
 type Sent = { method: string; path: string; body: unknown };
 
 let open: boolean;
 let pending: Judged[];
 let published: Judged[];
+let books: ManagedBook[];
 let sent: Sent[];
+/** What the app of the browser is told. */
+let sessions: boolean[];
 /** What the next request to an address is answered with instead. */
 let instead: Record<string, () => Response | Promise<Response>>;
 
@@ -51,7 +66,9 @@ beforeEach(() => {
   open = false;
   pending = [review, reply];
   published = [shown];
+  books = [story, draft, rough];
   sent = [];
+  sessions = [];
   instead = {};
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
@@ -73,6 +90,18 @@ function respond(method: string, path: string, body: unknown): Response {
   }
   if (path === 'pending' || path === 'published') {
     return Response.json({ items: path === 'pending' ? pending : published, more: false });
+  }
+  if (path === 'books') {
+    return Response.json({ items: books });
+  }
+  if (path.startsWith('books/')) {
+    const name = path.slice('books/'.length);
+    const state = (body as { action: string }).action === 'publish' ? 'public' : 'waiting';
+    if (books.find((book) => book.id === name)?.state === state) {
+      return error(409, 'unchanged');
+    }
+    books = books.map((book) => (book.id === name ? { ...book, state } : book));
+    return Response.json({ changed: [name] });
   }
   const id = Number(path.split('/')[1]);
   const { action, off } = body as { action: string; off?: boolean };
@@ -108,7 +137,14 @@ function show(language = 'it') {
   const titleOf = (id: string) =>
     id === 'glasshouse-night' ? { title: 'La notte della serra', language: 'it' } : null;
   const user = userEvent.setup();
-  render(<Moderation service={service} titleOf={titleOf} language={language} />);
+  render(
+    <Moderation
+      service={service}
+      titleOf={titleOf}
+      language={language}
+      onSession={(one) => sessions.push(one)}
+    />,
+  );
   return user;
 }
 
@@ -286,7 +322,7 @@ describe('what waits', () => {
     expect(await order()).toEqual(['Ada', 'Zoë']);
     expect((await queue()).children[0]?.contains(outcome)).toBe(true);
     expect(screen.queryAllByRole('button', { name: /: Ada$/ })).toEqual([]);
-    expect(sent.filter(({ method }) => method === 'GET')).toHaveLength(2);
+    expect(sent.filter(({ method }) => method === 'GET')).toHaveLength(3);
   });
 
   it('goes among what is published when the lists are asked for again', async () => {
@@ -551,7 +587,7 @@ describe('the way out', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/ancora aperta/);
     expect(document.activeElement).toBe(button('Riprova'));
     expect(changes()).toHaveLength(2);
-    expect(sent.filter(({ method }) => method === 'GET')).toHaveLength(2);
+    expect(sent.filter(({ method }) => method === 'GET')).toHaveLength(3);
 
     instead = {};
     await user.click(button('Riprova'));
@@ -585,5 +621,112 @@ describe('the way out', () => {
     expect(screen.queryByText('Carico le opinioni')).toBeNull();
     answer(Response.json({ status: 'closed' }));
     expect(await screen.findByText('Sei uscito.')).toBeDefined();
+  });
+});
+
+describe('the books', () => {
+  const shelf = () => screen.findByRole('list', { name: 'Libri' });
+  const book = (title: string) =>
+    screen.getByText(title, { selector: '.who bdi' }).closest('li') as HTMLElement;
+  const status = (title: string) => within(book(title)).getByRole('status').textContent;
+  const question = (title: string) => within(book(title)).getByRole('group');
+
+  it('are listed with those to decide on first, each with what can be done of it', async () => {
+    await signedIn();
+
+    const entries = Array.from((await shelf()).children, (one) => [
+      one.querySelector('.who')?.textContent,
+      within(one as HTMLElement)
+        .queryAllByRole('button')
+        .map(({ textContent }) => textContent),
+    ]);
+    expect(entries).toEqual([
+      ['Una bozza', ['Pubblica']],
+      ['Da finire', []],
+      ['La serra', ['Ritira']],
+    ]);
+    expect(within(book('Da finire')).getByText(/Non supera il controllo/)).toBeTruthy();
+    expect(within(book('Una bozza')).getByRole('link').getAttribute('href')).toBe(
+      './#/book/una-bozza',
+    );
+  });
+
+  it('are published only after a question, and stay in their place', async () => {
+    const user = await signedIn();
+    await user.click(button('Pubblica: Una bozza'));
+    expect(document.activeElement).toBe(button('Annulla', question('Una bozza')));
+    expect(changes()).toEqual([]);
+
+    await user.click(button('Pubblica', question('Una bozza')));
+
+    await waitFor(() => expect(status('Una bozza')).toBe('Pubblicato: ora lo vedono tutti.'));
+    expect(changes()).toEqual([
+      { method: 'POST', path: 'books/una-bozza', body: { action: 'publish' } },
+    ]);
+    expect((await shelf()).firstElementChild).toBe(book('Una bozza'));
+    // The app, which may be open in another window, is told again.
+    expect(sessions).toEqual([true, true]);
+  });
+
+  it('are left as they are when the question is not answered', async () => {
+    const user = await signedIn();
+    await user.click(button('Ritira: La serra'));
+    await user.keyboard('{Escape}');
+
+    expect(document.activeElement).toBe(button('Ritira: La serra'));
+    expect(changes()).toEqual([]);
+  });
+
+  it('are withdrawn knowing that the files of one of the app stay for a while', async () => {
+    books = [story, { ...draft, state: 'public' }];
+    const user = await signedIn();
+    await user.click(button('Ritira: La serra'));
+    expect(question('La serra').textContent).toMatch(/restano leggibili a chi ne conosce/);
+    await user.click(button('Ritira: Una bozza'));
+    expect(question('Una bozza').textContent).not.toMatch(/indirizzo/);
+
+    await user.click(button('Ritira', question('La serra')));
+
+    await waitFor(() => expect(status('La serra')).toMatch(/^Ritirato dalla libreria/));
+    expect(changes()).toEqual([
+      { method: 'POST', path: 'books/la-serra', body: { action: 'withdraw' } },
+    ]);
+  });
+
+  it('say what is left to do by hand with their folder', async () => {
+    books = [
+      { ...story, state: 'waiting' },
+      { ...draft, state: 'public', changed: '2026-12-31T10:00:00.000Z' },
+    ];
+    await signedIn();
+
+    expect(within(book('La serra')).getByText(/Spostala in drafts/)).toBeTruthy();
+    expect(within(book('Una bozza')).getByText(/Spostala in stories/)).toBeTruthy();
+    expect(within(book('Una bozza')).getByText(/31 dic 2026/)).toBeTruthy();
+  });
+
+  it('say that nothing has changed when another window was first', async () => {
+    const user = await signedIn();
+    books = books.map((one) => ({ ...one, state: 'public' }));
+    await user.click(button('Pubblica: Una bozza'));
+    await user.click(button('Pubblica', question('Una bozza')));
+
+    expect((await within(book('Una bozza')).findByRole('alert')).textContent).toMatch(
+      /Non è cambiato niente/,
+    );
+  });
+
+  it('give their title to the opinions on them that the app cannot name', async () => {
+    pending = [{ ...review, book: 'una-bozza' }];
+    await signedIn();
+
+    expect(within(await queue()).getByText('Una bozza')).toBeTruthy();
+  });
+
+  it('are no longer asked for by the app once the session is over', async () => {
+    const user = await signedIn();
+    await user.click(button('Esci'));
+
+    await waitFor(() => expect(sessions.at(-1)).toBe(false));
   });
 });

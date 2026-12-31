@@ -7,10 +7,11 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { problems, renderNotices, type Notice } from '../build/notices';
+import type { BookIndex } from '../src/books/shared';
 import { ADS } from '../src/support/ads';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
@@ -19,20 +20,27 @@ const repository = join(app, '../..');
 const work = mkdtempSync(join(tmpdir(), 'bivio-production-'));
 const output = join(work, 'dist');
 const shippedFile = join(work, 'shipped.json');
+/** The same with books that wait, as the official site is built. */
+const withWaiting = join(work, 'with-waiting');
+const awaiting = fileURLToPath(new URL('../e2e/awaiting', import.meta.url));
 
 beforeAll(() => {
   // A process of its own: the build must not be the one Vitest is configured for.
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'production' };
   delete env.VITEST;
   delete env.BIVIO_E2E_BOOKS;
+  delete env.BIVIO_AWAITING;
   // The variable of the runs with adverts switched on: what is published must not heed it.
   env.BIVIO_ADS = 'house';
-  execFileSync(process.execPath, ['build/third-party.ts', '--out', shippedFile, '--keep', output], {
-    cwd: app,
-    env,
-    stdio: 'pipe',
-  });
-}, 240_000);
+  const make = (into: string, more: NodeJS.ProcessEnv = {}) =>
+    execFileSync(process.execPath, ['build/third-party.ts', '--out', shippedFile, '--keep', into], {
+      cwd: app,
+      env: { ...env, ...more },
+      stdio: 'pipe',
+    });
+  make(withWaiting, { BIVIO_AWAITING: awaiting });
+  make(output);
+}, 480_000);
 
 afterAll(() => rmSync(work, { recursive: true, force: true, maxRetries: 5 }));
 
@@ -172,6 +180,63 @@ describe('what is published', () => {
         expect(found(all, title), title).toBe(true);
       }
     }
+  });
+});
+
+describe('the build of the official site, with books that wait', () => {
+  const APART = 'new-books/';
+  /** Every file by its address. */
+  const filesOf = (folder: string) =>
+    new Map(
+      filesUnder(folder).map((file) => [
+        relative(folder, file).replaceAll('\\', '/'),
+        digest(file),
+      ]),
+    );
+
+  it('is the same, byte for byte, but for where the server answers', () => {
+    const outside = (folder: string) =>
+      [...filesOf(folder)].filter(([file]) => !file.startsWith(APART)).sort();
+
+    expect(outside(withWaiting).length).toBeGreaterThan(50);
+    expect(outside(withWaiting)).toEqual(outside(output));
+  });
+
+  it('has them there, each file with its book in the address', () => {
+    const there = [...filesOf(withWaiting).keys()].filter((file) => file.startsWith(APART)).sort();
+    const own = (id: string) =>
+      ['[\\w-]+\\.json', 'cover/[\\w-]+\\.svg', 'img/[\\w-]+\\.svg'].map((file) =>
+        expect.stringMatching(new RegExp(`^${APART}${id}/${file}$`)),
+      );
+
+    expect(there).toHaveLength(8);
+    expect(there).toEqual(
+      expect.arrayContaining([
+        ...own('cellar-door'),
+        ...own('loose-thread'),
+        `${APART}index.json`,
+        `${APART}shelf.json`,
+      ]),
+    );
+  });
+
+  it('says to the server which of them pass the checks of a published book', () => {
+    const { books } = json<BookIndex>(join(withWaiting, APART, 'index.json'));
+
+    expect(books.flatMap(({ id, draft }) => (draft ? [[id, draft.ready]] : []))).toEqual([
+      ['cellar-door', true],
+      ['loose-thread', false],
+    ]);
+  });
+
+  it('says the same to everyone who asks a hosting without the server: nothing', () => {
+    expect(filesOf(withWaiting).get(`${APART}shelf.json`)).toBe(
+      filesOf(output).get(`${APART}shelf.json`),
+    );
+    expect([...filesOf(output).keys()].filter((file) => file.startsWith(APART)).sort()).toEqual([
+      `${APART}index.json`,
+      `${APART}shelf.json`,
+    ]);
   });
 });
 

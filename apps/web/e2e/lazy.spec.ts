@@ -22,10 +22,13 @@ const onDevice = (page: Page) =>
   page.evaluate(async () => {
     const cache = await caches.open('bivio-books');
     const { pathname } = new URL('./', document.baseURI);
-    return (await cache.keys())
-      .map(({ url }) => new URL(url).pathname.slice(pathname.length))
-      .filter((path) => path !== 'books/.carried')
-      .sort();
+    return (
+      (await cache.keys())
+        .map(({ url }) => new URL(url).pathname.slice(pathname.length))
+        // Not books: what the app writes for itself next to them.
+        .filter((path) => !['books/.carried', 'books/.differences'].includes(path))
+        .sort()
+    );
   });
 
 /** The name of the file of a book in a build. */

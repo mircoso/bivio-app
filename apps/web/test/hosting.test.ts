@@ -35,11 +35,11 @@ describe('the configuration of the hosting', () => {
     expect(config().compatibility_date).toMatch(/^20\d\d-\d\d-\d\d$/);
   });
 
-  it('runs the worker first for its routes and the moderation page alone: files are served as before', () => {
+  it('runs the worker first for its routes, the moderation page and the drafts alone: files are served as before', () => {
     expect(config().main).toBe('./worker/index.ts');
     expect(config().assets).toMatchObject({
       binding: 'ASSETS',
-      run_worker_first: ['/api/*', '/moderation*', '/moderazione*'],
+      run_worker_first: ['/api/*', '/moderation*', '/moderazione*', '/new-books/*'],
     });
   });
 
@@ -61,7 +61,7 @@ describe('the configuration of the hosting', () => {
   it('builds before it publishes, so that an old build is not sent out again', () => {
     const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
 
-    expect(scripts.deploy).toBe('node scripts/check-deploy.ts && vite build && wrangler deploy');
+    expect(scripts.deploy).toMatch(/build-site\.ts && .*wrangler deploy$/);
   });
 
   it('has the page, the worker and the manifest asked about every time', () => {

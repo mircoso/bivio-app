@@ -1,0 +1,12 @@
+{
+  "title": "Il filo sciolto",
+  "description": "Una prova: Il filo sciolto.",
+  "ending.out": "Fuori",
+  "alt.cover": "Una porta chiusa.",
+  "alt.room": "Una stanza vuota.",
+  "door.text": "Il filo sciolto: la porta è socchiusa.",
+  "door.open": "Apri la porta",
+  "room.text": "Il filo sciolto: la stanza è vuota.",
+  "room.leave": "Esci",
+  "out.text": "Il filo sciolto: sei fuori."
+}

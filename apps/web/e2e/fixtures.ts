@@ -249,15 +249,20 @@ export const test = base.extend<{ noErrors: undefined; noRealCounts: undefined }
       page.on('console', (message) => {
         // Behind the worker the library asks for the averages once it is shown: a test that takes
         // the server away just then makes the browser say so, and the app goes on without them.
+        // So it is with what is different in the books, asked for at every start.
         const lost =
-          message.location().url.endsWith('/api/ratings') && message.text().includes('net::ERR_');
+          /\/(api\/ratings|new-books\/(shelf|awaiting)\.json)$/.test(message.location().url) &&
+          message.text().includes('net::ERR_');
         // Without a session the moderation answers as if it were not there, and a wrong key is
         // refused: the browser says each of them.
         const { pathname } = URL.canParse(message.location().url)
           ? new URL(message.location().url)
           : { pathname: '' };
         const refused =
-          pathname.startsWith('/api/moderation/') && /status of (401|404|409)/.test(message.text());
+          (pathname.startsWith('/api/moderation/') &&
+            /status of (401|404|409)/.test(message.text())) ||
+          // So does the server for a book that waits, to who is not its administrator.
+          (pathname.startsWith('/new-books/') && message.text().includes('status of 404'));
         if (message.type() === 'error' && !lost && !refused) {
           errors.push(message.text());
         }

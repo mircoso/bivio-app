@@ -14,10 +14,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import library from 'virtual:bivio/library';
 import { listingOf } from '../books/library';
+import { ADMINISTRATOR } from '../books/shared';
 import { bookText } from '../books/listing';
 import { FALLBACK_LANGUAGE, uiLanguages } from '../i18n';
 import { preferredLanguage } from '../i18n/match';
 import { readPreference } from '../i18n/preference';
+import { browserKeyValueStore } from '../platform/storage';
 import '../styles.css';
 import { createModerationService } from './client';
 import './moderation.css';
@@ -40,6 +42,22 @@ const service = createModerationService({
   base: new URL('api/moderation/', document.baseURI),
   fetcher: (url, init) => fetch(url, init),
 });
+/**
+ * Has the app of this browser ask for the books that wait, or drop them at once: every change is
+ * heard by its open windows. It opens nothing by itself.
+ */
+function tellTheApp(open: boolean) {
+  const storage = browserKeyValueStore();
+  try {
+    if (open) {
+      storage?.setItem(ADMINISTRATOR, String(Date.now()));
+    } else {
+      storage?.removeItem(ADMINISTRATOR);
+    }
+  } catch (error) {
+    console.warn('The app cannot be told of the session', error);
+  }
+}
 const books = new Map(library.books.map((card) => [card.id, card]));
 
 createRoot(container).render(
@@ -55,6 +73,7 @@ createRoot(container).render(
         return { title: text(card.titleKey), language: text.language };
       }}
       language={language}
+      onSession={tellTheApp}
     />
   </StrictMode>,
 );

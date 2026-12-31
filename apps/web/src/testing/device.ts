@@ -1,6 +1,6 @@
 /** A device and a server for the tests of the books kept on it. */
 import type { BooksCache } from '../books/kept';
-import type { BookPackage, LibraryData } from '../books/library';
+import type { BookCard, BookPackage, LibraryData } from '../books/library';
 import { english, italian, story } from './book';
 
 export const BASE = 'https://example.org/bivio/';
@@ -69,9 +69,14 @@ export function server(files: Record<string, string>): Server {
 
 const scene = { src: 'images/hall.svg', altKey: 'alt.hall' };
 
-/** One version of the sample book: its file and its picture, told apart by `version`. */
-export function version(number: number, id = 'sample') {
-  const picture = `assets/img/hall-${number}.svg`;
+/**
+ * One version of the sample book: its file and its picture, told apart by `version`; `apart` from
+ * the app, as those are that wait.
+ */
+export function version(number: number, id = 'sample', apart = false) {
+  const picture = apart
+    ? `new-books/${id}/img/hall-${number}.svg`
+    : `assets/img/hall-${number}.svg`;
   const content: BookPackage = {
     story: {
       ...story,
@@ -84,7 +89,7 @@ export function version(number: number, id = 'sample') {
     },
     pictures: { [scene.src]: picture },
   };
-  const file = `books/${id}.v${number}.json`;
+  const file = apart ? `new-books/${id}/v${number}.json` : `books/${id}.v${number}.json`;
   return {
     file,
     picture,
@@ -92,17 +97,19 @@ export function version(number: number, id = 'sample') {
   };
 }
 
+export const cardOf = (id: string, file: string): BookCard => ({
+  id,
+  baseLanguage: 'it',
+  languages: ['it', 'en'],
+  titleKey: 'title',
+  texts: { it: { title: italian.title as string } },
+  file,
+});
+
 /** A library whose books are at the files given. */
 export function libraryOf(files: Record<string, string>): LibraryData {
   return {
-    books: Object.entries(files).map(([id, file]) => ({
-      id,
-      baseLanguage: 'it',
-      languages: ['it', 'en'],
-      titleKey: 'title',
-      texts: { it: { title: italian.title as string } },
-      file,
-    })),
+    books: Object.entries(files).map(([id, file]) => cardOf(id, file)),
     broken: [],
     skipped: [],
   };

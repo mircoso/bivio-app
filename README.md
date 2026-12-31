@@ -58,7 +58,7 @@ Run from the repository root.
 | `apps/web/migrations`  | The tables of its D1 database                            |
 | `packages/story-check` | Command line wrapper of the book checker                 |
 | `stories`              | One folder per book: `story.json`, `locales/`, `images/` |
-| `drafts`               | Books being written: in no published build               |
+| `drafts`               | Books only the administrator of the site sees            |
 | `docs`                 | The author guide                                         |
 
 `@bivio/engine` is consumed as TypeScript source by the other workspaces, so it has no build step
@@ -75,8 +75,9 @@ plain data: the same story, seed, cross-run memory and actions always give the s
 ## The web reader
 
 The books offered are the folders under `stories/` when the app is built: adding a folder adds a
-book. A book still being written goes under `drafts/`: it is offered while developing and testing,
-and is in no published build. It is published by moving its folder to `stories/`. The library is at `#/`, the page of a book (cover, description, languages, start or
+book. A book not yet for everyone goes under `drafts/`: it is offered while developing and testing, and
+on the official site [only its administrator sees it](#books-that-wait-for-approval), until it is
+published. The library is at `#/`, the page of a book (cover, description, languages, start or
 continue) at `#/book/<id>` and its reading at `#/book/<id>/read`, so the build works from any
 folder of a server. The visual rules are in [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
 
@@ -146,6 +147,11 @@ site, save by the anonymous [visit counter](#privacy) where it is switched on. T
 [opinions](#opinions) of a book are read and written with a network only, and never kept on the
 device.
 
+At each start, and when it is brought back to the front after a minute or more, the app asks its server
+how the list of the books has changed since it was built: one request. It never waits for the answer.
+The last one is remembered, so with no network, or with the server away, the library is the one last
+known.
+
 The books are kept in a cache of their own (`bivio-books`). A new version of the app brings, before
 it waits to be taken, the new version of each book already kept; the old one is dropped only once the
 app is the newer one and the new book is all there. A book that could not be brought is read in its
@@ -185,8 +191,9 @@ average of the stars.
 
 A book for young children (`audience.minAge` below 10, the age under which nothing is asked for money
 either) is different: no ending leads to its opinions, their page is read-only and addressed to the
-parents, and the server refuses what is sent for it. The build says which books those are, in
-`known-books.json`.
+parents, and the server refuses what is sent for it. The build says which books those are, in a list
+that only the server reads (`new-books/index.json`). For a book that is
+[not published](#books-that-wait-for-approval) the server answers as for one that does not exist.
 
 **Nothing appears until the author approves it.** A review marked as giving away the story stays
 closed until the reader opens it. Texts are shown as text: no markup, and no link to click.
@@ -277,8 +284,10 @@ npm run deploy                                            # last: from now on th
 - If `/moderazione` shows the library, the browser still has an older version of the app: open the
   site, accept the new version with "Reload", and try again.
 
-Signing in lasts twelve hours in that browser, in a cookie that no script can read; "Sign out" takes
-the cookie away. A source that gives a wrong key or a wrong code five times in ten minutes is kept
+Signing in lasts twelve hours in that browser, in a cookie that no script can read, with a second one
+beside it that only lets the [books that wait](#books-that-wait-for-approval) be read; "Sign out" takes
+both away. At the address on `workers.dev` the page sends to the official one (`OFFICIAL_HOST` in
+`wrangler.jsonc`), while the app stays as it is, for the games of who uses it there. A source that gives a wrong key or a wrong code five times in ten minutes is kept
 out until they are over, the right ones included. Which of the two was wrong is never told. Fifty
 failures from all sources together keep everyone out in the same way. Little is needed for that: ten
 IPv4 addresses, or one common allotment of IPv6 (a /48), and fifty requests every ten minutes. It
@@ -304,6 +313,68 @@ entry is never where a press was meant for the one before it. "Refresh" brings t
 It lists the hundred oldest waiting and the hundred published last; for older ones, or to refuse
 everything at once after a flood, there are the commands. What cannot be seen in a text is shown as its
 code, such as `<U+200B>`, and a name with unusual characters or close to the author's is marked.
+
+#### Books that wait for approval
+
+The third list of the page is that of the books. A book whose folder is in `drafts/` waits: on the site
+it is seen, and read, only by who has signed in to the moderation page, in the same browser. In the
+library it is among the others, marked "Waiting"; its opinions are closed, reading it is not counted, and
+no advert or invitation to donate comes with it. To anybody else its addresses answer as if it were not
+there.
+
+| Button   | A book in `drafts/`                                                        | A book in `stories/`                                                                      |
+| -------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Publish  | Everyone sees it at once                                                   | Takes back a withdrawal                                                                   |
+| Withdraw | Only the administrator sees it, at once; its files are no longer given out | It leaves the library, the opinions and the averages at once. **Its files do not**: below |
+
+The way of a new book:
+
+1. Its folder goes in `drafts/`, and the site is published (`npm run deploy`). The book is there, waiting.
+2. Read it on the site, then **Publish** it from the moderation page. From then on the server gives it
+   out, and each file of it is a request to the server, counted in the daily limit of the free plan.
+3. Move its folder to `stories/` and publish the site again, when it suits: the book becomes files like
+   the others, which cost no request. `npm run deploy` says which books are still to be moved.
+
+Only a book that passes `story-check --strict --min-coverage 100` can be published: `npm run deploy`
+runs it on every draft, and the page says of one that does not pass that it cannot be.
+
+**When `npm run deploy` stops for a book.** Nothing is published if readers would lose a book that is for
+everyone: a published draft that no longer passes its checks, a folder that can no longer be read as a
+book, a book published from the page whose folder is gone. It says which one, and why. Correct it, or
+withdraw it first from the page of the site as it is. A folder of `drafts/` that cannot be read, of a book
+never published or withdrawn, stops nothing: it is left out, of the moderation page too, and the command
+says so with the reason. A file that is not valid JSON always stops the build.
+
+**After the first Publish**, look at how a file of the book arrives. Open
+`https://bivio.mircoso.com/new-books/shelf.json`, take the address in `file` under `new-books/`, and ask
+for it:
+
+```sh
+curl -sI https://bivio.mircoso.com/new-books/<id>/<name>.json | grep -i cache-control
+# cache-control: public, max-age=0, must-revalidate
+```
+
+With anything else a browser could go on showing a book that has been withdrawn: in Cloudflare's
+dashboard, set the domain's Caching, Configuration, Browser Cache TTL to "Respect Existing Headers".
+`npm run deploy` looks at the same on the site as it is, and warns.
+
+**Withdrawing a book of `stories/`** takes it out of what the app shows, not off the server: whoever knows
+the address of its files can still have them, until its folder is moved to `drafts/` and the site is
+published again. Whoever is reading a withdrawn book can finish. A device that had kept it drops it the
+next time it opens the app with a network; the saved games stay, and are found again if the book comes
+back. A browser that read it while it was for everyone may still have its files in its own HTTP cache: the
+app does not show them, but who knows how to look there can find them, until the browser drops them.
+
+A book that waits is read with a network only, and no copy of it is kept on the device. **What stays there
+is the administrator's own games in it**: the id of the book, the names of its sections and what was
+typed as answers, not its texts. They are seen by whoever uses the same browser later, as "a game in a
+book that is not available", and only by the address of that book. Signing out takes the books that wait
+off every open window, and the cookie that reads them out of that browser. **The server keeps no list of
+sessions**: a copy of the cookie made before signing out goes on reading the books that wait until its
+twelve hours are over. Changing the key, or setting up the codes again, ends it at once.
+
+The id of a book that has been published or withdrawn from the page is not to be given to another: the
+server would treat it as the first.
 
 #### The commands
 
@@ -364,12 +435,19 @@ assets](https://developers.cloudflare.com/workers/static-assets/), with a small 
 routes under `/api/` and the [moderation page](#the-page), and a
 [D1](https://developers.cloudflare.com/d1/) database, all within the free plan. The settings are in [`apps/web/wrangler.jsonc`](apps/web/wrangler.jsonc). Requests for files
 that are there are free and do not run the Worker. Those under `/api/` count towards the daily limits
-of the plan, as do requests for a file that is not there; past them the opinions stop answering while
-the files go on being served.
+of the plan, as do those under `/new-books/` (one at each start of the app, and the files of the
+[books published since the last release](#books-that-wait-for-approval)) and requests for a file that is
+not there. Past the limits the opinions stop answering, while the app and the books in `stories/` go on
+being served.
+
+`npm run build` makes the app without anything of `drafts/`, for any hosting. `npm run deploy` makes that
+of the official site, with the drafts under `/new-books/`, where every request goes to the Worker
+(`run_worker_first` in the settings): **a build made for it must not be put on a hosting without the
+Worker**, which would give the drafts to anybody.
 
 `npm run deploy` stops while `wrangler.jsonc` has no id of a database. The one written there is that
 of the official site: a copy published elsewhere creates its own, and changes the address in
-`routes`.
+`routes` and `OFFICIAL_HOST`.
 
 ### Putting the opinions online the first time
 
@@ -438,7 +516,7 @@ flood before the Worker; the address on `workers.dev` must then be switched off,
 rule.
 
 A release that adds a file to `migrations/` runs `npx wrangler d1 migrations apply bivio --remote`
-before it is published.
+before it is published. Until the table of the books is there (`0004_books.sql`) `npm run deploy` stops.
 
 The site is published **by hand, from a commit whose checks in GitHub have passed**:
 
@@ -456,7 +534,8 @@ Rules for every release, on any hosting:
 - **Never publish an older build again once the version of the database has been raised**, not with
   the dashboard's rollback either: devices that have opened the newer one can no longer use an older
   app, which stops and says so. Undo a change by releasing a new version that undoes it. The database
-  is now at version 2.
+  is now at version 2. Going back to a version from before the books could be withdrawn shows again those
+  that have been.
 - **The service worker must not be cached**, nor the page and the manifest: `public/_headers` asks
   for them again at every visit. Without it, readers would hear of a new version late or never.
 - **A missing file must be answered as missing.** A home page sent with status 200 in its place
@@ -625,7 +704,8 @@ can report a situation that the story never produces: an unconditional choice se
 
 Saved games, what you found, the name a book asks for and your preferences stay in your browser:
 they are never sent anywhere. The app sets no cookies: only the [moderation page](#the-page), which is
-the author's, sets one. What you send to the [opinions](#opinions) of
+the author's, sets two, one of which only lets them read the
+[books that wait](#books-that-wait-for-approval). What you send to the [opinions](#opinions) of
 a book, and only that, is kept on the server as said there.
 
 The official site counts anonymous usage with [GoatCounter](https://www.goatcounter.com), an open

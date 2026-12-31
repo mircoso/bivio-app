@@ -1,0 +1,12 @@
+{
+  "title": "The cellar door",
+  "description": "A trial: The cellar door.",
+  "ending.out": "Outside",
+  "alt.cover": "A closed door.",
+  "alt.room": "An empty room.",
+  "door.text": "The cellar door: the door is ajar.",
+  "door.open": "Open the door",
+  "room.text": "The cellar door: the room is empty.",
+  "room.leave": "Leave",
+  "out.text": "The cellar door: you are outside."
+}

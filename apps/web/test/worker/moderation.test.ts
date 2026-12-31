@@ -7,6 +7,7 @@ import { createWorker } from '../../worker/index';
 import { equalBytes } from '../../worker/bytes';
 import { codeAt, seedOf, STEP_MS } from '../../worker/totp';
 import { memoryDatabase } from './database';
+import { indexOf } from './index-of';
 
 const HOST = 'https://bivio.test';
 const BOOK = 'glasshouse-night';
@@ -39,8 +40,8 @@ beforeEach(() => {
     ASSETS: {
       fetch: async (request) => {
         const { pathname } = new URL(request.url);
-        if (pathname === '/known-books.json') {
-          return Response.json({ [BOOK]: true });
+        if (pathname === '/new-books/index.json') {
+          return Response.json(indexOf({ [BOOK]: true }));
         }
         return pathname === '/moderation'
           ? new Response('<title>the page</title>', { headers: { 'content-type': 'text/html' } })
@@ -273,6 +274,46 @@ describe('the page', () => {
   });
 });
 
+describe('at the address of the hosting', () => {
+  const host = 'https://bivio.somebody.workers.dev';
+  beforeEach(() => {
+    env.OFFICIAL_HOST = 'bivio.test';
+  });
+
+  it('the page sends to the official one', async () => {
+    const response = await ask('/moderazione?a=1', { host });
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe(`${HOST}/moderazione?a=1`);
+    // Also from the address that is not encrypted, in one step.
+    const clear = await ask('/moderazione', { host: 'http://bivio.somebody.workers.dev' });
+    expect(clear.headers.get('location')).toBe(`${HOST}/moderazione`);
+  });
+
+  it('it says nothing of itself when it is not set up', async () => {
+    delete env.MODERATION_KEY;
+
+    expect((await ask('/moderazione', { host })).status).toBe(404);
+  });
+
+  it('the rest of the app is where it was, for who has games there', async () => {
+    expect((await ask('/api/ratings', { host })).status).toBe(200);
+    expect((await ask('/', { host })).status).not.toBe(301);
+  });
+
+  it('a copy that names no official one keeps its own page', async () => {
+    delete env.OFFICIAL_HOST;
+
+    expect((await ask('/moderazione', { host })).status).toBe(200);
+  });
+
+  it('no other name is taken for it', async () => {
+    for (const other of ['https://bivio.test', 'https://workers.dev.evil.example']) {
+      expect((await ask('/moderazione', { host: other })).status, other).toBe(200);
+    }
+  });
+});
+
 describe('over a connection that is not encrypted', () => {
   const host = 'http://bivio.test';
 
@@ -392,7 +433,8 @@ describe('signing in', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    const [value, ...attributes] = (response.headers.get('set-cookie') ?? '').split('; ');
+    const [moderating = '', reading = ''] = response.headers.getSetCookie();
+    const [value, ...attributes] = moderating.split('; ');
     expect(value).toMatch(/^bivio_moderation=[\w.-]+$/);
     expect(attributes.sort()).toEqual([
       'HttpOnly',
@@ -402,6 +444,17 @@ describe('signing in', () => {
       'Secure',
     ]);
     expect((await ask('/api/moderation/pending', { cookie: value })).status).toBe(200);
+    // Beside it, one that only reads the books that wait, and goes nowhere else.
+    const [read, ...others] = reading.split('; ');
+    expect(read).toMatch(/^bivio_reading=[\w.-]+$/);
+    expect(others.sort()).toEqual([
+      'HttpOnly',
+      'Max-Age=43200',
+      'Path=/new-books',
+      'SameSite=Strict',
+      'Secure',
+    ]);
+    expect((await ask('/new-books/awaiting.json', { cookie: read })).status).toBe(200);
   });
 
   it('says nothing of the key in the cookie, the answer or the database', async () => {
@@ -864,11 +917,17 @@ describe('without a session that holds', () => {
     const response = await ask('/api/moderation/session', { method: 'DELETE', cookie });
 
     expect(response.status).toBe(200);
-    const cleared = response.headers.get('set-cookie') ?? '';
-    expect(cleared).toMatch(/^bivio_moderation=;/);
-    for (const part of ['Max-Age=0', 'Path=/api/moderation', 'HttpOnly', 'Secure']) {
-      expect(cleared).toContain(part);
-    }
+    const cleared = response.headers.getSetCookie();
+    expect(cleared).toHaveLength(2);
+    [
+      [/^bivio_moderation=;/, 'Path=/api/moderation'] as const,
+      [/^bivio_reading=;/, 'Path=/new-books'] as const,
+    ].forEach(([name, path], index) => {
+      expect(cleared[index]).toMatch(name);
+      for (const part of ['Max-Age=0', path, 'HttpOnly', 'Secure']) {
+        expect(cleared[index]).toContain(part);
+      }
+    });
   });
 });
 

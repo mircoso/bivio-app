@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { moderationWarning, problemsBeforeDeploy } from '../scripts/check-deploy';
+import { cachingWarning, moderationWarning, problemsBeforeDeploy } from '../scripts/check-deploy';
 
 const script = fileURLToPath(new URL('../scripts/check-deploy.ts', import.meta.url));
 const folder = mkdtempSync(join(tmpdir(), 'bivio-deploy-'));
@@ -99,5 +99,59 @@ describe('the key of the moderation page, before publishing', () => {
 
     expect(warning).toContain('could not be checked');
     expect(warning).not.toContain('123');
+  });
+});
+
+describe('the books given out by the server, as they arrive from the site', () => {
+  const text = JSON.stringify({ vars: { OFFICIAL_HOST: 'books.example' } });
+  const FILE = 'new-books/one/B00k.json';
+  const AS_WRITTEN = 'public, max-age=0, must-revalidate';
+  /** A site whose list has these files, each given with this header; and what was asked of it. */
+  const site = (files: string[], header?: string, status = 200) => {
+    const asked: string[] = [];
+    const get = async (address: string) => {
+      asked.push(address);
+      return address.endsWith('/shelf.json')
+        ? Response.json({ format: 1, add: files.map((file) => ({ file })), hide: [] })
+        : new Response('{}', { status, headers: header ? { 'cache-control': header } : {} });
+    };
+    return { asked, get };
+  };
+
+  it('are not spoken of when their header is the one of the server', async () => {
+    const { asked, get } = site(['books/moved.B00k.json', FILE], AS_WRITTEN);
+
+    expect(await cachingWarning(text, get)).toBeNull();
+    expect(asked).toEqual([
+      'https://books.example/new-books/shelf.json',
+      `https://books.example/${FILE}`,
+    ]);
+  });
+
+  it.each(['public, max-age=14400, must-revalidate', undefined])(
+    'are spoken of when it has become %s, with where to look',
+    async (header) => {
+      const warning = await cachingWarning(text, site([FILE], header).get);
+
+      expect(warning).toContain('Browser Cache TTL');
+      expect(warning).toContain(AS_WRITTEN);
+    },
+  );
+
+  it.each<[string, string, (address: string) => Promise<Response>]>([
+    ['none is given out', text, site([]).get],
+    ['only one that is part of the app is listed', text, site(['books/moved.B00k.json']).get],
+    ['it has just been withdrawn', text, site([FILE], undefined, 404).get],
+    ['the site has no such list yet', text, async () => new Response('', { status: 404 })],
+    ['a copy has no official address', '{}', () => Promise.reject(new Error('asked'))],
+  ])('are not spoken of when %s', async (_case, configuration, get) => {
+    expect(await cachingWarning(configuration, get)).toBeNull();
+  });
+
+  it.each<[string, (address: string) => Promise<Response>]>([
+    ['the site cannot be reached', () => Promise.reject(new Error('no network'))],
+    ['it answers something else', async () => new Response('<p>Hello</p>')],
+  ])('are said not to be known when %s', async (_case, get) => {
+    expect(await cachingWarning(text, get)).toContain('could not be checked');
   });
 });

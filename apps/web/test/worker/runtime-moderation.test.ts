@@ -12,6 +12,7 @@ import { createTestHarness } from 'wrangler';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hostingOf } from '../../scripts/hosting';
 import { codeAt, seedOf, STEP_MS } from '../../worker/totp';
+import { indexOf } from './index-of';
 
 const app = fileURLToPath(new URL('../..', import.meta.url));
 /** Made up for these tests: it opens nothing. */
@@ -39,11 +40,14 @@ async function start(vars: Record<string, string>): Promise<string> {
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'bivio-moderation-'));
   const files = join(folder, 'dist');
-  await mkdir(files);
+  await mkdir(join(files, 'new-books'), { recursive: true });
   await writeFile(join(files, 'index.html'), '<!doctype html><title>the app</title>');
   await writeFile(join(files, '404.html'), '<!doctype html><title>no page</title>');
   await writeFile(join(files, 'moderation.html'), '<!doctype html><title>the page</title>');
-  await writeFile(join(files, 'known-books.json'), JSON.stringify({ 'glasshouse-night': true }));
+  await writeFile(
+    join(files, 'new-books', 'index.json'),
+    JSON.stringify(indexOf({ 'glasshouse-night': true })),
+  );
   withKey = await start({ MODERATION_KEY: KEY, MODERATION_TOTP: TOTP });
   keyAlone = await start({ MODERATION_KEY: KEY });
   without = await start({});

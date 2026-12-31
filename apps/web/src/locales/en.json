@@ -25,6 +25,10 @@
     "choices": "What you can do",
     "redirect": "Something will not wait.",
     "notFound": "This book is not here.",
+    "withdrawn": "This book is not available for now. Your game is still on this device: if the book comes back, you will find it here.",
+    "waiting": "Waiting",
+    "waitingNotice": "Waiting: only you see it. It is read over the network, as no copy of it stays here; your game does.",
+    "waitingOpinions": "Opinions open once the book is public.",
     "time": "Day {{day}}, {{slot}}",
     "mayNotSave": "Your progress is not being saved on this device. It will be lost when you close the page."
   },

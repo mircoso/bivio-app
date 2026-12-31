@@ -6,6 +6,7 @@
  * Every query takes its values apart from its text. Nothing sent by a reader is written to a log.
  */
 import type { Opinion, Post, Rating, Review, Submission } from '../src/opinions/contract';
+import type { Books } from './books';
 import type { Env } from './env';
 import { answer, bodyOf, fromElsewhere, isJson, parsed, refuse } from './http';
 import { createLimiter } from './limiter';
@@ -161,7 +162,7 @@ const answerable = async (env: Env, book: string, parent: number) =>
     .bind(parent, book)
     .first()) !== null;
 
-export function createApi({ now = Date.now }: { now?: () => number } = {}) {
+export function createApi({ now, books }: { now: () => number; books: Pick<Books, 'open'> }) {
   const limited = createLimiter(now);
   /** Reading has turns of its own. */
   const reading = createLimiter(now);
@@ -185,19 +186,10 @@ export function createApi({ now = Date.now }: { now?: () => number } = {}) {
     kept = { at, averages: read };
     return read;
   };
-  /** By id, whether the book takes contributions. */
-  let known: Map<string, boolean> | undefined;
-  const books = async (env: Env, request: Request) => {
-    if (!known) {
-      const response = await env.ASSETS.fetch(
-        new Request(new URL('/known-books.json', request.url)),
-      );
-      if (!response.ok) {
-        throw new Error(`The list of books cannot be read: ${response.status}`);
-      }
-      known = new Map(Object.entries((await response.json()) as Record<string, boolean>));
-    }
-    return known;
+  /** Of a book that is not for everyone nothing is said, not even that somebody has rated it. */
+  const publicAverages = async (env: Env, request: Request) => {
+    const [all, open] = await Promise.all([averages(env), books.open(env, request)]);
+    return Object.fromEntries(Object.entries(all).filter(([book]) => open.has(book)));
   };
 
   const received = () => answer({ status: 'received' }, 202);
@@ -221,7 +213,7 @@ export function createApi({ now = Date.now }: { now?: () => number } = {}) {
     if (!isJson(request)) {
       return refuse(415, 'type');
     }
-    const open = (await books(env, request)).get(book);
+    const open = (await books.open(env, request)).get(book);
     if (open === undefined) {
       return refuse(404, 'unknown');
     }
@@ -272,7 +264,9 @@ export function createApi({ now = Date.now }: { now?: () => number } = {}) {
 
     if (url.pathname === '/api/ratings') {
       return (
-        allow('GET') ?? (await tooMuch(request, env)) ?? answer({ ratings: await averages(env) })
+        allow('GET') ??
+        (await tooMuch(request, env)) ??
+        answer({ ratings: await publicAverages(env, request) })
       );
     }
     const [, book, list] =
@@ -287,7 +281,7 @@ export function createApi({ now = Date.now }: { now?: () => number } = {}) {
     if (refused) {
       return refused;
     }
-    if (!(await books(env, request)).has(book)) {
+    if (!(await books.open(env, request)).has(book)) {
       return refuse(404, 'unknown');
     }
     const asked = url.searchParams.get('before');

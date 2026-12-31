@@ -1,6 +1,6 @@
 /**
  * The page where the author reads what waits, publishes or refuses it, and takes down what is
- * published. What readers wrote is shown as text, never as markup nor as a link, and what in it
+ * published; and where the books are published and withdrawn. What readers wrote is shown as text, never as markup nor as a link, and what in it
  * cannot be seen is shown as its code.
  *
  * No answer of the server moves anything, so that a press meant for one entry cannot reach another.
@@ -19,6 +19,9 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { I18nextProvider, useTranslation } from 'react-i18next';
+import { listingOf } from '../books/library';
+import { bookText } from '../books/listing';
+import type { ManagedBook } from '../books/shared';
 import { languageName, uiLanguages, FALLBACK_LANGUAGE } from '../i18n';
 import { matchLanguage } from '../i18n/match';
 import { visible, type Asked, type Judged, type ModerationList } from '../opinions/moderation';
@@ -33,12 +36,17 @@ export interface ModerationProps {
   service: ModerationService;
   titleOf: TitleOf;
   language: string;
+  /** Told that there is a session, or none; and again when what it sees of the books has changed. */
+  onSession?: (open: boolean) => void;
 }
 
 /** What a button does, as its words are called. */
-type Button = 'approve' | 'reject' | 'remove' | 'spoiler' | 'unmark';
+type OpinionButton = 'approve' | 'reject' | 'remove' | 'spoiler' | 'unmark';
+/** `retire` withdraws a book that is part of the app, whose files stay for a while. */
+type BookButton = 'publish' | 'withdraw' | 'retire';
+type Button = OpinionButton | BookButton;
 
-const ASKED: Record<Button, Asked> = {
+const ASKED: Record<OpinionButton, Asked> = {
   approve: { action: 'approve' },
   reject: { action: 'reject' },
   remove: { action: 'remove' },
@@ -46,8 +54,13 @@ const ASKED: Record<Button, Asked> = {
   unmark: { action: 'spoiler', off: true },
 };
 
-type Erasing = 'reject' | 'remove';
-const erases = (button: Button): button is Erasing => button === 'reject' || button === 'remove';
+/** What is done only after a question: it cannot be taken back, or everyone sees it at once. */
+type Grave = 'reject' | 'remove' | BookButton;
+const GRAVE: readonly Button[] = ['reject', 'remove', 'publish', 'withdraw', 'retire'];
+const isGrave = <Of extends Button>(button: Of): button is Of & Grave => GRAVE.includes(button);
+
+/** An entry: a contribution by its number, a book by its name. */
+type Key = number | string;
 
 /** What became of an entry, said in its place. */
 interface Outcome {
@@ -60,7 +73,7 @@ interface Outcome {
   own: boolean;
 }
 
-const NO_OUTCOMES: ReadonlyMap<number, Outcome> = new Map();
+const NO_OUTCOMES: ReadonlyMap<Key, Outcome> = new Map();
 
 function SignIn({ service, onOpen }: { service: ModerationService; onOpen: () => void }) {
   const { t } = useTranslation();
@@ -137,6 +150,13 @@ const SAID = [
   'moderation.problem.unchanged',
   'moderation.problem.failed',
 ] as const;
+const SAID_OF_BOOKS = [
+  'moderation.done.publish',
+  'moderation.done.withdraw',
+  'moderation.done.retire',
+  'moderation.problem.unchanged',
+  'moderation.problem.failed',
+] as const;
 
 function Question({
   button,
@@ -144,7 +164,7 @@ function Question({
   onKeep,
   onYes,
 }: {
-  button: Erasing;
+  button: Grave;
   now: boolean;
   onKeep: () => void;
   onYes: () => void;
@@ -189,32 +209,35 @@ function Question({
 }
 
 /**
- * What can be done with an entry, the question before it is erased, and what became of it. They are
+ * What can be done with an entry, the question before what is grave, and what became of it. They are
  * one over the other, each always there once it has been, so that the browser gives them all the room
  * of the largest, at any width.
  */
-function Decision({
+function Decision<Of extends Button>({
   name,
-  spoiler,
+  spoiler = false,
   buttons,
+  sayings,
   outcome,
   onAct,
 }: {
   name: string;
-  spoiler: boolean;
-  buttons: readonly Button[];
+  spoiler?: boolean;
+  buttons: readonly Of[];
+  /** All that may be said of it. */
+  sayings: typeof SAID | typeof SAID_OF_BOOKS;
   outcome: Outcome | undefined;
-  onAct: (button: Button) => void;
+  onAct: (button: Of) => void;
 }) {
   const { t } = useTranslation();
   const [asked, setAsked] = useState(false);
   const [asking, setAsking] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const eraser = useRef<HTMLButtonElement>(null);
+  const asker = useRef<HTMLButtonElement>(null);
   const word = useRef<HTMLParagraphElement>(null);
   const over = outcome?.over ?? false;
   const said = over ? 'outcome over' : 'outcome';
-  const erasing = buttons.find(erases);
+  const grave = buttons.find(isGrave);
 
   useEffect(() => {
     // The button that was pressed is gone. Who is already elsewhere is left there.
@@ -231,7 +254,7 @@ function Decision({
   const keep = () => {
     // It takes the focus only once it can be seen.
     flushSync(() => setAsking(false));
-    eraser.current?.focus();
+    asker.current?.focus();
   };
 
   return (
@@ -239,16 +262,16 @@ function Decision({
       <div className="row" style={only(!over && !asking)}>
         {buttons.map((button) => {
           const marks = button === 'spoiler' || button === 'unmark';
-          const action = t(`moderation.action.${button}`);
+          const action = t(`moderation.action.${button as Button}`);
           return (
             <button
               // The mark of a spoiler is one button, whichever way it goes: the focus stays on it.
               key={marks ? 'mark' : button}
-              ref={erases(button) ? eraser : undefined}
+              ref={isGrave(button) ? asker : undefined}
               type="button"
-              className={button === 'approve' ? undefined : 'quiet'}
+              className={button === 'approve' || button === 'publish' ? undefined : 'quiet'}
               aria-label={t('moderation.on', { action, name })}
-              onClick={() => (erases(button) ? ask() : onAct(button))}
+              onClick={() => (isGrave(button) ? ask() : onAct(button))}
             >
               {marks ? (
                 <span className="rooms">
@@ -263,13 +286,8 @@ function Decision({
           );
         })}
       </div>
-      {asked && erasing && (
-        <Question
-          button={erasing}
-          now={asking && !over}
-          onKeep={keep}
-          onYes={() => onAct(erasing)}
-        />
+      {asked && grave && (
+        <Question button={grave} now={asking && !over} onKeep={keep} onYes={() => onAct(grave)} />
       )}
       {outcome?.wrong ? (
         <p role="alert" ref={word} tabIndex={-1} className={said}>
@@ -282,7 +300,7 @@ function Decision({
         </p>
       )}
       <div className="rooms outcome">
-        {SAID.map((key) => (
+        {sayings.map((key) => (
           <Room key={key} text={t(key)} />
         ))}
       </div>
@@ -301,10 +319,10 @@ function Item({
   onAct,
 }: {
   one: Judged;
-  buttons: readonly Button[];
+  buttons: readonly OpinionButton[];
   outcome: Outcome | undefined;
   titleOf: TitleOf;
-  onAct: (one: Judged, button: Button) => void;
+  onAct: (one: Judged, button: OpinionButton) => void;
 }) {
   const { t, i18n } = useTranslation();
   const time = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
@@ -348,6 +366,7 @@ function Item({
         name={name}
         spoiler={one.spoiler}
         buttons={buttons}
+        sayings={SAID}
         outcome={outcome}
         onAct={(button) => onAct(one, button)}
       />
@@ -369,10 +388,10 @@ function List({
   none: string;
   more: string;
   list: ModerationList;
-  buttonsOf: (one: Judged) => readonly Button[];
-  outcomes: ReadonlyMap<number, Outcome>;
+  buttonsOf: (one: Judged) => readonly OpinionButton[];
+  outcomes: ReadonlyMap<Key, Outcome>;
   titleOf: TitleOf;
-  onAct: (one: Judged, button: Button) => void;
+  onAct: (one: Judged, button: OpinionButton) => void;
 }) {
   const id = useId();
   return (
@@ -399,25 +418,116 @@ function List({
   );
 }
 
-const mark = (one: Judged): Button => (one.spoiler ? 'unmark' : 'spoiler');
+/** What is told of a book by its card, which the server sends: it may be of another version. */
+function titleIn({ card }: ManagedBook, language: string) {
+  const text = bookText(listingOf(card), language);
+  return { title: text(card.titleKey), language: text.language };
+}
+
+function BookItem({
+  one,
+  outcome,
+  onAct,
+}: {
+  one: ManagedBook;
+  outcome: Outcome | undefined;
+  onAct: (one: ManagedBook, button: BookButton) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { title, language } = titleIn(one, i18n.language);
+  const { id, state, draft, changed } = one;
+  const waits = state === 'waiting';
+  const time = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+  const buttons: BookButton[] = !waits
+    ? [draft ? 'withdraw' : 'retire']
+    : draft?.ready === false
+      ? []
+      : ['publish'];
+  return (
+    <li>
+      <p className="who">
+        <bdi lang={language}>{title}</bdi>
+      </p>
+      <ul className="facts aside">
+        <li>{t(waits ? 'moderation.books.waiting' : 'moderation.books.public')}</li>
+        {changed !== undefined && (
+          <li>
+            <time dateTime={changed}>
+              {t('moderation.books.since', { date: time.format(new Date(changed)) })}
+            </time>
+          </li>
+        )}
+        <li>
+          <a href={`./#/book/${encodeURIComponent(id)}`}>{t('moderation.books.open')}</a>
+        </li>
+      </ul>
+      {draft?.ready === false && <p className="warning">{t('moderation.books.unready')}</p>}
+      {draft && !waits && <p>{t('moderation.books.toStories')}</p>}
+      {!draft && waits && <p className="warning">{t('moderation.books.toDrafts')}</p>}
+      {(buttons.length > 0 || outcome) && (
+        <Decision
+          name={title}
+          buttons={buttons}
+          sayings={SAID_OF_BOOKS}
+          outcome={outcome}
+          onAct={(button) => onAct(one, button)}
+        />
+      )}
+    </li>
+  );
+}
+
+function Books({
+  books,
+  outcomes,
+  onAct,
+}: {
+  books: readonly ManagedBook[];
+  outcomes: ReadonlyMap<Key, Outcome>;
+  onAct: (one: ManagedBook, button: BookButton) => void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  // Those to be decided on first. The list is that of when it was asked for: nothing moves in it.
+  const inOrder = [
+    ...books.filter(({ state }) => state === 'waiting'),
+    ...books.filter(({ state }) => state === 'public'),
+  ];
+  return (
+    <section>
+      <h2 id={id}>{t('moderation.books.title')}</h2>
+      {books.length === 0 ? (
+        <p>{t('moderation.books.none')}</p>
+      ) : (
+        <ul className="opinions" aria-labelledby={id}>
+          {inOrder.map((one) => (
+            <BookItem key={one.id} one={one} outcome={outcomes.get(one.id)} onAct={onAct} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const mark = (one: Judged): OpinionButton => (one.spoiler ? 'unmark' : 'spoiler');
 /** A reply to what is not shown would never appear: the server would not publish it. */
-const forWaiting = (one: Judged): Button[] =>
+const forWaiting = (one: Judged): OpinionButton[] =>
   one.parent?.shown === false ? [mark(one), 'reject'] : ['approve', mark(one), 'reject'];
-const forPublished = (one: Judged): Button[] => [mark(one), 'remove'];
+const forPublished = (one: Judged): OpinionButton[] => [mark(one), 'remove'];
 
 /** The lists with an entry marked as giving the story away, or no longer. */
-const marked = ({ waiting, published }: Lists, id: number, spoiler: boolean): Lists => {
+const marked = ({ waiting, published, books }: Lists, id: number, spoiler: boolean): Lists => {
   const within = (list: ModerationList): ModerationList => ({
     ...list,
     items: list.items.map((one) => (one.id === id ? { ...one, spoiler } : one)),
   });
-  return { waiting: within(waiting), published: within(published) };
+  return { waiting: within(waiting), published: within(published), books };
 };
 
 const ENTRIES = '.opinions > li';
 
-function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
-  const { t } = useTranslation();
+function Page({ service, titleOf: inTheApp, onSession }: Omit<ModerationProps, 'language'>) {
+  const { t, i18n } = useTranslation();
   /** Null until it is known whether there is a session. */
   const [open, setOpen] = useState<boolean | null>(null);
   const [lists, setLists] = useState<Lists | null>(null);
@@ -434,7 +544,7 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
    */
   const busy = useRef(false);
   /** What is being asked for each entry, by id: one thing at a time. A new map for each session. */
-  const underway = useRef(new Map<number, Promise<void>>());
+  const underway = useRef(new Map<Key, Promise<void>>());
   const heading = useRef<HTMLHeadingElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -461,6 +571,13 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
       again.current?.focus();
     }
   }, [problem]);
+  // What waits is asked for by the app only while there is a session: at every change, here.
+  useEffect(() => {
+    if (open === false || lists) {
+      onSession?.(open !== false);
+    }
+  }, [open, lists, onSession]);
+
   /** Lets no press through to an entry which may have been meant for something else. */
   const guard = (event: MouseEvent) => {
     const entry = (event.target as Element).closest(ENTRIES);
@@ -540,39 +657,60 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
     }
   };
 
-  const act = (one: Judged, button: Button) => {
+  /** Asks one thing for an entry, and says in its place what became of it. */
+  const ask = (
+    key: Key,
+    button: Button,
+    asking: () => Promise<readonly Key[] | Problem>,
+    marks = false,
+  ) => {
     const session = underway.current;
-    if (session.has(one.id)) {
+    if (session.has(key)) {
       return;
     }
-    const tell = (ids: readonly number[], outcome: Omit<Outcome, 'own'>) =>
+    const tell = (keys: readonly Key[], outcome: Omit<Outcome, 'own'>) =>
       setOutcomes(
         (had) =>
-          new Map([...had, ...ids.map((id) => [id, { ...outcome, own: id === one.id }] as const)]),
+          new Map([...had, ...keys.map((id) => [id, { ...outcome, own: id === key }] as const)]),
       );
     const run = async () => {
-      const had = await service.act(one.id, ASKED[button]);
+      const had = await asking();
       if (session !== underway.current) {
         // The session it was asked in is over, and its lists are gone.
         return;
       }
-      session.delete(one.id);
+      session.delete(key);
       if (had === 'closed') {
         close(t('moderation.over'));
       } else if (typeof had === 'string') {
         const over = had === 'unchanged';
         const text = t(`moderation.problem.${over ? had : 'failed'}`);
-        tell([one.id], { text, wrong: true, over });
+        tell([key], { text, wrong: true, over });
       } else {
-        const marks = ASKED[button].action === 'spoiler';
         if (marks) {
-          setLists((lists) => lists && marked(lists, one.id, button === 'spoiler'));
+          setLists((lists) => lists && marked(lists, key as number, button === 'spoiler'));
         }
         tell(had, { text: t(`moderation.done.${button}`), wrong: false, over: !marks });
       }
     };
-    session.set(one.id, run());
+    session.set(key, run());
   };
+  const act = (one: Judged, button: OpinionButton) =>
+    ask(
+      one.id,
+      button,
+      () => service.act(one.id, ASKED[button]),
+      ASKED[button].action === 'spoiler',
+    );
+  const decide = (one: ManagedBook, button: BookButton) =>
+    ask(one.id, button, async () => {
+      const had = await service.decide(one.id, button === 'publish' ? 'publish' : 'withdraw');
+      if (typeof had !== 'string') {
+        // The app may be open in another window.
+        onSession?.(true);
+      }
+      return had;
+    });
 
   const leave = () =>
     alone(async () => {
@@ -588,6 +726,12 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
         setProblem('still');
       }
     });
+
+  /** The drafts are not part of the app: the server names them. */
+  const titleOf: TitleOf = (id) => {
+    const book = lists?.books.find((one) => one.id === id);
+    return inTheApp(id) ?? (book ? titleIn(book, i18n.language) : null);
+  };
 
   /** From a button that goes: the focus is taken to the start of what comes. */
   const retry = () =>
@@ -659,6 +803,7 @@ function Page({ service, titleOf }: Omit<ModerationProps, 'language'>) {
               titleOf={titleOf}
               onAct={act}
             />
+            <Books books={lists.books} outcomes={outcomes} onAct={decide} />
           </>
         )}
       </main>

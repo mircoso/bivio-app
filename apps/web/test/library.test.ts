@@ -9,7 +9,7 @@ import { loadCatalogue } from '../src/books/catalogue';
 import { english, italian, story } from '../src/testing/book';
 
 const folders: string[] = [];
-const makeLibrary = (from: readonly string[]) => build(from, loadCatalogue);
+const makeLibrary = (from: readonly string[], options = {}) => build(from, loadCatalogue, options);
 afterEach(() => folders.splice(0).forEach((folder) => rmSync(folder, { recursive: true })));
 
 const cover = { src: 'images/cover.svg', altKey: 'alt.cover' };
@@ -199,10 +199,13 @@ describe('the library of a build', () => {
       'sample/locales/pt_BR.json': italian,
     });
 
-    const { data } = makeLibrary([root]);
+    const { data, broken } = makeLibrary([root]);
 
     expect(data.books.map((book) => book.id)).toEqual(['sample']);
     expect(data.broken).toEqual(['torn']);
+    expect(broken).toEqual([
+      { folder: 'torn', id: 'torn', why: expect.stringMatching(/^Invalid story[^]*titleKey/) },
+    ]);
     expect(data.skipped).toEqual(['sample/locales/pt_BR.json']);
   });
 
@@ -215,7 +218,23 @@ describe('the library of a build', () => {
     const library = makeLibrary([root]);
 
     expect(library.data.broken).toEqual(['aaa']);
+    expect(library.broken).toEqual([
+      { folder: 'aaa', id: 'sample', why: expect.stringContaining('Invalid story') },
+    ]);
     expect(packageOf(library).story).toEqual(illustrated);
+  });
+
+  it('says of a second book with the same id that it is one, and names no id where there is none', () => {
+    const root = sample({
+      'again/story.json': illustrated,
+      'again/locales/it.json': { ...italian, ...alts },
+      'blank/story.json': [],
+    });
+
+    expect(makeLibrary([root]).broken).toEqual([
+      { folder: 'blank', why: expect.stringContaining('Invalid story') },
+      { folder: 'sample', id: 'sample', why: 'Another folder has a book with the id "sample"' },
+    ]);
   });
 
   it('takes the books of every folder, and none where there is no folder', () => {
@@ -231,6 +250,7 @@ describe('the library of a build', () => {
       data: { books: [], broken: [], skipped: [] },
       files: new Map(),
       sources: [],
+      broken: [],
     });
   });
 
@@ -257,5 +277,23 @@ describe('the library of a build', () => {
 
     expect(sources).toContain(join(root, 'sample', 'story.json'));
     expect(sources).toContain(join(root, 'sample', 'images', 'hall.svg'));
+  });
+});
+
+describe('books that wait', () => {
+  it('have every file at an address with the book in it, and none where the others are', () => {
+    const { data, files } = makeLibrary([sample()], { apart: true });
+    const [card] = data.books;
+
+    expect(card?.file).toMatch(/^new-books\/sample\/[\w-]+\.json$/);
+    expect(card?.coverAddress).toMatch(/^new-books\/sample\/cover\/[\w-]+\.svg$/);
+    expect([...files.keys()].filter((file) => !file.startsWith('new-books/sample/'))).toEqual([]);
+    const { pictures } = JSON.parse(String(files.get(card?.file as string))) as {
+      pictures: Record<string, string>;
+    };
+    expect(pictures).toEqual({
+      'images/cover.svg': card?.coverAddress,
+      'images/hall.svg': expect.stringMatching(/^new-books\/sample\/img\/[\w-]+\.svg$/),
+    });
   });
 });
