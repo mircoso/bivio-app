@@ -29,6 +29,7 @@ describe('the map of a book with no areas', () => {
       'Torna in piazza',
       'Torna a casa',
       'Ricomincia',
+      'Ricomincia e tieni le scoperte',
       'Vai al frutteto',
       'Torna in piazza',
       'Leggi il cartello',

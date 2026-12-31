@@ -44,7 +44,13 @@
     "title": "Start again?",
     "body": "The game in progress will be lost. Endings you have reached and secrets you have found are kept.",
     "yes": "Start again",
-    "no": "Keep reading"
+    "no": "Keep reading",
+    "cancel": "Cancel",
+    "bodyFound": "The game in progress will be lost. If you start from nothing, you also forget the places, endings and secrets found in this book. Your saved games stay.",
+    "bodyEnded": "If you start from nothing, you forget the places, endings and secrets found in this book. Your saved games stay.",
+    "fromNothing": "Start from nothing",
+    "keepFound": "Start again and keep your discoveries",
+    "failed": "It could not be forgotten: your game is as it was."
   },
   "input": {
     "label": "Your answer",

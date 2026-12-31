@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
 import { requirementText } from '../game/requirement';
+import { RestartQuestion, type Restart } from './RestartQuestion';
 import { libraryAddress } from './shelfFilter';
 import { useBookWords } from './words';
 
@@ -13,7 +14,7 @@ export interface ActionsProps {
   state: GameState;
   refused: EngineErrorCode | null;
   onAction: (action: Action) => void;
-  onRestart: () => void;
+  restart: Restart;
 }
 
 function Branch({ label, onPress }: { label: ReactNode; onPress: () => void }) {
@@ -156,18 +157,23 @@ function CombatStatus({ book, text, state }: ActionsProps) {
   );
 }
 
-function Ending({ book, text, state, onRestart }: ActionsProps) {
+function Ending({ book, text, state, restart }: ActionsProps) {
   const { t } = useTranslation();
   const { sentence } = useBookWords(text);
   const section = book.story.sections[state.sectionId];
   const ending = section?.type === 'ending' ? book.story.endings[section.ending] : undefined;
+  const [confirming, setConfirming] = useState(false);
+  // With nothing to forget there is nothing to ask: the game is over. Nor is a child asked: in a
+  // picture book what forgets is behind the gate for grown-ups.
+  const asks = restart.remembered && book.story.layout !== 'picture';
   return (
     <div className="panel ending">
       {ending && <p>{sentence((name) => t('ending.reached', { title: name(ending.titleKey) }))}</p>}
-      <button type="button" onClick={onRestart}>
+      <button type="button" onClick={asks ? () => setConfirming(true) : restart.onRestart}>
         {t('ending.again')}
       </button>
       <a href={libraryAddress()}>{t('ending.library')}</a>
+      {confirming && <RestartQuestion {...restart} ended onClose={() => setConfirming(false)} />}
     </div>
   );
 }

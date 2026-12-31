@@ -5,9 +5,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
 import { BookFacts } from './BookFacts';
-import { Confirm } from './Confirm';
 import { GrownUps } from './GrownUps';
 import { Picture } from './Picture';
+import { RestartQuestion, type Restart } from './RestartQuestion';
 import { useWrittenIn } from './written';
 import { useBookWords } from './words';
 
@@ -17,6 +17,7 @@ export interface IntroductionProps {
   /** The game stored for this book, if any. */
   state: GameState | null;
   onStart: () => void;
+  restart: Restart;
   onResume: () => void;
   /** In a picture book, what a child is not to reach: asked for with the saves. */
   onSaves?: (() => void) | undefined;
@@ -26,7 +27,7 @@ export interface IntroductionProps {
 }
 
 export function Introduction(props: IntroductionProps) {
-  const { book, text, state, onStart, onResume, onSaves, guarded, children } = props;
+  const { book, text, state, onStart, restart, onResume, onSaves, guarded, children } = props;
   /** In a picture book what undoes a reading is two steps away, here as on its pages. */
   const inPictures = book.story.layout === 'picture';
   const { t } = useTranslation();
@@ -35,6 +36,10 @@ export function Introduction(props: IntroductionProps) {
   const [confirming, setConfirming] = useState(false);
   const { cover, descriptionKey } = book.story;
   const playing = state?.status === 'playing';
+  const ended = state?.status === 'ended';
+  // After an ending the next reading would keep what was found without a word. In a picture book
+  // the child is asked nothing.
+  const asks = ended && !inPictures && restart.remembered;
 
   return (
     <div className="introduction">
@@ -54,26 +59,20 @@ export function Introduction(props: IntroductionProps) {
           )}
         </div>
       ) : (
-        <button type="button" onClick={onStart}>
+        <button type="button" onClick={asks ? () => setConfirming(true) : onStart}>
           {t('reader.start')}
         </button>
       )}
       {children}
-      {inPictures && (playing || onSaves || guarded) && (
+      {inPictures && (state || onSaves || guarded) && (
         <div>
-          <GrownUps onSaves={onSaves} onRestart={playing ? () => setConfirming(true) : undefined}>
+          <GrownUps onSaves={onSaves} onRestart={state ? () => setConfirming(true) : undefined}>
             {guarded}
           </GrownUps>
         </div>
       )}
       {confirming && (
-        <Confirm
-          onKeep={() => setConfirming(false)}
-          onYes={() => {
-            setConfirming(false);
-            onStart();
-          }}
-        />
+        <RestartQuestion {...restart} ended={ended} onClose={() => setConfirming(false)} />
       )}
     </div>
   );

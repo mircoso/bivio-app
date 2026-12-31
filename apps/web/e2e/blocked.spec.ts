@@ -26,6 +26,15 @@ async function readsWithoutSaving(page: Page, address: string) {
   await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
   await page.getByRole('button', { name: 'Mappa' }).click();
   await expect(page.getByRole('dialog').getByRole('listitem').first()).toBeAttached();
+  await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
+
+  // With nothing kept there is nothing to protect: a start from nothing is made in the page.
+  await page.getByRole('button', { name: ui.it.restart, exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ricomincia da zero' }).click();
+  await new Reading(page, 'it', 5).expectPage();
+  await expect(page.getByText(/Non è stato possibile dimenticare/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mappa' }).click();
+  await expect(page.getByRole('dialog')).not.toContainText('partita precedente');
   expect(errors).toEqual([]);
 }
 

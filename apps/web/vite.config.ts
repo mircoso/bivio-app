@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { appIcons } from './build/icons.ts';
-import { KEPT_OFFLINE, libraryPlugin } from './build/library.ts';
+import { bookFolders, KEPT_OFFLINE, libraryPlugin } from './build/library.ts';
 import { buildManifest, readInterfaceTexts } from './build/manifest.ts';
 import { adsOffPlugin } from './build/ads.ts';
 import { appHead, notFoundPage, updatingPage } from './build/pages.ts';
@@ -18,9 +18,7 @@ export default defineConfig(({ mode }) => {
   // The build the end-to-end tests run against has books of its own besides.
   // The tests of new versions give their second build other ones.
   const ofTests = process.env.BIVIO_E2E_BOOKS ?? here('./e2e/books');
-  // Books being written are read while developing and testing, and are in no published build.
-  const drafts = mode === 'development' || mode === 'e2e' ? [here('../../drafts')] : [];
-  const books = [here('../../stories'), ...drafts, ...(mode === 'e2e' ? [ofTests] : [])];
+  const books = [...bookFolders(mode, here('../..')), ...(mode === 'e2e' ? [ofTests] : [])];
   // Development and test builds carry the adverts, to switch them on by the address.
   const forTrying = mode === 'development' || mode === 'e2e';
   const withAds = ADS.provider !== 'none' || forTrying;
@@ -33,6 +31,12 @@ export default defineConfig(({ mode }) => {
     },
     // Relative addresses: the build works from any folder of a server.
     base: './',
+    build: {
+      rolldownOptions: {
+        // The moderation page is apart: nothing of it is part of the app.
+        input: { index: here('./index.html'), moderation: here('./moderation.html') },
+      },
+    },
     plugins: [
       react(),
       ...(withAds ? [] : [adsOffPlugin()]),
@@ -53,8 +57,9 @@ export default defineConfig(({ mode }) => {
         injectManifest: {
           // Everything the app can show but the books, which are kept as they are opened.
           globPatterns: [KEPT_OFFLINE],
-          // The 404 page is for the server: kept, it would be one more address to answer.
-          globIgnores: ['404.html', 'assets/img/**'],
+          // The 404 page is for the server: kept, it would be one more address to answer. The
+          // moderation page is for the author alone, and is always asked of the server.
+          globIgnores: ['404.html', 'assets/img/**', 'moderation.html', 'assets/moderation-*'],
           // Every file, those named after their content too, is fetched past the browser's cache
           // when it is first kept: a hosting may have let a "not found" be remembered there.
           // The plugin would leave out what is under `assets/`: here the expression matches nothing.

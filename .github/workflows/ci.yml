@@ -24,11 +24,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run coverage
-      - run: npm run story-check -- stories
-      # Books still being written, where the repository has them. Too many states to explore
-      # them all: the walkthroughs and the random games must go through every part.
+      # A book with too many states to explore them all is accepted when the walkthroughs and the
+      # random games go through every part of it.
+      - run: npm run story-check -- stories --strict --min-coverage 100
+      # Books still being written, where there is one.
       - run: npm run story-check -- drafts --strict --min-coverage 100
-        if: hashFiles('drafts/**') != ''
+        if: hashFiles('drafts/*/story.json') != ''
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

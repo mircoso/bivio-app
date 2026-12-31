@@ -1,10 +1,17 @@
 // @vitest-environment node
 import { IMAGE_EXTENSIONS } from '@bivio/engine/check';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PAGE_COLOURS } from '../build/colours';
 import { appHead } from '../build/pages';
-import { contributionsOf, KEPT_OFFLINE, libraryPlugin, PICTURE_EXTENSIONS } from '../build/library';
+import {
+  bookFolders,
+  contributionsOf,
+  KEPT_OFFLINE,
+  libraryPlugin,
+  PICTURE_EXTENSIONS,
+} from '../build/library';
 
 describe('the types of picture', () => {
   it('are the same for story-check and for the build, in the same case', () => {
@@ -16,6 +23,19 @@ describe('the types of picture', () => {
 
     expect(kept).toEqual(expect.arrayContaining([...IMAGE_EXTENSIONS]));
     expect(kept.filter((extension) => extension !== extension.toLowerCase())).toEqual([]);
+  });
+});
+
+// Whether or not there is a draft at the moment.
+describe('the books being written', () => {
+  const drafts = join('repository', 'drafts');
+
+  it.each(['development', 'e2e'])('are read in a build for %s', (mode) => {
+    expect(bookFolders(mode, 'repository')).toContain(drafts);
+  });
+
+  it.each(['production', 'staging'])('are left out of a build for %s', (mode) => {
+    expect(bookFolders(mode, 'repository')).toEqual([join('repository', 'stories')]);
   });
 });
 

@@ -60,10 +60,13 @@ self.addEventListener('activate', (event) => {
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
-// The routes of the server (`worker/`) are not the app's: nothing of them is answered or kept here.
+// The routes of the server (`worker/`) and the moderation page are not the app's: nothing of them is
+// answered or kept here.
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
-    denylist: [new RegExp(`^${new URL(`${scope}api/`).pathname}`)],
+    denylist: [
+      new RegExp(`^${new URL(scope).pathname}(api/|(moderation|moderazione)(\\.html)?/?(\\?|$))`),
+    ],
   }),
 );
 registerRoute(

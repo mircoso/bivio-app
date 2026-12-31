@@ -194,6 +194,23 @@ opened it; the stars are radio buttons, not a drawing. What gives the story away
 opened. The average is an addition: its line is kept empty until it arrives, so nothing moves, and
 nothing is said of it when it cannot be had.
 
+## Moderation
+
+A page of its own for the author, in the same clothes: the queue first, what is published under it.
+What must be judged comes in the order it is needed: who and when, of which book, what is unusual in
+the name, what it answers, the words. Publishing is the one full button of each entry; what erases is
+quiet, asks first, and puts the safe answer first. After each action the entry stays where it is and says
+what was done with it in place of its buttons; the focus goes to those words, and the page does not
+scroll.
+
+No answer of the server moves anything, at any width: a press aimed before the answer must not land on
+the next entry after it. All that an entry may say, a failure included, has its room under the buttons
+from the start, and the button of the spoiler is as wide as the longer of its two labels. What
+concerns the whole page takes the place of the lists. The lists change only when they are asked for
+again. Only the question before erasing makes an entry taller, at the press itself, and what it has
+taken is kept. As a second line of defence, a press of the pointer on an entry that has moved in the
+last half second is not heard; the keyboard always is.
+
 ## Motion
 
 One motion: after an action the new page fades in over 180 ms, so the reader sees that something

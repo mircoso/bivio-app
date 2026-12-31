@@ -8,17 +8,17 @@ import { useTranslation } from 'react-i18next';
 import { bookText, type Book } from '../books/catalogue';
 import type { Listing } from '../books/listing';
 import { GameController, type Problem } from '../game/controller';
-import { discoveriesOf } from '../game/discoveries';
+import { discoveriesOf, remembersSomething } from '../game/discoveries';
 import type { SaveStore } from '../saves/store';
 import type { Donation } from '../support/donation';
 import { OpinionsLink } from './BookRating';
-import { Confirm } from './Confirm';
 import { useCounter } from './counting';
 import { DonateInvite } from './Donate';
 import { Forget, Found } from './Found';
 import { Game } from './Game';
 import { Introduction } from './Introduction';
 import { AdSlot } from './AdSlot';
+import { RestartQuestion, type Restart } from './RestartQuestion';
 import { navigate, readLink, type BookView } from './route';
 import { SavesPanel } from './SavesPanel';
 
@@ -56,12 +56,12 @@ function useSettled(promise: Promise<boolean | null>): boolean | null {
 function ProblemPanel({
   problem,
   onReload,
-  onStartOver,
+  restart,
   onForget,
 }: {
   problem: Problem;
   onReload: () => void;
-  onStartOver: () => void;
+  restart: Restart;
   onForget: () => void;
 }) {
   const { t } = useTranslation();
@@ -85,15 +85,7 @@ function ProblemPanel({
           {t('problem.forget')}
         </button>
       )}
-      {confirming && (
-        <Confirm
-          onKeep={() => setConfirming(false)}
-          onYes={() => {
-            setConfirming(false);
-            onStartOver();
-          }}
-        />
-      )}
+      {confirming && <RestartQuestion {...restart} onClose={() => setConfirming(false)} />}
     </div>
   );
 }
@@ -158,10 +150,39 @@ export function ReadingRoom({
     }
   }, [view, controller, heading]);
 
+  /** What was to be forgotten for a new game could not be. */
+  const [notForgotten, setNotForgotten] = useState(false);
+  const failure = useRef<HTMLParagraphElement>(null);
+  // The button that was pressed may be far down the page.
+  useEffect(() => {
+    if (notForgotten) {
+      failure.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [notForgotten]);
+
   const start = () => {
+    setNotForgotten(false);
     acted.current = true;
     controller.start();
     navigate(readLink(book.id));
+  };
+
+  const startFromNothing = async () => {
+    setNotForgotten(false);
+    acted.current = true;
+    const asked = window.location.hash;
+    const result = await controller.restartFromNothing();
+    // A reader who has left while it was being written is not brought back.
+    if (result === 'done' && window.location.hash === asked) {
+      navigate(readLink(book.id));
+    }
+    // A game moved on elsewhere is said by the panel that takes the page's place.
+    setNotForgotten(result === 'failed');
+  };
+  const restart: Restart = {
+    remembered: remembersSomething(book.story.start, snapshot.memory),
+    onRestart: start,
+    onFromNothing: () => void startFromNothing(),
   };
 
   /** Goes back into the game in progress, as it is stored now. */
@@ -209,13 +230,18 @@ export function ReadingRoom({
   return (
     <>
       {snapshot.notSaved && <p className="notice">{t('reader.mayNotSave')}</p>}
+      {notForgotten && (
+        <p ref={failure} role="alert" className="notice">
+          {t('confirm.failed')}
+        </p>
+      )}
       {snapshot.loading && <p>{t('reader.loading')}</p>}
       {snapshot.outdated && <OutdatedPanel onLoad={() => void controller.open()} />}
       {snapshot.problem && (
         <ProblemPanel
           problem={snapshot.problem}
           onReload={onReload}
-          onStartOver={start}
+          restart={restart}
           onForget={() => void controller.forgetMemory().then(() => heading.current?.focus())}
         />
       )}
@@ -225,6 +251,7 @@ export function ReadingRoom({
           text={text}
           state={snapshot.state}
           onStart={start}
+          restart={restart}
           onResume={() => void resume()}
           onSaves={inPictures && snapshot.slots.length > 0 ? openSaves : undefined}
           guarded={inPictures && memory.visited.length > 0 && <Forget onForget={forget} />}
@@ -251,6 +278,7 @@ export function ReadingRoom({
           state={snapshot.state}
           acted={acted}
           onAction={(from, action) => {
+            setNotForgotten(false);
             acted.current = true;
             controller.act(from, action);
             const { state } = controller.snapshot();
@@ -259,7 +287,7 @@ export function ReadingRoom({
               counter.ended(book.id);
             }
           }}
-          onRestart={start}
+          restart={restart}
           onSaves={openSaves}
         />
       )}

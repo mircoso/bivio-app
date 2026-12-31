@@ -12,6 +12,20 @@ export interface Discoveries {
   explored: number;
 }
 
+/**
+ * Whether a new game would start with something found before: an ending, a secret, or a place
+ * other than the first.
+ */
+export function remembersSomething(start: string, memory: GameMemory): boolean {
+  const { endings, secrets, visited, passages } = memory;
+  return (
+    endings.length > 0 ||
+    secrets.length > 0 ||
+    passages.length > 0 ||
+    visited.some((section) => section !== start)
+  );
+}
+
 export function discoveriesOf(book: Book, memory: GameMemory, text: BookText): Discoveries {
   const { story } = book;
   const known = <T>(table: Record<string, T>, names: readonly string[]) =>

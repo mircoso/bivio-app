@@ -237,12 +237,13 @@ describe('reading', () => {
     expect(page().textContent).toContain('Ciao Ada');
   });
 
-  it('names the ending reached and starts again without asking', async () => {
+  it('names the ending reached and starts again from it', async () => {
     const { user } = await inTheHall();
     await user.click(button('Esci'));
 
     expect(line('Hai raggiunto il finale «A casa».')).toBeTruthy();
     await user.click(button('Ricomincia'));
+    await user.click(button('Ricomincia e tieni le scoperte'));
 
     expect(screen.getByRole('textbox')).toBeTruthy();
   });
@@ -258,7 +259,9 @@ describe('reading', () => {
 
     await user.click(button('Ricomincia'));
     await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Ricomincia' }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Ricomincia e tieni le scoperte',
+      }),
     );
     expect(screen.getByRole('textbox')).toBeTruthy();
   });

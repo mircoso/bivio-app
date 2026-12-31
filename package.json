@@ -15,7 +15,7 @@
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present && vitest run scripts/ drafts/ --exclude \"**/worktrees/**\" --passWithNoTests",
+    "test": "npm run test --workspaces --if-present && vitest run scripts/ stories/ drafts/ --exclude \"**/worktrees/**\" --passWithNoTests",
     "coverage": "npm run coverage --workspaces --if-present",
     "e2e": "npm run e2e --workspace @bivio/web --",
     "e2e:worker": "npm run e2e:worker --workspace @bivio/web --",

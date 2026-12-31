@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { problemsBeforeDeploy } from '../scripts/check-deploy';
+import { moderationWarning, problemsBeforeDeploy } from '../scripts/check-deploy';
 
 const script = fileURLToPath(new URL('../scripts/check-deploy.ts', import.meta.url));
 const folder = mkdtempSync(join(tmpdir(), 'bivio-deploy-'));
@@ -54,5 +54,35 @@ describe('before publishing', () => {
     writeFileSync(file, config('12345678-1234-4321-abcd-1234567890ab'));
 
     expect(spawnSync(process.execPath, [script, file]).status).toBe(0);
+  });
+});
+
+describe('the key of the moderation page, before publishing', () => {
+  const secrets = (...names: string[]) =>
+    Promise.resolve(JSON.stringify(names.map((name) => ({ name, type: 'secret_text' }))));
+
+  it('is not spoken of when it is set', async () => {
+    expect(await moderationWarning(() => secrets('OTHER', 'MODERATION_KEY'))).toBeNull();
+  });
+
+  it.each([
+    ['there is no secret', () => secrets()],
+    ['there are only others', () => secrets('OTHER', 'MODERATION_KEY_OLD')],
+  ])('is asked for when %s, with how to set it', async (_case, list) => {
+    const warning = await moderationWarning(list);
+
+    expect(warning).toContain('no moderation page');
+    expect(warning).toContain('npx wrangler secret put MODERATION_KEY');
+  });
+
+  it.each([
+    ['the secrets cannot be read', () => Promise.reject(new Error('Not logged in: token 123'))],
+    ['the answer is not a list', () => Promise.resolve('Something else')],
+    ['the answer is a list of something else', () => Promise.resolve('[null, 3]')],
+  ])('is said not to be known when %s, and nothing stops', async (_case, list) => {
+    const warning = await moderationWarning(list);
+
+    expect(warning).toContain('could not be checked');
+    expect(warning).not.toContain('123');
   });
 });

@@ -14,7 +14,7 @@ import { GrownUps } from './GrownUps';
 import { OWN, useOwnWords } from './own-words';
 import { useMoodTheme } from './mood';
 import { SaveStatus } from './SaveStatus';
-import { Confirm } from './Confirm';
+import { RestartQuestion, type Restart } from './RestartQuestion';
 import { Picture } from './Picture';
 import { Sheet, sheetUsed } from './Sheet';
 import { StepReport } from './StepReport';
@@ -30,7 +30,7 @@ export interface GameProps {
   state: GameState;
   acted: RefObject<boolean>;
   onAction: (from: GameState, action: Action) => void;
-  onRestart: () => void;
+  restart: Restart;
   onSaves: () => void;
 }
 
@@ -82,7 +82,7 @@ function useFocusOnPage(state: GameState, acted: RefObject<boolean>) {
 }
 
 export function Game(props: GameProps) {
-  const { book, text, snapshot, state, acted, onAction, onRestart, onSaves } = props;
+  const { book, text, snapshot, state, acted, onAction, restart, onSaves } = props;
   const [mapOpen, setMapOpen] = useState(false);
   const [toggleMap] = useState(() => () => setMapOpen((open) => !open));
   const { story, engine } = book;
@@ -155,10 +155,7 @@ export function Game(props: GameProps) {
       )}
       {inPictures ? (
         <>
-          <GrownUps
-            onSaves={onSaves}
-            onRestart={state.status === 'playing' ? () => setConfirming(true) : undefined}
-          >
+          <GrownUps onSaves={onSaves} onRestart={() => setConfirming(true)}>
             <SaveStatus snapshot={snapshot} />
           </GrownUps>
           {/* A game that is not being kept is told to whoever is reading, child or not. */}
@@ -247,7 +244,7 @@ export function Game(props: GameProps) {
           state={state}
           refused={snapshot.refused}
           onAction={(action) => onAction(state, action)}
-          onRestart={onRestart}
+          restart={restart}
         />
       </div>
 
@@ -264,12 +261,10 @@ export function Game(props: GameProps) {
       )}
 
       {confirming && (
-        <Confirm
-          onKeep={() => setConfirming(false)}
-          onYes={() => {
-            setConfirming(false);
-            onRestart();
-          }}
+        <RestartQuestion
+          {...restart}
+          ended={state.status === 'ended'}
+          onClose={() => setConfirming(false)}
         />
       )}
     </div>

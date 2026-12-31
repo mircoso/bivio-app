@@ -146,7 +146,14 @@ describe('a map drawn by areas', () => {
 
   it('shows faintly, outlined and said so, what only earlier games reached', async () => {
     const { go } = await reading();
-    await go('Vai al forno', 'Torna in piazza', 'Torna a casa', 'Ricomincia', 'Mappa');
+    await go(
+      'Vai al forno',
+      'Torna in piazza',
+      'Torna a casa',
+      'Ricomincia',
+      'Ricomincia e tieni le scoperte',
+      'Mappa',
+    );
 
     expect(items('Aree scoperte')).toEqual([
       'Il centro',

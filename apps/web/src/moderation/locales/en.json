@@ -1,0 +1,63 @@
+{
+  "moderation": {
+    "title": "Moderation",
+    "opening": "Loading the opinions",
+    "key": "Key",
+    "enter": "Sign in",
+    "entering": "Checking the key",
+    "leave": "Sign out",
+    "refresh": "Refresh",
+    "retry": "Try again",
+    "left": "You have signed out.",
+    "over": "The session is over: enter the key again.",
+    "waiting": "Waiting",
+    "noneWaiting": "Nothing is waiting.",
+    "moreWaiting": "These are the oldest: once you have decided on these, press “Refresh” for the others.",
+    "published": "Recently published",
+    "nonePublished": "Nothing has been published yet.",
+    "morePublished": "These are the most recent: the others need the command line.",
+    "kind": {
+      "review": "Review",
+      "post": "Message",
+      "reply": "Reply"
+    },
+    "spoiler": "Gives the story away",
+    "unusual": "There are unusual characters in the name: {{codes}}",
+    "likeAuthor": "Name close to a reserved one",
+    "answers": "Answers",
+    "answersNothing": "Answers a message that is not published: it can only be refused, as long as that one is not.",
+    "on": "{{action}}: {{name}}",
+    "cancel": "Cancel",
+    "action": {
+      "approve": "Approve",
+      "reject": "Refuse",
+      "remove": "Take down",
+      "spoiler": "Mark as a spoiler",
+      "unmark": "Not a spoiler"
+    },
+    "done": {
+      "approve": "Published.",
+      "reject": "Refused and erased.",
+      "remove": "Taken down and erased.",
+      "spoiler": "Marked as a spoiler.",
+      "unmark": "No longer marked as a spoiler."
+    },
+    "ask": {
+      "reject": {
+        "title": "Refuse it?",
+        "body": "Its text and name are erased: they cannot be brought back from here."
+      },
+      "remove": {
+        "title": "Take it down?",
+        "body": "Its text and name are erased: they cannot be brought back from here. The replies to a message go with it."
+      }
+    },
+    "problem": {
+      "key": "That is not the right key.",
+      "limited": "Too many attempts: try again in ten minutes.",
+      "closed": "Moderation is not switched on here: its key is not set on the server.",
+      "unchanged": "Nothing has changed: press “Refresh” to see how it is now.",
+      "failed": "The server is not answering: check the network and try again."
+    }
+  }
+}

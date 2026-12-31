@@ -13,6 +13,7 @@ import {
   test,
   TO_THE_BLOOM,
   ui,
+  keepDiscoveries,
 } from './fixtures';
 import { startSite } from './site';
 
@@ -57,9 +58,17 @@ async function toTheShortEnding(page: Page, address: string, language: 'it' | 'e
     en: { page: 'The door is shut', open: 'Open the door', invite: 'Support bivio' },
   }[language];
   await page.goto(`./${address}${SHORT}`);
-  // A game of an earlier visit is taken up again.
+  // A game of an earlier visit is taken up again; after an ending the reader is asked how.
   const start = page.getByRole('button', { name: ui[language].start });
   await start.click();
+  const keep =
+    language === 'it'
+      ? keepDiscoveries(page)
+      : page.getByRole('button', { name: 'Start again and keep your discoveries' });
+  await expect(page.getByRole('article').or(keep)).toBeVisible();
+  if (await keep.isVisible()) {
+    await keep.click();
+  }
   await expect(page.getByRole('article')).toContainText(words.page);
   // Nothing of it on the pages of a book.
   await expect(slot(page)).toHaveCount(0);

@@ -27,6 +27,8 @@ test('the whole app is kept at once, and no book nor any picture of one', () => 
     // The worker itself, and what is for the server: the page for missing files, the headers and
     // the list of the books.
     .filter((path) => !['sw.js', '404.html', '_headers', 'known-books.json'].includes(path))
+    // The page of moderation, for the author alone.
+    .filter((path) => path !== 'moderation.html' && !path.startsWith('assets/moderation-'))
     // The books, kept one by one as they are opened.
     .filter((path) => !path.startsWith('books/') && !path.startsWith('assets/img/'));
   expect(readdirSync(BUILD)).toEqual(expect.arrayContaining(['404.html', '_headers']));

@@ -16,8 +16,9 @@ Thumbs.db
 .idea/
 
 
-# Local state of wrangler
+# Local state of wrangler, and the secrets it reads on this machine
 .wrangler/
+.dev.vars*
 
 # Local scratch files
 /temp/

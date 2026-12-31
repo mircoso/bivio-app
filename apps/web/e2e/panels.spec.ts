@@ -11,6 +11,7 @@ import {
   test,
   TO_THE_BLOOM,
   ui,
+  keepDiscoveries,
 } from './fixtures';
 import { startSite } from './site';
 
@@ -159,6 +160,7 @@ test('what a game finds opens a way in the next, and is remembered until forgott
   await expect(found(page)).not.toContainText('lettera');
 
   await button(page, ui.it.start).click();
+  await keepDiscoveries(page).click();
   const second = new Reading(page, 'it', 5);
   second.remember({ endings: ['leaves'] });
   await second.play('answer:Ada pot go trapdoor tap plant');

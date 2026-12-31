@@ -1,0 +1,99 @@
+/* The moderation page: the rest is the app's (`../styles.css`). */
+
+.moderation h2 {
+  margin-block-start: 1.5rem;
+}
+
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.sign-in label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  inline-size: 100%;
+}
+
+.sign-in input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  background: var(--paper);
+}
+
+.sign-in [role='alert'] {
+  margin: 0;
+}
+
+.moderation .facts {
+  margin-block-end: 0.5rem;
+}
+
+.moderation .warning {
+  color: var(--mark);
+  font-weight: 700;
+}
+
+/*
+ * What an entry can say is where what it can do is, one over the other: it is always as large as the
+ * largest of them, whatever is seen (`Moderation.tsx`).
+ */
+.moderation .decision,
+.moderation .rooms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.moderation .decision > .row,
+.moderation .decision > [role='group'] {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+
+.moderation .decision > .outcome {
+  grid-area: 2 / 1;
+  align-self: start;
+  margin-block: 0.5rem 0;
+  font-weight: 700;
+}
+
+/* In place of the buttons, with the room of both: it fits wherever it would fit under them. */
+.moderation .decision > .over {
+  grid-area: 1 / 1 / 3 / 2;
+}
+
+.moderation .rooms > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.moderation .rooms > [data-room]::before {
+  content: attr(data-room);
+  visibility: hidden;
+}
+
+/* A mark is a word or two on one line, in the middle of its button. */
+.moderation button .rooms {
+  justify-items: center;
+}
+
+.moderation [role='group'] p {
+  margin-block-end: 0.5rem;
+}
+
+.moderation .question-title {
+  font-weight: 700;
+}
+
+.moderation blockquote {
+  margin: 0 0 0.75rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--rule);
+}
+
+.moderation blockquote p {
+  margin: 0;
+}

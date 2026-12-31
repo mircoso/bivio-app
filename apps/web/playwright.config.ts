@@ -20,6 +20,7 @@ export function configFor(worker: boolean) {
     process.env.BIVIO_E2E_WORKER = '1';
     process.env.VITE_OPINIONS = 'on';
     process.env.BIVIO_E2E_STATE ??= join(tmpdir(), `bivio-d1-${port}`);
+    process.env.BIVIO_E2E_KEY = 'a-made-up-key-of-the-tests';
     // The local runtime asks nothing of the network.
     process.env.CLOUDFLARE_CF_FETCH_ENABLED = 'false';
     process.env.WRANGLER_SEND_METRICS = 'false';
@@ -30,7 +31,9 @@ export function configFor(worker: boolean) {
     // on to it, which the published app does not: the same steps are given longer there.
     ...(worker && { timeout: 60_000, expect: { timeout: 15_000 } }),
     // A walk through a whole book to see that every page fits is the same behind the worker: once is enough.
-    testIgnore: worker ? [/-fit\.spec\.ts$/] : ['opinions.spec.ts'],
+    testIgnore: worker
+      ? [/-fit\.spec\.ts$/]
+      : ['opinions.spec.ts', /moderation(-still)?\.spec\.ts$/],
     fullyParallel: true,
     forbidOnly: Boolean(process.env.CI),
     // Makes the second build the tests of new versions need.

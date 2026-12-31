@@ -198,3 +198,54 @@ describe('the adverts in the production build', () => {
     expect(assets).toHaveLength(1);
   });
 });
+
+describe('the moderation page in the production build', () => {
+  const page = () => readFileSync(join(output, 'moderation.html'), 'utf8');
+  const kept = () =>
+    [...readFileSync(join(output, 'sw.js'), 'utf8').matchAll(/"url":"([^"]+)"/g)].map(
+      ([, url]) => url as string,
+    );
+  /** What only that page is made of. */
+  const own = () =>
+    readdirSync(join(output, 'assets'))
+      .filter((name) => name.startsWith('moderation-'))
+      .map((name) => `assets/${name}`);
+
+  it('asks not to be indexed, and is linked from nothing of the app', () => {
+    expect(page()).toContain('<meta name="robots" content="noindex, nofollow"');
+    // The worker of the page knows its address, not to answer in its place.
+    const others = filesUnder(output).filter(
+      (file) =>
+        ['.js', '.html', '.webmanifest'].includes(extname(file)) &&
+        !/moderation[^/\\]*$/.test(file) &&
+        !file.endsWith('sw.js'),
+    );
+    expect(others.length).toBeGreaterThan(0);
+    for (const file of others) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(
+        /moderazione|api\/moderation|moderation\./,
+      );
+    }
+  });
+
+  it('is not among what is kept on the device, nor is what it alone is made of', () => {
+    expect(
+      own()
+        .map((file) => extname(file))
+        .sort(),
+    ).toEqual(['.css', '.js']);
+    expect(kept()).toContain('index.html');
+    expect(kept().filter((url) => url.includes('moderation'))).toEqual([]);
+  });
+
+  it('has nothing in it that counts visits, or that a strict policy would refuse', () => {
+    const files = [...page().matchAll(/(?:src|href)="\.\/(assets\/[^"]+\.js)"/g)].map(
+      ([, path]) => path as string,
+    );
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      expect(readFileSync(join(output, file), 'utf8'), file).not.toContain('goatcounter.com/count');
+    }
+    expect(page()).not.toMatch(/<script(?![^>]*\ssrc=)|<style|\sstyle=|\son\w+=/);
+  });
+});

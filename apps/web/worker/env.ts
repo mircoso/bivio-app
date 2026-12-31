@@ -26,4 +26,6 @@ export interface Env {
   RATINGS_CACHE_SECONDS?: string;
   /** Names to keep aside besides the author's, separated by commas. */
   RESERVED_NAMES?: string;
+  /** The key of the moderation page, a secret: without it there is no such page. */
+  MODERATION_KEY?: string;
 }

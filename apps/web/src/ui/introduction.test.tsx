@@ -107,7 +107,9 @@ describe('the page of a book', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ricomincia' }));
     await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Ricomincia' }),
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Ricomincia e tieni le scoperte',
+      }),
     );
 
     expect((await screen.findByRole('article')).textContent).toContain('Come ti chiami?');
@@ -124,7 +126,7 @@ describe('the page of a book', () => {
     expect(read).toHaveBeenCalled();
   });
 
-  it('offers a new reading, without asking, once the game has ended', async () => {
+  it('asks how to start the next reading once the game has ended', async () => {
     const { user } = await inTheHall();
     await user.click(screen.getByRole('button', { name: 'Esci' }));
     await go('#/book/sample');
@@ -132,6 +134,14 @@ describe('the page of a book', () => {
     expect(await findButton('Comincia a leggere')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continua a leggere' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ricomincia' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Comincia a leggere' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Ricomincia e tieni le scoperte',
+      }),
+    );
+    expect((await screen.findByRole('article')).textContent).toContain('Come ti chiami?');
   });
 
   it('keeps a game that cannot be saved while the reader looks at the page of the book', async () => {

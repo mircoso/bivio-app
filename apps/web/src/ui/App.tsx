@@ -1,12 +1,11 @@
-import { isLanguageTag } from '@bivio/engine';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import type { Catalogue } from '../books/listing';
 import { NO_COUNTER, type Counter } from '../counter/deferred';
 import { createI18n, FALLBACK_LANGUAGE, uiLanguages } from '../i18n';
 import { matchLanguage, preferredLanguage } from '../i18n/match';
+import { readPreference, writePreference } from '../i18n/preference';
 import type { Opinions } from '../opinions/client';
-import { browserKeyValueStore } from '../platform/storage';
 import type { Install } from '../pwa/install';
 import { createUpdates, type Updates } from '../pwa/updates';
 import type { SaveStore } from '../saves/store';
@@ -57,32 +56,6 @@ const NO_DONATION: Donation = {
   shown: () => undefined,
   never: () => undefined,
 };
-
-const PREFERENCE = 'bivio.language';
-
-/** Where the browser keeps nothing, the choice lasts as long as the page. */
-function readPreference(): string | null {
-  try {
-    const storage = browserKeyValueStore();
-    const saved = storage?.getItem(PREFERENCE) ?? null;
-    if (saved !== null && !isLanguageTag(saved)) {
-      console.warn(`The saved language "${saved}" is not one: it is forgotten`);
-      storage?.removeItem(PREFERENCE);
-      return null;
-    }
-    return saved;
-  } catch {
-    return null;
-  }
-}
-
-function writePreference(language: string): void {
-  try {
-    browserKeyValueStore()?.setItem(PREFERENCE, language);
-  } catch {
-    // Nothing to do: the language is still the chosen one for this visit.
-  }
-}
 
 const unavailable: SaveStore = {
   read: () => Promise.reject(new Error('No save store')),

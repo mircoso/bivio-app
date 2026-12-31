@@ -19,12 +19,21 @@ export function memoryDatabase() {
   // one statement and written in another can then be overtaken, as it can in production.
   const later = <Result>(run: () => Result) =>
     new Promise<void>((resolve) => setImmediate(resolve)).then(run);
+  /** D1 gives the values of `?1` and the like by their place too, Node by their name alone. */
+  const given = (sql: string, values: Value[]): [Record<string, Value>, ...Value[]] =>
+    /\?\d/.test(sql)
+      ? [Object.fromEntries(values.map((value, index) => [`?${index + 1}`, value]))]
+      : [{}, ...values];
   const statement = (sql: string, values: Value[]): Statement => ({
     bind: (...bound) => statement(sql, bound as Value[]),
-    all: <Row>() => later(() => ({ results: sqlite.prepare(sql).all(...values) as Row[] })),
-    first: <Row>() => later(() => (sqlite.prepare(sql).get(...values) as Row | undefined) ?? null),
+    all: <Row>() =>
+      later(() => ({ results: sqlite.prepare(sql).all(...given(sql, values)) as Row[] })),
+    first: <Row>() =>
+      later(() => (sqlite.prepare(sql).get(...given(sql, values)) as Row | undefined) ?? null),
     run: () =>
-      later(() => ({ meta: { changes: Number(sqlite.prepare(sql).run(...values).changes) } })),
+      later(() => ({
+        meta: { changes: Number(sqlite.prepare(sql).run(...given(sql, values)).changes) },
+      })),
   });
   const DB: Database = { prepare: (sql) => statement(sql, []) };
   return { sqlite, DB };

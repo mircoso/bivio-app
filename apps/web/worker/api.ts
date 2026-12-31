@@ -1,19 +1,13 @@
 /**
  * The routes of the opinions, all under `/api/`: reading what has been approved, and sending what
- * will be read before it is. There is no route that moderates: that is done on the database, with
- * the author's own login (`scripts/moderate.ts`).
+ * will be read before it is. None of them moderates: that is done by the author, from a page with
+ * routes of its own (`moderation.ts`) or on the database (`scripts/moderate.ts`).
  *
  * Every query takes its values apart from its text. Nothing sent by a reader is written to a log.
  */
-import type {
-  ErrorCode,
-  Opinion,
-  Post,
-  Rating,
-  Review,
-  Submission,
-} from '../src/opinions/contract';
+import type { Opinion, Post, Rating, Review, Submission } from '../src/opinions/contract';
 import type { Env } from './env';
+import { answer, bodyOf, fromElsewhere, isJson, parsed, refuse } from './http';
 import { createLimiter } from './limiter';
 import { latinName, reservedName } from './names';
 import { sourcesOf } from './source';
@@ -22,28 +16,12 @@ import { readSubmission } from './validation';
 /** How many contributions come at once. */
 const PAGE = 20;
 const REPLIES = 200;
-const MAX_BYTES = 16 * 1024;
 const PER_SOURCE = 5;
 const READS = 200;
 const RATINGS_SECONDS = 60;
 /** Bounds on what all sources together can have the database hold. */
 const WAITING = 500;
 const WITHIN_AN_HOUR = 60;
-
-const HEADERS = {
-  'Cache-Control': 'no-store',
-  'Content-Type': 'application/json; charset=utf-8',
-  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'Referrer-Policy': 'no-referrer',
-  'X-Content-Type-Options': 'nosniff',
-};
-
-const answer = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...headers } });
-
-const refuse = (status: number, error: ErrorCode, headers?: Record<string, string>) =>
-  answer({ error }, status, headers);
 
 interface Row {
   id: number;
@@ -136,48 +114,6 @@ async function readAverages(env: Env): Promise<Record<string, Rating>> {
   return Object.fromEntries(
     results.map(({ book_id, average, count }) => [book_id, { average: rounded(average), count }]),
   );
-}
-
-/** The page of another site cannot send anything in the name of a reader. */
-function fromElsewhere({ headers, url }: Request): boolean {
-  const origin = headers.get('origin');
-  const site = headers.get('sec-fetch-site');
-  return (
-    (origin !== null && origin !== new URL(url).origin) ||
-    (site !== null && site !== 'same-origin' && site !== 'none')
-  );
-}
-
-/** Null when it is longer than a submission can be: no more than that is taken in. */
-async function bodyOf(request: Request): Promise<string | null> {
-  if (Number(request.headers.get('content-length')) > MAX_BYTES) {
-    return null;
-  }
-  const reader = request.body?.getReader();
-  const decoder = new TextDecoder();
-  let text = '';
-  let size = 0;
-  while (reader) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    size += value.byteLength;
-    if (size > MAX_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    text += decoder.decode(value, { stream: true });
-  }
-  return text + decoder.decode();
-}
-
-function parsed(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -282,8 +218,7 @@ export function createApi({ now = Date.now }: { now?: () => number } = {}) {
     if (wait > 0) {
       return refuse(429, 'limited', { 'Retry-After': String(wait) });
     }
-    const type = (request.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
-    if (type !== 'application/json') {
+    if (!isJson(request)) {
       return refuse(415, 'type');
     }
     const open = (await books(env, request)).get(book);
@@ -363,9 +298,14 @@ export function createApi({ now = Date.now }: { now?: () => number } = {}) {
     return list === 'reviews' ? reviews(env, book, before) : posts(env, book, before);
   }
 
-  return async (request: Request, env: Env): Promise<Response> => {
+  /** `first` is asked before: what it leaves is answered as any address of these. */
+  return async (
+    request: Request,
+    env: Env,
+    first?: (request: Request, env: Env) => Promise<Response | null>,
+  ): Promise<Response> => {
     try {
-      return await route(request, env);
+      return (await first?.(request, env)) ?? (await route(request, env));
     } catch (error) {
       // The message of the database, which names no value bound to a query.
       console.error('The request failed', error instanceof Error ? error.message : error);

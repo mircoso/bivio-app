@@ -305,6 +305,58 @@ describe('what undoes a reading', () => {
   });
 });
 
+describe('a new start in a picture book, after an ending', () => {
+  const FROM_NOTHING = 'Ricomincia da zero';
+  const offered = () =>
+    within(screen.getByRole('dialog', { name: 'Ricominciare?' }))
+      .getAllByRole('button')
+      .map((one) => one.textContent);
+  async function toTheEnd(store = memoryStore()) {
+    const user = await read(picture, {}, store);
+    await press(user, 'Vai');
+    await press(user, 'Avanti');
+    return user;
+  }
+  async function throughTheGate(user: ReturnType<typeof userEvent.setup>) {
+    await press(user, 'Per i grandi');
+    await press(user, 'Sono un grande');
+    // The last page has a button of the same name, outside the panel.
+    const gate = screen.getByRole('dialog', { name: 'Per i grandi' });
+    await user.click(within(gate).getByRole('button', { name: 'Ricomincia' }));
+  }
+
+  it('is taken at once by the child, and keeps what was found', async () => {
+    const store = memoryStore();
+    const user = await toTheEnd(store);
+
+    await press(user, 'Ricomincia');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('article').textContent).toContain('Bobo');
+    const memory = JSON.parse((await store.read('little')).memory as string).memory;
+    expect(memory.endings).toEqual(['home']);
+  });
+
+  it('from nothing is for grown-ups, on the last page', async () => {
+    const user = await toTheEnd();
+    expect(button(FROM_NOTHING)).toBeNull();
+
+    await throughTheGate(user);
+
+    expect(offered()).toEqual(['Annulla', FROM_NOTHING, 'Ricomincia e tieni le scoperte']);
+  });
+
+  it('from nothing is for grown-ups, on the page of the book', async () => {
+    const user = await toTheEnd();
+    window.history.back();
+    await screen.findByRole('button', { name: 'Comincia a leggere' });
+
+    await throughTheGate(user);
+
+    expect(offered()).toEqual(['Annulla', FROM_NOTHING, 'Ricomincia e tieni le scoperte']);
+  });
+});
+
 describe('the map of a book', () => {
   const map = {
     image: { ...image, width: 800, height: 600 },

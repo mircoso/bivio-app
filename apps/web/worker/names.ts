@@ -129,15 +129,23 @@ function likeReserved(name: string, more: string): boolean {
 const code = (character: string) =>
   `U+${(character.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, '0')}`;
 
-/**
- * What who moderates should know of a name before approving it: the codes of whatever is not plain
- * ASCII, and whether it is close to a name of the author.
- */
-export function nameNotes(name: string, more = ''): string[] {
+/** What who moderates should know of a name before approving it. */
+export function nameWarnings(name: string, more = '') {
   // eslint-disable-next-line no-control-regex
-  const unusual = [...new Set(name.match(/[^\u0000-\u007f]/gu) ?? [])];
+  const unusual = [...new Set(name.match(/[^\u0000-\u007f]/gu) ?? [])].map(code).join(' ');
+  return {
+    /** The codes of whatever is not plain ASCII. */
+    ...(unusual !== '' && { unusual }),
+    /** Whether it is close to a name of the author. */
+    likeAuthor: likeReserved(name, more),
+  };
+}
+
+/** The same, in the words of the command line. */
+export function nameNotes(name: string, more = ''): string[] {
+  const { unusual, likeAuthor } = nameWarnings(name, more);
   return [
-    ...(unusual.length > 0 ? [unusual.map(code).join(' ')] : []),
-    ...(likeReserved(name, more) ? ['simile a un nome riservato'] : []),
+    ...(unusual === undefined ? [] : [unusual]),
+    ...(likeAuthor ? ['simile a un nome riservato'] : []),
   ];
 }

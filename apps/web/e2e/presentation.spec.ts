@@ -181,6 +181,24 @@ test.describe('a picture book', () => {
     await way(page, 'Conferma').click();
     await expect(page.getByRole('link', { name: 'Torna alla libreria' })).toBeVisible();
     await expectBigTargets(page, 'ending');
+
+    // What forgets is behind the gate, here too, and is written as for grown-ups.
+    await expect(way(page, 'Ricomincia da zero')).toHaveCount(0);
+    await way(page, 'Per i grandi').click();
+    await way(page, 'Sono un grande').click();
+    // The last page has a button of the same name, outside the panel.
+    await page.getByRole('dialog').getByRole('button', { name: 'Ricomincia', exact: true }).click();
+    const question = page.getByRole('dialog');
+    await expect(way(page, 'Ricomincia da zero')).toBeVisible();
+    expect(await capitalised(question)).toEqual([]);
+    await expectBigTargets(page, 'question after an ending');
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await way(page, 'Annulla').click();
+
+    // The child is asked nothing: the story starts again at once.
+    await way(page, 'Ricomincia').click();
+    await expect(way(page, 'Vai allo stagno')).toBeVisible();
+    await expect(question).toBeHidden();
   });
 
   test('opens what is for grown-ups from the keyboard, the way out first', async ({ page }) => {

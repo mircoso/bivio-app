@@ -10,7 +10,7 @@ import { libraryAddress } from './shelfFilter';
 const PANEL_NAME = 'grownups';
 
 export interface GrownUpsProps {
-  /** Absent once the book has ended: its last page offers to read it again. */
+  /** Absent where there is no game to start again. */
   onRestart?: (() => void) | undefined;
   /** Absent where there are no saves to see. */
   onSaves?: (() => void) | undefined;

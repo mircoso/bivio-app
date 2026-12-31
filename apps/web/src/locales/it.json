@@ -44,7 +44,13 @@
     "title": "Ricominciare?",
     "body": "La partita in corso andrà persa. I finali raggiunti e i segreti scoperti restano.",
     "yes": "Ricomincia",
-    "no": "Continua a leggere"
+    "no": "Continua a leggere",
+    "cancel": "Annulla",
+    "bodyFound": "La partita in corso andrà persa. Se ricominci da zero dimentichi anche i luoghi, i finali e i segreti scoperti in questo libro. I salvataggi restano.",
+    "bodyEnded": "Se ricominci da zero dimentichi i luoghi, i finali e i segreti scoperti in questo libro. I salvataggi restano.",
+    "fromNothing": "Ricomincia da zero",
+    "keepFound": "Ricomincia e tieni le scoperte",
+    "failed": "Non è stato possibile dimenticare: la partita è rimasta com’era."
   },
   "input": {
     "label": "La tua risposta",

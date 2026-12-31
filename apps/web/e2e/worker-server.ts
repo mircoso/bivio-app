@@ -34,6 +34,9 @@ spawn(
     port,
     '--persist-to',
     state,
+    // The worker sees the address asked, as on the real site, and not that of the domain in its
+    // place: without encryption it takes the key of moderation on this machine alone.
+    '--infer-origin-from-routes=false',
     // Writing is open here, whatever the published configuration says.
     '--var',
     'SUBMISSIONS_PAUSED:no',
@@ -45,6 +48,9 @@ spawn(
     // What a test approves must be in the averages at once.
     '--var',
     'RATINGS_CACHE_SECONDS:0',
+    // Made up for these tests, on a server of this machine: it opens nothing else.
+    '--var',
+    `MODERATION_KEY:${process.env.BIVIO_E2E_KEY as string}`,
   ],
   { stdio: 'inherit', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } },
 ).on('exit', (code) => process.exit(code ?? 1));

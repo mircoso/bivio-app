@@ -1,0 +1,63 @@
+{
+  "moderation": {
+    "title": "Moderazione",
+    "opening": "Carico le opinioni",
+    "key": "Chiave",
+    "enter": "Entra",
+    "entering": "Controllo la chiave",
+    "leave": "Esci",
+    "refresh": "Aggiorna",
+    "retry": "Riprova",
+    "left": "Sei uscito.",
+    "over": "La sessione è finita: scrivi di nuovo la chiave.",
+    "waiting": "In attesa",
+    "noneWaiting": "Non c’è niente in attesa.",
+    "moreWaiting": "Queste sono le più vecchie: quando avrai deciso su queste, premi «Aggiorna» per avere le altre.",
+    "published": "Pubblicate di recente",
+    "nonePublished": "Non c’è ancora niente di pubblicato.",
+    "morePublished": "Queste sono le più recenti: per le altre serve la riga di comando.",
+    "kind": {
+      "review": "Recensione",
+      "post": "Messaggio",
+      "reply": "Risposta"
+    },
+    "spoiler": "Rivela la trama",
+    "unusual": "Nel nome ci sono caratteri particolari: {{codes}}",
+    "likeAuthor": "Nome simile a un nome riservato",
+    "answers": "Risponde a",
+    "answersNothing": "Risponde a un messaggio che non è pubblicato: si può solo rifiutare, finché quello non lo è.",
+    "on": "{{action}}: {{name}}",
+    "cancel": "Annulla",
+    "action": {
+      "approve": "Approva",
+      "reject": "Rifiuta",
+      "remove": "Togli dal sito",
+      "spoiler": "Segna come spoiler",
+      "unmark": "Non è uno spoiler"
+    },
+    "done": {
+      "approve": "Pubblicata.",
+      "reject": "Rifiutata e cancellata.",
+      "remove": "Tolta dal sito e cancellata.",
+      "spoiler": "Segnata come spoiler.",
+      "unmark": "Non è più segnata come spoiler."
+    },
+    "ask": {
+      "reject": {
+        "title": "Rifiutare?",
+        "body": "Il testo e il nome vengono cancellati: da qui non si possono recuperare."
+      },
+      "remove": {
+        "title": "Togliere dal sito?",
+        "body": "Il testo e il nome vengono cancellati: da qui non si possono recuperare. Con un messaggio se ne vanno anche le sue risposte."
+      }
+    },
+    "problem": {
+      "key": "La chiave non è quella giusta.",
+      "limited": "Troppi tentativi: riprova fra dieci minuti.",
+      "closed": "Qui la moderazione non è attiva: la chiave non è impostata sul server.",
+      "unchanged": "Non è cambiato niente: premi «Aggiorna» per vedere com’è ora.",
+      "failed": "Il server non risponde: controlla la rete e riprova."
+    }
+  }
+}

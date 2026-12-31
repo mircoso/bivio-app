@@ -343,10 +343,62 @@ export class GameController {
     });
   }
 
-  /** Gives up the endings and secrets found, and the places of the games before this one. */
+  /**
+   * Gives up the endings and secrets found, and the places of the games before this one. Where
+   * nothing can be kept, in the page only.
+   */
   async forgetDiscoveries(): Promise<SlotResult> {
-    let forgotten: { memory: GameMemory; state?: GameState; game?: string } | null = null;
     const { state } = this.current;
+    const work = (remembered: GameMemory) =>
+      state ? forgetDiscoveries(remembered, state) : forgetDiscoveries(remembered);
+    if (!this.mayWrite) {
+      this.update({ step: null, ...work(this.current.memory) });
+      return 'done';
+    }
+    return this.forget(work);
+  }
+
+  /**
+   * A new game with nothing remembered of the ones before, the one given up included. The two are
+   * written in one go: there is either the new game and the emptied memory, or what there was.
+   * Where nothing can be kept there is nothing to protect: it is done in the page only.
+   */
+  async restartFromNothing(): Promise<SlotResult> {
+    const { loading, problem } = this.current;
+    if (loading || problem?.kind === 'memory') {
+      return 'failed';
+    }
+    const begin = (remembered: GameMemory) => {
+      const emptied = forgetDiscoveries(remembered).memory;
+      return { emptied, state: this.book.engine.start({ seed: this.newSeed(), memory: emptied }) };
+    };
+    if (!this.mayWrite) {
+      this.keep(begin(this.current.memory).state, null);
+      return 'done';
+    }
+    return this.forget((remembered) => {
+      const { emptied, state } = begin(remembered);
+      return {
+        memory: rememberRun(emptied, state),
+        state,
+        started: { savedAt: this.now().toISOString(), problem: null, refused: null },
+      };
+    });
+  }
+
+  /**
+   * Forgets what is stored of earlier games: `work` says what is left, and the game to write in its
+   * place if there is one. It is shown once it has been written.
+   */
+  private forget(
+    work: (remembered: GameMemory) => {
+      memory: GameMemory;
+      state?: GameState;
+      /** For a game that begins here. */
+      started?: { savedAt: string; problem: null; refused: null };
+    },
+  ): Promise<SlotResult> {
+    let forgotten: (ReturnType<typeof work> & { game: string | undefined }) | null = null;
     return this.ask(
       (stored) => {
         if (this.isAnothers(stored.game)) {
@@ -357,23 +409,30 @@ export class GameController {
         if (!remembered) {
           return ['failed'];
         }
-        if (!state) {
-          const { memory } = forgetDiscoveries(remembered);
-          forgotten = { memory };
-          return ['done', { memory: serializeMemory(memory) }];
-        }
-        const result = forgetDiscoveries(remembered, state);
-        const game = serializeSave(result.state);
+        const result = work(remembered);
+        const game = result.state && serializeSave(result.state);
         forgotten = { ...result, game };
-        return ['done', { game, memory: serializeMemory(result.memory) }];
+        return [
+          'done',
+          {
+            memory: serializeMemory(result.memory),
+            ...(game !== undefined && { game }),
+            ...(result.started && { savedAt: result.started.savedAt }),
+          },
+        ];
       },
       () => {
         if (!forgotten) {
           return;
         }
-        const { memory, state: kept, game } = forgotten;
+        const { memory, state, game, started } = forgotten;
         this.storedGame = game ?? this.storedGame;
-        this.update({ memory, step: null, ...(kept && { state: kept }) });
+        this.update({
+          memory,
+          step: null,
+          ...(state && { state }),
+          ...(started && { ...started, notSaved: false }),
+        });
       },
     );
   }

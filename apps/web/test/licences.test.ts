@@ -32,7 +32,12 @@ describe('the licence of the code', () => {
     expect((JSON.parse(text(path)) as { license?: string }).license).toBe('AGPL-3.0-or-later');
   });
 
-  it.each(['apps/web/index.html', 'apps/web/src/main.tsx'])('heads %s', (path) => {
+  it.each([
+    'apps/web/index.html',
+    'apps/web/moderation.html',
+    'apps/web/src/main.tsx',
+    'apps/web/src/moderation/main.tsx',
+  ])('heads %s', (path) => {
     const head = text(path).slice(0, 400);
     expect(head).toContain('Copyright (C) 2026 Mirco Solato');
     expect(head).toContain('AGPL-3.0-or-later');

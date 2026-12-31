@@ -81,7 +81,13 @@ describe('the geographic map', () => {
 
   it('keeps apart what earlier games reached', async () => {
     const { go } = await reading();
-    await go('Vai al forno', 'Torna in piazza', 'Torna a casa', 'Ricomincia');
+    await go(
+      'Vai al forno',
+      'Torna in piazza',
+      'Torna a casa',
+      'Ricomincia',
+      'Ricomincia e tieni le scoperte',
+    );
 
     await openMap(go);
 

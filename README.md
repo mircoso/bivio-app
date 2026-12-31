@@ -3,7 +3,7 @@
 A web app (installable PWA) for playing multiple digital gamebooks.
 
 The game engine, the story format, the book checker and a web reader that can be installed and used
-offline are in place, with a short demo book and the draft of a longer one. To write a book, read the
+offline are in place, with a short demo book. To write a book, read the
 [author guide](docs/authoring.md). Readers can leave [reviews and messages](#opinions) about a book,
 which appear once the author has approved them.
 
@@ -45,7 +45,7 @@ Run from the repository root.
 | `npm run deploy`                  | Build and publish the web app       |
 | `npm run opinions:pending`        | List the opinions waiting           |
 
-`npm test` also runs the tests under `scripts/` and `drafts/`. It leaves out working copies under a
+`npm test` also runs the tests under `scripts/`, `stories/` and `drafts/`. It leaves out working copies under a
 `worktrees` folder: their tests are not those of this one.
 
 ## Layout
@@ -58,6 +58,7 @@ Run from the repository root.
 | `apps/web/migrations`  | The tables of its D1 database                            |
 | `packages/story-check` | Command line wrapper of the book checker                 |
 | `stories`              | One folder per book: `story.json`, `locales/`, `images/` |
+| `drafts`               | Books being written: in no published build               |
 | `docs`                 | The author guide                                         |
 
 `@bivio/engine` is consumed as TypeScript source by the other workspaces, so it has no build step
@@ -74,7 +75,8 @@ plain data: the same story, seed, cross-run memory and actions always give the s
 ## The web reader
 
 The books offered are the folders under `stories/` when the app is built: adding a folder adds a
-book. The library is at `#/`, the page of a book (cover, description, languages, start or
+book. A book still being written goes under `drafts/`: it is offered while developing and testing,
+and is in no published build. It is published by moving its folder to `stories/`. The library is at `#/`, the page of a book (cover, description, languages, start or
 continue) at `#/book/<id>` and its reading at `#/book/<id>/read`, so the build works from any
 folder of a server. The visual rules are in [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
 
@@ -96,8 +98,9 @@ when the last save was made, or why it could not be. The reader can also keep sa
 and load, rename or delete them; loading over a game in progress asks first. What earlier games found
 is kept apart from the games, and joined with what is stored at each save, so that it is not lost
 when a book is open in two windows. The page of a book shows it (endings, secrets, how much has been
-explored) and can forget it. A game is another matter: a window whose page is no longer the latest
-says so and offers to load the saved game, without replacing it.
+explored) and can forget it; starting the book again asks whether to start from nothing, forgetting
+it, or to keep it (in a picture book only grown-ups are asked). A game is another matter: a window
+whose page is no longer the latest says so and offers to load the saved game, without replacing it.
 
 A map, opened from the page being read (`Alt`+`M`), shows the places of this game and of earlier
 ones, the ways taken and, as a dot, each way not taken. It says nothing of where those lead, nor of
@@ -221,9 +224,69 @@ limits of everyone bound. A field that no reader sees catches the simplest robot
 
 ### Moderating
 
-There is no page or route that moderates, and no password: the commands work on the database with the
-author's own Cloudflare login (`npx wrangler login`, once). They work on the local database unless
-`--remote` is given.
+There are two ways, which do the same things with the same rules: a private page of the site, and
+commands for who has the repository at hand.
+
+#### The page
+
+It is at `/moderazione` (or `/moderation`, the same page), on a phone too. **It is there only once its
+key has been set**: until then it and its routes answer 404, as any address that is not there, and
+the rest of the site works as always. Nothing links to it, search engines are asked to leave it out,
+it is not kept on the device and it counts no visit.
+
+To set the key the first time, from `apps/web`:
+
+```sh
+npx wrangler login                                        # once
+npx wrangler d1 migrations apply bivio --remote           # the table that limits the attempts
+npm run deploy                                            # a version that has the page
+npx wrangler secret put MODERATION_KEY                    # asks for the key, without showing it
+```
+
+- The key is chosen by the author, kept by Cloudflare as a secret of the Worker, and known to nobody
+  else: it is never written in the repository, in `wrangler.jsonc`, or in a command. It has **at least
+  16 characters**, or it is taken as not set. Let a password manager make a long random one, and keep
+  it there: the page lets it fill the key in.
+- It works at once, with no new publication, and the ones that follow keep it. `npm run deploy` says
+  when it is missing, and publishes all the same.
+- **To change it**, or to sign out every device at once (a phone that was lost), run the last command
+  again with another key: every open session ends. Never put back a key used before: the sessions
+  opened with it less than twelve hours ago would hold again. **To switch the page off**,
+  `npx wrangler secret delete MODERATION_KEY`.
+- The key is taken over an encrypted connection only: the page asked with `http://` sends to
+  `https://`, its routes answer 404, and a browser that has been there asks for `https://` by itself
+  for a year. Turn on "Always Use HTTPS" too (Cloudflare's dashboard, the domain, SSL/TLS, Edge
+  Certificates), which does the same for the whole site before the Worker is reached.
+- If `/moderazione` shows the library, the browser still has an older version of the app: open the
+  site, accept the new version with "Reload", and try again.
+
+Signing in lasts twelve hours in that browser, in a cookie that no script can read; "Sign out" takes
+the cookie away. A source that gives five wrong keys in ten minutes is kept out until they are over,
+the right key included; fifty from all sources together keep everyone out in the same way. Little is
+needed for that: ten IPv4 addresses, or one common allotment of IPv6 (a /48), and fifty requests every
+ten minutes. It keeps the author from signing in and does nothing else: sessions already open go on,
+and so do the commands. The failures are counted in the database, so for every
+instance of the server alike, under a digest of the address that only the key can make, and are
+deleted at the first attempt after ten minutes.
+
+| Button            | What it does                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| Approve           | Publishes it. A reply can be published only while the message it answers is                      |
+| Refuse            | Erases the text and the name of what waits, after a question                                     |
+| Mark as a spoiler | The text stays closed until a reader opens it; waiting or published, and it can be undone        |
+| Take down         | Erases the text and the name of what is published, after a question; with a message, its replies |
+
+What has been dealt with stays in its place, with what became of it and no buttons, so that the next
+entry is never where a press was meant for the one before it. "Refresh" brings the lists as they are.
+
+It lists the hundred oldest waiting and the hundred published last; for older ones, or to refuse
+everything at once after a flood, there are the commands. What cannot be seen in a text is shown as its
+code, such as `<U+200B>`, and a name with unusual characters or close to the author's is marked.
+
+#### The commands
+
+They work on the database with the author's own Cloudflare login (`npx wrangler login`, once): on the
+local one unless `--remote` is given.
 
 ```sh
 npm run opinions:pending -- --remote            # what waits, with its ids (100 at a time)
@@ -262,17 +325,20 @@ the book, the name under it and the day. Issues are public: write nothing person
 cd apps/web
 npx vite build
 npx wrangler d1 migrations apply bivio --local
-npx wrangler dev
+npx wrangler dev --infer-origin-from-routes=false
 ```
 
-`npm run dev` has no server, so it shows no opinions.
+`npm run dev` has no server, so it shows no opinions. To try the moderation page, add
+`--var MODERATION_KEY:<a key made up for this>` to the last command: never the real one. Without
+`--infer-origin-from-routes=false` the Worker takes the request for one to the real site without
+encryption, and the page sends there.
 
 ## Publishing
 
 The app is static files, published on [Cloudflare Workers static
 assets](https://developers.cloudflare.com/workers/static-assets/), with a small Worker for the
-routes under `/api/` and a [D1](https://developers.cloudflare.com/d1/) database, all within the free
-plan. The settings are in [`apps/web/wrangler.jsonc`](apps/web/wrangler.jsonc). Requests for files
+routes under `/api/` and the [moderation page](#the-page), and a
+[D1](https://developers.cloudflare.com/d1/) database, all within the free plan. The settings are in [`apps/web/wrangler.jsonc`](apps/web/wrangler.jsonc). Requests for files
 that are there are free and do not run the Worker. Those under `/api/` count towards the daily limits
 of the plan, as do requests for a file that is not there; past them the opinions stop answering while
 the files go on being served.
@@ -532,7 +598,8 @@ can report a situation that the story never produces: an unconditional choice se
 ## Privacy
 
 Saved games, what you found, the name a book asks for and your preferences stay in your browser:
-they are never sent anywhere. The app sets no cookies. What you send to the [opinions](#opinions) of
+they are never sent anywhere. The app sets no cookies: only the [moderation page](#the-page), which is
+the author's, sets one. What you send to the [opinions](#opinions) of
 a book, and only that, is kept on the server as said there.
 
 The official site counts anonymous usage with [GoatCounter](https://www.goatcounter.com), an open

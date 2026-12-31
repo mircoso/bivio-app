@@ -281,6 +281,39 @@ describe('a device that cannot keep games', () => {
     expect(state(controller).sectionId).toBe('hall');
   });
 
+  it('starts from nothing in the page, where nothing can be read or kept', async () => {
+    const store = broken('read');
+    let writes = 0;
+    store.write = async () => {
+      writes += 1;
+    };
+    const controller = await begun(store);
+    choose(controller, 'leave');
+
+    expect(await controller.restartFromNothing()).toBe('done');
+
+    expect(state(controller)).toMatchObject({ sectionId: 'start', run: 2 });
+    expect(controller.snapshot().memory).toMatchObject({ endings: [], visited: ['start'] });
+    expect(controller.snapshot().step).toBeNull();
+    expect(writes).toBe(0);
+  });
+
+  it('forgets in the page, where nothing can be read or kept', async () => {
+    const store = broken('read');
+    let writes = 0;
+    store.write = async () => {
+      writes += 1;
+    };
+    const controller = await begun(store);
+    choose(controller, 'leave');
+
+    expect(await controller.forgetDiscoveries()).toBe('done');
+
+    expect(controller.snapshot().memory).toMatchObject({ endings: [] });
+    expect(state(controller).memory).toEqual(controller.snapshot().memory);
+    expect(writes).toBe(0);
+  });
+
   it('writes nothing over what it could not read', async () => {
     const store = broken('read');
     let writes = 0;
@@ -293,5 +326,133 @@ describe('a device that cannot keep games', () => {
     expect(controller.snapshot().notSaved).toBe(true);
     expect(state(controller).sectionId).toBe('hall');
     expect(writes).toBe(0);
+  });
+});
+
+describe('starting from nothing', () => {
+  /** A game in the hall, after one that found an ending and a secret, with a save made. */
+  async function played(store: SaveStore) {
+    const controller = await begun(store);
+    choose(controller, 'leave');
+    controller.start();
+    controller.act(state(controller), { type: 'answer', value: 'Ada' });
+    choose(controller, 'drop');
+    controller.start();
+    controller.act(state(controller), { type: 'answer', value: 'Ada' });
+    await controller.saveSlot('prima');
+    return controller;
+  }
+  const emptied = {
+    endings: [],
+    secrets: [],
+    visited: ['start'],
+    passages: [],
+    runs: 3,
+    era: 1,
+  };
+
+  it('begins a new game with nothing remembered, and keeps the saves', async () => {
+    const store = memoryStore();
+    const controller = await played(store);
+    const { slots } = await store.read('sample');
+
+    expect(await controller.restartFromNothing()).toBe('done');
+
+    expect(state(controller)).toMatchObject({ sectionId: 'start', inventory: {}, run: 4 });
+    expect(controller.snapshot()).toMatchObject({ step: null, busy: false, notSaved: false });
+    expect(controller.snapshot().memory).toMatchObject({ ...emptied, runs: 4 });
+    expect((await store.read('sample')).slots).toEqual(slots);
+    const reopened = await open(store);
+    expect(state(reopened)).toEqual(state(controller));
+    expect(reopened.snapshot().memory).toEqual(controller.snapshot().memory);
+  });
+
+  it('writes the new game and the emptied memory at once, before showing them', async () => {
+    const store = memoryStore();
+    const controller = await played(store);
+    const before = state(controller);
+    const writes: unknown[] = [];
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const write = store.write;
+    store.write = async (id, changes) => {
+      await held;
+      await write(id, (stored) => {
+        const made = typeof changes === 'function' ? changes(stored) : changes;
+        writes.push(Object.keys(made).sort());
+        return made;
+      });
+    };
+
+    const restarted = controller.restartFromNothing();
+    await Promise.resolve();
+    expect(state(controller)).toBe(before);
+    expect(controller.snapshot().busy).toBe(true);
+    release();
+    await restarted;
+
+    expect(writes).toEqual([['game', 'memory', 'savedAt']]);
+    expect(state(controller).sectionId).toBe('start');
+  });
+
+  it('changes nothing when it cannot be written, and says so', async () => {
+    const store = memoryStore();
+    const controller = await played(store);
+    const before = controller.snapshot();
+    const stored = await store.read('sample');
+    store.write = () => Promise.reject(new Error('quota'));
+
+    expect(await controller.restartFromNothing()).toBe('failed');
+
+    expect(state(controller)).toBe(before.state);
+    expect(controller.snapshot().memory).toEqual(before.memory);
+    expect(await store.read('sample')).toEqual(stored);
+  });
+
+  it('begins one game when asked twice, and takes no other restart meanwhile', async () => {
+    let seeds = 0;
+    const store = memoryStore();
+    const controller = new GameController(book, store, () => (seeds += 1));
+    await controller.open();
+    controller.start();
+    controller.act(state(controller), { type: 'answer', value: 'Ada' });
+
+    const first = controller.restartFromNothing();
+    const second = controller.restartFromNothing();
+    controller.start();
+
+    expect(await second).toBe('failed');
+    expect(await first).toBe('done');
+    expect(seeds).toBe(2);
+    expect(state(controller).seed).toBe(2);
+  });
+
+  it('leaves the game another window has moved on', async () => {
+    const store = memoryStore();
+    const controller = await played(store);
+    const other = await open(store);
+    choose(other, 'wait');
+    await other.settled();
+    const stored = await store.read('sample');
+
+    expect(await controller.restartFromNothing()).toBe('outdated');
+
+    expect(await store.read('sample')).toEqual(stored);
+  });
+
+  it('replaces a game that cannot be read', async () => {
+    const store = memoryStore();
+    await store.write('sample', {
+      game: '{',
+      memory: serializeMemory({ ...emptyMemory('sample'), secrets: ['well'] }),
+    });
+    const controller = await open(store);
+
+    expect(await controller.restartFromNothing()).toBe('done');
+
+    expect(controller.snapshot()).toMatchObject({ problem: null, memory: { secrets: [] } });
+    expect((await open(store)).snapshot().state).toEqual(state(controller));
   });
 });

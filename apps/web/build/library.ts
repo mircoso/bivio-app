@@ -24,6 +24,15 @@ const PICTURE = new RegExp(`\\.(${PICTURE_EXTENSIONS.join('|')})$`);
 /** The files of the build kept on the device as soon as the app is. */
 export const KEPT_OFFLINE = '**/*.{html,js,css,woff2,svg,png,jpg,jpeg,webp,webmanifest}';
 
+/**
+ * The folders of books of a repository that a build in this mode takes. Books being written, under
+ * `drafts`, are read while developing and testing, and are in no published build.
+ */
+export const bookFolders = (mode: string, repository: string) => [
+  join(repository, 'stories'),
+  ...(mode === 'development' || mode === 'e2e' ? [join(repository, 'drafts')] : []),
+];
+
 const hash = (content: string | Buffer) =>
   createHash('sha256').update(content).digest('base64url').slice(0, 12);
 

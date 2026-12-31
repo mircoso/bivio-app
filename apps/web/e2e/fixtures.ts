@@ -207,6 +207,10 @@ export function bookEntry(page: Page, language: Language): Locator {
 export const ABOUT = `#/book/${story.id}`;
 export const READ = `${ABOUT}/read`;
 
+/** The answer that keeps what was found, where a new start after an ending is asked about. */
+export const keepDiscoveries = (page: Page) =>
+  page.getByRole('button', { name: 'Ricomincia e tieni le scoperte', exact: true });
+
 /** Presses Tab until the control has the focus, as a reader without a pointer would. */
 export async function tabTo(page: Page, control: Locator): Promise<void> {
   await expect(control).toBeVisible();
@@ -247,7 +251,14 @@ export const test = base.extend<{ noErrors: undefined; noRealCounts: undefined }
         // the server away just then makes the browser say so, and the app goes on without them.
         const lost =
           message.location().url.endsWith('/api/ratings') && message.text().includes('net::ERR_');
-        if (message.type() === 'error' && !lost) {
+        // Without a session the moderation answers as if it were not there, and a wrong key is
+        // refused: the browser says each of them.
+        const { pathname } = URL.canParse(message.location().url)
+          ? new URL(message.location().url)
+          : { pathname: '' };
+        const refused =
+          pathname.startsWith('/api/moderation/') && /status of (401|404|409)/.test(message.text());
+        if (message.type() === 'error' && !lost && !refused) {
           errors.push(message.text());
         }
       });

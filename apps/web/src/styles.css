@@ -639,6 +639,20 @@ dialog::backdrop {
   gap: 0.75rem;
 }
 
+/* With letters much enlarged on a narrow screen a long word breaks rather than push sideways. */
+.question {
+  overflow-wrap: anywhere;
+}
+
+.question button {
+  min-inline-size: 0;
+}
+
+/* Three answers are read better one under the other. */
+.row.stacked {
+  flex-direction: column;
+}
+
 /* Character sheet */
 
 .sheet {

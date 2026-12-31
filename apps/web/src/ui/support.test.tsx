@@ -113,6 +113,7 @@ describe('supporting the app', () => {
     await begin(user);
     await finish(user);
     await user.click(button('Ricomincia'));
+    await user.click(button('Ricomincia e tieni le scoperte'));
     expect(invitation()).toBeNull();
     await user.type(screen.getByRole('textbox'), 'Ada');
     await user.click(button('Conferma'));
@@ -121,6 +122,7 @@ describe('supporting the app', () => {
 
     now = new Date(2026, 11, 31, 12);
     await user.click(button('Ricomincia'));
+    await user.click(button('Ricomincia e tieni le scoperte'));
     await user.type(screen.getByRole('textbox'), 'Ada');
     await user.click(button('Conferma'));
     await finish(user);

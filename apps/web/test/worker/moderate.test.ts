@@ -206,6 +206,17 @@ describe('moderating many, and what hangs from a post', () => {
     await moderate('reject', '501', '502');
   }, 60_000);
 
+  it('lists a hundred at a time', async () => {
+    await add(Array.from({ length: 101 }, (_, index) => row(600 + index, 'pending')).join());
+
+    const listed = await moderate('pending');
+
+    expect(listed).toContain('100 waiting.');
+    expect(listed).toContain('#699 ');
+    expect(listed).not.toContain('#700 ');
+    await moderate('reject', '--all');
+  }, 60_000);
+
   it('shows as codes what cannot be seen', async () => {
     await add(row(401, 'pending', null, 'a\u200bb\u{2060}c'));
 

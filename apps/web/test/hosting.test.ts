@@ -35,9 +35,16 @@ describe('the configuration of the hosting', () => {
     expect(config().compatibility_date).toMatch(/^20\d\d-\d\d-\d\d$/);
   });
 
-  it('runs the worker first for the routes of the service alone, so files are served as before', () => {
+  it('runs the worker first for its routes and the moderation page alone: files are served as before', () => {
     expect(config().main).toBe('./worker/index.ts');
-    expect(config().assets).toMatchObject({ binding: 'ASSETS', run_worker_first: ['/api/*'] });
+    expect(config().assets).toMatchObject({
+      binding: 'ASSETS',
+      run_worker_first: ['/api/*', '/moderation*', '/moderazione*'],
+    });
+  });
+
+  it('does not hold the key of the moderation page, which is a secret set apart', () => {
+    expect(JSON.stringify(config())).not.toContain('MODERATION_KEY');
   });
 
   it('keeps the opinions in one database made by the migrations, and no log of requests', () => {

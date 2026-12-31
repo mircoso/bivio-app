@@ -1,18 +1,24 @@
 /**
- * The moderation of the opinions, from the command line, with the author's own Cloudflare login:
- * there is no page or route that does it, and no password to keep.
+ * The moderation of the opinions, from the command line, with the author's own Cloudflare login. The
+ * moderation page does the same with the same statements (`worker/moderation-rules.ts`).
  *
  *   node apps/web/scripts/moderate.ts <command> [id …] [--remote]
  *
  * It works on the local database unless `--remote` is given. It runs `wrangler d1 execute`; the
  * only values put into a query are the ids, read as positive whole numbers.
  */
-import { execFile } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { visible, type Action } from '../src/opinions/moderation.ts';
+import {
+  changeSql,
+  LISTED,
+  REJECT_ALL_SQL,
+  WAITING_SQL,
+  type Listed,
+} from '../worker/moderation-rules.ts';
 import { nameNotes } from '../worker/names.ts';
+import { wrangler } from './wrangler.ts';
 
 const USAGE = `Usage: node apps/web/scripts/moderate.ts <command> [id ...] [--remote]
 
@@ -26,7 +32,7 @@ const USAGE = `Usage: node apps/web/scripts/moderate.ts <command> [id ...] [--re
 
 It works on the local database; --remote works on the published one (wrangler login first).`;
 
-type Command = 'pending' | 'approve' | 'reject' | 'remove' | 'spoiler';
+type Command = 'pending' | Action;
 
 export interface Asked {
   command: Command;
@@ -89,28 +95,16 @@ export async function d1(
   { remote, state }: Pick<Asked, 'remote' | 'state'>,
   options: readonly string[] = [],
 ): Promise<string> {
-  const require = createRequire(import.meta.url);
-  const wrangler = join(dirname(require.resolve('wrangler/package.json')), 'bin', 'wrangler.js');
-  const { stdout } = await promisify(execFile)(
-    process.execPath,
-    [
-      wrangler,
-      'd1',
-      ...subcommand,
-      'bivio',
-      '--config',
-      join(app, 'wrangler.jsonc'),
-      remote ? '--remote' : '--local',
-      ...(state === undefined ? [] : ['--persist-to', state]),
-      ...options,
-    ],
-    {
-      // No shell: nothing of what is passed is read as a command.
-      env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
-      maxBuffer: 32 * 1024 * 1024,
-    },
-  );
-  return stdout;
+  return wrangler([
+    'd1',
+    ...subcommand,
+    'bivio',
+    '--config',
+    join(app, 'wrangler.jsonc'),
+    remote ? '--remote' : '--local',
+    ...(state === undefined ? [] : ['--persist-to', state]),
+    ...options,
+  ]);
 }
 
 async function query<Row>(asked: Asked, sql: string): Promise<Row[]> {
@@ -119,35 +113,7 @@ async function query<Row>(asked: Asked, sql: string): Promise<Row[]> {
   return result?.results ?? [];
 }
 
-interface Waiting {
-  id: number;
-  kind: string;
-  book_id: string;
-  parent_id: number | null;
-  stars: number | null;
-  text: string;
-  name: string;
-  language: string;
-  spoiler: number;
-  created_at: string;
-}
-
-// eslint-disable-next-line no-control-regex
-const CONTROLS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g;
-/** What is there and cannot be seen; the joiners and selectors of an emoji aside. */
-const UNSEEN =
-  /(?<!\p{Extended_Pictographic}\p{Emoji_Modifier}?\ufe0f?)\u200d|(?!\u200d|\ufe0f)[\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029\u2800]/gu;
-
-const code = (character: string) =>
-  `<U+${(character.codePointAt(0) as number).toString(16).toUpperCase().padStart(4, '0')}>`;
-
-/**
- * What a reader wrote is printed, never obeyed by the terminal it is printed in; what would not be
- * seen is shown as its code, for who reads it to judge.
- */
-const printable = (text: string) => text.replace(CONTROLS, ' ').replace(UNSEEN, code);
-
-function described(one: Waiting): string {
+function described(one: Listed): string {
   const head = [
     `#${one.id}`,
     one.kind,
@@ -158,87 +124,55 @@ function described(one: Waiting): string {
     ...(one.parent_id === null ? [] : [`(reply to #${one.parent_id})`]),
     ...(one.spoiler === 1 ? ['[spoiler]'] : []),
   ];
-  const [first, ...more] = printable(one.text).split('\n');
+  const [first, ...more] = visible(one.text).split('\n');
   // Above the name, where nothing a reader wrote can come before it.
   const notes = nameNotes(one.name, process.env.RESERVED_NAMES);
   return [
     head.join('  '),
     ...(notes.length > 0 ? [`  ! ${notes.join(' · ')}`] : []),
-    `  ${printable(one.name).replaceAll('\n', ' ')}: ${first}`,
+    `  ${visible(one.name).replaceAll('\n', ' ')}: ${first}`,
     ...more.map((line) => `    ${line}`),
   ].join('\n');
 }
 
-/** What each command changes, from which state, and how it says it. */
-const CHANGES = {
+/** How each action says what it has done, and why something was left as it was. */
+const SAYS = {
   approve: {
-    set: "status = 'approved'",
-    // A reply to a post that is not shown would never appear.
-    from: "status = 'pending' AND (parent_id IS NULL OR parent_id IN (SELECT id FROM opinions WHERE status = 'approved'))",
     done: 'Approved',
+    left: 'no such contribution waiting, or its post is not shown',
   },
-  reject: {
-    set: "status = 'rejected', text = '', name = ''",
-    from: "status = 'pending'",
-    done: 'Rejected and erased',
-  },
-  remove: {
-    set: "status = 'removed', text = '', name = ''",
-    from: "status IN ('pending', 'approved')",
-    done: 'Removed and erased',
-  },
-  spoiler: {
-    set: 'spoiler = 1',
-    from: "status IN ('pending', 'approved')",
-    done: 'Marked as a spoiler',
-  },
+  reject: { done: 'Rejected and erased', left: 'no such contribution waiting' },
+  remove: { done: 'Removed and erased', left: 'no such contribution' },
+  spoiler: { done: 'Marked as a spoiler', left: 'no such contribution' },
 } as const;
 
 const listed = (ids: readonly number[]) => ids.map((id) => `#${id}`).join(', ');
 
 async function moderate(asked: Asked): Promise<string> {
   if (asked.command === 'pending') {
-    const waiting = await query<Waiting>(
-      asked,
-      "SELECT * FROM opinions WHERE status = 'pending' ORDER BY id LIMIT 100",
-    );
+    const waiting = (await query<Listed>(asked, WAITING_SQL)).slice(0, LISTED);
     return waiting.length === 0
       ? 'Nothing is waiting.'
       : `${waiting.map(described).join('\n\n')}\n\n${waiting.length} waiting.`;
   }
-  const change = CHANGES[asked.command];
-  const set = asked.off ? 'spoiler = 0' : change.set;
-  const done = asked.off ? 'No longer a spoiler' : change.done;
-  const ids = asked.ids.join();
-  // What hangs from a post goes with it when it is taken down.
-  const which = asked.all
-    ? '1'
-    : asked.command === 'remove'
-      ? `(id IN (${ids}) OR parent_id IN (${ids}))`
-      : `id IN (${ids})`;
-  const changed = (
-    await query<{ id: number }>(
-      asked,
-      `UPDATE opinions SET ${set} WHERE ${which} AND ${change.from} RETURNING id`,
-    )
-  )
+  // The command line of wrangler takes no values apart: the ids are whole numbers, and only that.
+  const sql = asked.all
+    ? REJECT_ALL_SQL
+    : changeSql(asked.command, asked).replaceAll('?1', `'${JSON.stringify(asked.ids)}'`);
+  const changed = (await query<{ id: number }>(asked, sql))
     .map(({ id }) => id)
     .sort((one, other) => one - other);
+  const says = SAYS[asked.command];
+  const done = asked.off ? 'No longer a spoiler' : says.done;
   if (asked.all) {
     return changed.length === 0
       ? 'Nothing is waiting.'
       : `${done}: ${changed.length} contribution${changed.length === 1 ? '' : 's'}.`;
   }
   const left = asked.ids.filter((id) => !changed.includes(id));
-  const why = {
-    approve: 'no such contribution waiting, or its post is not shown',
-    reject: 'no such contribution waiting',
-    remove: 'no such contribution',
-    spoiler: 'no such contribution',
-  }[asked.command];
   return [
     ...(changed.length > 0 ? [`${done}: ${listed(changed)}.`] : []),
-    ...(left.length > 0 ? [`Not changed (${why}): ${listed(left)}.`] : []),
+    ...(left.length > 0 ? [`Not changed (${says.left}): ${listed(left)}.`] : []),
   ].join('\n');
 }
 

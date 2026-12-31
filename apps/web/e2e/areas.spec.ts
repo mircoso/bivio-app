@@ -11,6 +11,7 @@ import {
   tabTo,
   test,
   ui,
+  keepDiscoveries,
 } from './fixtures';
 import { startSite } from './site';
 
@@ -123,6 +124,7 @@ test('what an earlier game uncovered stays, under a lighter veil', async ({ page
   await first.play('answer:Ada go shed blanket back wrap wait');
 
   const second = await begin(page);
+  await keepDiscoveries(page).click();
   second.remember({ endings: ['leaves'] });
   await second.play('answer:Ada pot go trapdoor tap');
   await button(page, 'Mappa').click();
@@ -360,7 +362,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const first = await begin(page);
     await first.play('answer:Ada go shed');
     await button(page, ui.it.restart).click();
-    await page.getByRole('dialog').getByRole('button', { name: ui.it.restart }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Ricomincia e tieni le scoperte' })
+      .click();
     await button(page, 'Mappa').click();
     await expectDrawn(map(page).getByRole('img'));
     await expect(map(page).locator('.chart-outline')).toHaveCount(3);

@@ -201,8 +201,14 @@ describe('the service, in the runtime', () => {
     expect(answers.every(({ status }) => status === 202 || status === 429)).toBe(true);
   }, 60_000);
 
-  it('has no route that moderates', async () => {
-    for (const path of ['/api/admin', '/api/moderate', `/api/books/${BOOK}/pending`]) {
+  it('has no route that moderates, where no key has been set', async () => {
+    for (const path of [
+      '/api/admin',
+      '/api/moderate',
+      `/api/books/${BOOK}/pending`,
+      '/api/moderation/session',
+      '/api/moderation/items/1',
+    ]) {
       expect((await ask(path, { method: 'POST' })).status, path).toBe(404);
     }
   });
