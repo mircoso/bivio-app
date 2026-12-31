@@ -748,10 +748,6 @@ dialog::backdrop {
   font-size: inherit;
 }
 
-.reader[data-layout='picture'] [data-panel='sheet'] header button {
-  white-space: nowrap;
-}
-
 .reader[data-layout='picture'] .page {
   max-inline-size: 24em;
   margin-block-end: 0.5rem;
@@ -1008,30 +1004,36 @@ dialog::backdrop {
 }
 
 /*
- * Block capitals, which a child reads first: on the words of the book and on what is pressed to go
- * on with it. The text itself is untouched, and each word says its language, whose rules apply.
- * The tools, the dialogs and the rest of the app stay as they are.
+ * Block capitals, which a child reads first: on everything in the screen of the book, so that
+ * nothing added to it is left out. The texts themselves are untouched, and each word says its
+ * language, whose rules apply. In the list of the library only the title and the line of the book.
  */
-[data-letters='capitals'] h1,
-[data-letters='capitals'] :is(.story, .sheet),
-[data-letters='capitals'] .introduction > p[lang],
-[data-letters='capitals'] .introduction > button,
-[data-letters='capitals'] .introduction > .row > button:not(.quiet),
-.books > li[data-letters='capitals'] :is(h2, h2 + p[lang]),
-[data-letters='capitals'] [data-panel='map'] [lang],
-[data-letters='capitals'] .tools button .own-words {
+.reader[data-letters='capitals'],
+.books > li[data-letters='capitals'] :is(h2, h2 + p[lang]) {
   text-transform: uppercase;
   /* A child who spells a word out is not given half of it. */
   hyphens: manual;
   overflow-wrap: anywhere;
 }
 
-[data-letters='capitals'] .story :is(button, input) {
+/* The browser gives what is pressed or written in its own letters. */
+.reader[data-letters='capitals'] :is(button, input, select, textarea) {
   text-transform: inherit;
 }
 
-[data-letters='capitals'] :is(.story, .page) button {
+.reader[data-letters='capitals'] :is(.story, .page) button {
   min-inline-size: 0;
+}
+
+/*
+ * What is for grown-ups is as written: the way to them and what is behind it, the block and the
+ * invitations addressed to them and, in a picture book, the saves and the questions, which are
+ * reached only from there.
+ */
+.reader[data-letters='capitals']
+  :is(.grownups-open, [data-panel='grownups'], .for-grown-ups, .support),
+.reader[data-layout='picture'][data-letters='capitals'] :is([data-panel='saves'], .question) {
+  text-transform: none;
 }
 
 .reader[data-layout='picture'] {
@@ -1181,6 +1183,8 @@ dialog.drawer {
   inset-block-start: 0;
   z-index: 1;
   display: flex;
+  /* A title and a way to close that do not fit side by side go one under the other. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -1192,6 +1196,10 @@ dialog.drawer {
 
 .drawer-head h2 {
   margin: 0;
+}
+
+.drawer-head button {
+  max-inline-size: 100%;
 }
 
 /* The map */

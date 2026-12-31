@@ -78,7 +78,7 @@ export function AdSlot({ kind: slot, age, finished, books }: AdSlotProps) {
   }
   const Room = slot === 'library' ? 'li' : 'div';
   return (
-    <Room className={`ad-slot ad-${slot}`}>
+    <Room className={`ad-slot ad-${slot} for-grown-ups`}>
       {/* The room is inside, so that its height can follow the width it is given. */}
       <div className="ad-room" data-offline={lost || undefined}>
         {Content && <Content key={chosen.id} chosen={chosen} slot={slot} />}

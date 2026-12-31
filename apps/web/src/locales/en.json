@@ -152,6 +152,7 @@
   },
   "update": {
     "available": "A new version of bivio is ready. Your saved games are kept.",
+    "held": "The new version cannot come in while bivio is open in other windows. Close them, then press Reload again. Your saved games are kept.",
     "reload": "Reload",
     "later": "Later",
     "unsaved": "Your progress is not being saved on this device: reloading loses it.",

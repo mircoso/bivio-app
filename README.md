@@ -372,6 +372,8 @@ Rules for every release, on any hosting:
 - **A missing file must be answered as missing.** A home page sent with status 200 in its place
   would be kept by the service worker as that file. Here `404.html`, made by the build, is sent with
   status 404.
+- **`updating.html` must be published too**: the app waits there when the browser is slow to let a new
+  version in (see `apps/web/src/pwa/updates.ts`). It may be served without its `.html`.
 
 No file is given a long life, not even those under `assets/`, which have their content in their name:
 on Cloudflare the headers of a path also go to its "not found" answers, and a browser would go on

@@ -43,6 +43,13 @@ const workers = (import.meta.env.PROD && browserWorkers()) || undefined;
 const updates = createUpdates({
   container: workers,
   reload: () => window.location.reload(),
+  still: (still) => {
+    document.body.inert = still;
+  },
+  stepAside: () => {
+    const { search, hash } = window.location;
+    window.location.replace(`./updating.html#0${search}${hash}`);
+  },
 });
 const requests = createRequests((input, init) => fetch(input, init));
 const catalogue = createShelf({

@@ -2,8 +2,8 @@
 /** What publishing on Cloudflare Workers static assets relies on. */
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
-import { renderNotFound } from '../build/pages';
+import { describe, expect, it, vi } from 'vitest';
+import { renderNotFound, renderUpdating } from '../build/pages';
 import type { Hosting } from '../scripts/hosting';
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -101,5 +101,77 @@ describe('the page for what is not there', () => {
 
   it('takes texts as texts', () => {
     expect(page).toContain('Não &lt;está&gt; aqui.');
+  });
+});
+
+describe('the page a new version is waited on', () => {
+  const page = renderUpdating();
+  const back = (address: string) => {
+    const script = /<script>([\s\S]*)<\/script>/.exec(page)?.[1] as string;
+    const link = { href: '' };
+    const went: string[] = [];
+    const location = {
+      hash: new URL(address, 'https://books.example/updating.html').hash,
+      replace: (to: string) => went.push(new URL(to, 'https://books.example/').href),
+    };
+    new Function('location', 'document', 'navigator', script)(
+      location,
+      { querySelector: () => link },
+      {},
+    );
+    return { link, went };
+  };
+
+  it('asks for nothing, as that could hold the version back again', () => {
+    expect(page).not.toMatch(/src=|url\(|fetch|import/);
+    expect([...page.matchAll(/<link[^>]*href="([^"]*)"/g)].map(([, href]) => href)).toEqual([
+      'data:,',
+    ]);
+  });
+
+  it('goes back to where the reader was, also where there is no worker', () => {
+    const { link, went } = back('#0?seed=5#/book/sample/read');
+
+    expect(went).toEqual(['https://books.example/?seed=5&updated#/book/sample/read']);
+    expect(link.href).toBe('./?seed=5&updated#/book/sample/read');
+  });
+
+  it.each(['', '#0', '#0//elsewhere.example', '#0/../../x', '#javascript:alert(1)'])(
+    'goes to the library when the address says nothing it knows: %s',
+    (address) => {
+      expect(back(address).went).toEqual(['https://books.example/?updated']);
+    },
+  );
+});
+
+describe('the page a new version is waited on, when it never comes in', () => {
+  it('loads itself again twice, then goes back', async () => {
+    vi.useFakeTimers();
+    try {
+      const script = /<script>([\s\S]*)<\/script>/.exec(renderUpdating())?.[1] as string;
+      const location = { hash: '#0?seed=5#/book/sample', reload: vi.fn(), replace: vi.fn() };
+      const history = {
+        replaceState: (_: null, __: string, hash: string) => void (location.hash = hash),
+      };
+      const navigator = {
+        serviceWorker: { getRegistration: async () => ({ waiting: {}, active: {} }) },
+      };
+      // As many times as the page is loaded, up to more than it ever should.
+      for (let load = 1; load <= 5 && location.reload.mock.calls.length === load - 1; load += 1) {
+        new Function('location', 'document', 'navigator', 'history', script)(
+          location,
+          { querySelector: () => ({}) },
+          navigator,
+          history,
+        );
+        await vi.advanceTimersByTimeAsync(2_500);
+      }
+
+      expect(location.reload).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(location.replace).toHaveBeenLastCalledWith('./?seed=5&updated#/book/sample');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

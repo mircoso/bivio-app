@@ -5,6 +5,10 @@ import { useTranslation } from 'react-i18next';
 export interface NewVersionProps {
   /** A new version is waiting. */
   available: boolean;
+  /** It was asked for, and the other windows of the app keep it from coming in. */
+  held: boolean;
+  /** How many times it was asked for, from here or from elsewhere in the app. */
+  asked: number;
   /** This device is not keeping the games: reloading would lose the one in memory. */
   unsaved: boolean;
   onReload: () => void;
@@ -46,23 +50,25 @@ function useRoomAtTheFoot(panel: RefObject<HTMLDivElement | null>) {
 }
 
 /** A new version is ready: the reader carries on until they choose to have it. */
-export function NewVersionNotice({ available, unsaved, onReload }: NewVersionProps) {
+export function NewVersionNotice({ available, held, asked, unsaved, onReload }: NewVersionProps) {
   const { t } = useTranslation();
-  const [later, setLater] = useState(false);
+  // What was put off: that a version is there, or that one asked for cannot come in.
+  const notice = held ? `held ${asked}` : 'available';
+  const [later, setLater] = useState('');
   const panel = useRef<HTMLDivElement>(null);
   useRoomAtTheFoot(panel);
   return (
     // Always here, so that what appears in it is announced.
     <div ref={panel} aria-live="polite" className="update">
-      {available && !later && (
+      {(available || held) && later !== notice && (
         <div className="notice">
-          <p>{t('update.available')}</p>
+          <p>{t(held ? 'update.held' : 'update.available')}</p>
           {unsaved && <p>{t('update.unsaved')}</p>}
           <div className="row">
             <button type="button" onClick={onReload}>
               {t('update.reload')}
             </button>
-            <button type="button" className="quiet" onClick={() => setLater(true)}>
+            <button type="button" className="quiet" onClick={() => setLater(notice)}>
               {t('update.later')}
             </button>
           </div>
@@ -73,7 +79,10 @@ export function NewVersionNotice({ available, unsaved, onReload }: NewVersionPro
 }
 
 /** This page is older than what the device runs: nothing more is done with it. */
-export function Outdated({ unsaved, onReload }: Omit<NewVersionProps, 'available'>) {
+export function Outdated({
+  unsaved,
+  onReload,
+}: Omit<NewVersionProps, 'available' | 'held' | 'asked'>) {
   const { t } = useTranslation();
   const button = useRef<HTMLButtonElement>(null);
   // Whatever the reader was using is gone with the screen.

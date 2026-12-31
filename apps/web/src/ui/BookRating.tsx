@@ -50,7 +50,7 @@ export function OpinionsLink({ bookId, forParents }: { bookId: string; forParent
     return null;
   }
   return (
-    <div className="opinions-link">
+    <div className={forParents ? 'opinions-link for-grown-ups' : 'opinions-link'}>
       {forParents && <h2>{t('opinions.parents')}</h2>}
       <a href={opinionsLink(bookId)}>{t('opinions.link')}</a>
       <BookRating bookId={bookId} />

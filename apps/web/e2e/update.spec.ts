@@ -1,5 +1,7 @@
 /** A newer build published at the same address while the app is in use. */
-import { expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test as bare, type Page } from '@playwright/test';
 import {
   ABOUT,
   bookEntry,
@@ -11,7 +13,7 @@ import {
   TO_THE_BLOOM,
   ui,
 } from './fixtures';
-import { startSite, type Site } from './site';
+import { BUILD, startSite, type Site } from './site';
 
 const NEXT = () => process.env.BIVIO_NEXT_BUILD as string;
 const moves = TO_THE_BLOOM.split(' ');
@@ -45,6 +47,19 @@ const shown = async (page: Page) => [
 ];
 
 const build = (page: Page) => page.locator('html');
+
+/** Counts the pages loaded, wherever the app is served from. */
+const visits = (page: Page) => {
+  const visited: string[] = [];
+  page.on('response', (response) => {
+    if (response.request().isNavigationRequest() && response.ok()) {
+      visited.push(new URL(response.url()).pathname);
+    }
+  });
+  return visited;
+};
+/** The page where a version held back is waited for: without it, none was. */
+const WAITED = /\/updating(\.html)?$/;
 
 /**
  * Goes through the page with the keyboard, forwards then back: the control that has the focus is
@@ -329,3 +344,217 @@ test.describe('a new version', () => {
     await expect(again.getByRole('button', { name: ui.it.start })).toHaveCount(0);
   });
 });
+
+/** The worker in charge has work in its hands while the app is open: see `global-setup.ts`. */
+test.describe('a new version held back', () => {
+  test.use({ locale: 'it-IT' });
+  let site: Site;
+
+  test.beforeEach(async () => {
+    site = await startSite('/bivio/', process.env.BIVIO_CLINGING_BUILD);
+  });
+  test.afterEach(() => site.close());
+
+  for (const network of ['with', 'without'] as const) {
+    test(`comes in all the same, ${network} a network, and keeps the game`, async ({ page }) => {
+      const reading = new Reading(page, 'it', 5);
+      await page.goto(`${site.address}?seed=5${ABOUT}`);
+      await keptForOffline(page);
+      await page.getByRole('button', { name: ui.it.start }).click();
+      await reading.play(some(0, 7));
+      site.publish(NEXT());
+      await lookForUpdate(page);
+      const reload = page.getByRole('button', { name: 'Ricarica' });
+      await expect(reload).toBeVisible();
+      const before = [await saved(page), await shown(page)];
+      site.down(network === 'without');
+      const visited = visits(page);
+
+      await reload.click();
+
+      await expect(build(page)).toHaveAttribute('data-build', 'next', { timeout: 10_000 });
+      expect(visited).toContainEqual(expect.stringMatching(WAITED));
+      await reading.expectPage();
+      expect([await saved(page), await shown(page)]).toEqual(before);
+      await expect(page).toHaveURL(`${site.address}?seed=5${READ}`);
+      await reading.play(some(7));
+      await expect(page.getByText(reading.ending, { exact: false }).last()).toBeVisible();
+    });
+  }
+
+  test('is gone to with nothing more taken from the reader, as it could not be written', async ({
+    page,
+  }) => {
+    // What a finger would find under it, at the moment the page is left.
+    await page.addInitScript(() => {
+      window.navigation.addEventListener('navigate', (event) => {
+        const way = document.querySelector('button.way');
+        if (event.hashChange || !way) {
+          return;
+        }
+        way.scrollIntoView({ block: 'center' });
+        const { x, y, width, height } = way.getBoundingClientRect();
+        const found = document.elementFromPoint(x + width / 2, y + height / 2);
+        sessionStorage.taken = String(way.contains(found));
+      });
+    });
+    await page.goto(`${site.address}?seed=5${ABOUT}`);
+    await keptForOffline(page);
+    await page.getByRole('button', { name: ui.it.start }).click();
+    await new Reading(page, 'it', 5).play('answer:Ada');
+    site.publish(NEXT());
+    await lookForUpdate(page);
+    const visited = visits(page);
+
+    await page.getByRole('button', { name: 'Ricarica' }).click();
+
+    await expect(build(page)).toHaveAttribute('data-build', 'next', { timeout: 10_000 });
+    expect(visited).toContainEqual(expect.stringMatching(WAITED));
+    expect(await page.evaluate(() => sessionStorage.taken)).toBe('false');
+  });
+
+  test('by another window says so, and comes in once that is closed', async ({ context, page }) => {
+    const reading = new Reading(page, 'it', 5);
+    await page.goto(`${site.address}?seed=5${ABOUT}`);
+    await keptForOffline(page);
+    await page.getByRole('button', { name: ui.it.start }).click();
+    await reading.play(some(0, 7));
+    const other = await context.newPage();
+    await other.goto(site.address);
+    await expect(other.getByRole('listitem').first()).toBeVisible();
+    site.publish(NEXT());
+    await lookForUpdate(page);
+
+    await page.getByRole('button', { name: 'Ricarica' }).click();
+
+    await expect(page.getByText(/altre finestre/)).toBeVisible({ timeout: 10_000 });
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expectAccessible(page, 'a new version is held back');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // Nothing was reloaded, and the game goes on.
+    await expect(build(page)).not.toHaveAttribute('data-build');
+    await reading.play(some(7, 9));
+    const before = [await saved(page), await shown(page)];
+
+    await other.close();
+    const visited = visits(page);
+    await page.getByRole('button', { name: 'Ricarica' }).click();
+
+    await expect(build(page)).toHaveAttribute('data-build', 'next', { timeout: 10_000 });
+    expect(visited).toContainEqual(expect.stringMatching(WAITED));
+    await reading.expectPage();
+    expect([await saved(page), await shown(page)]).toEqual(before);
+  });
+});
+
+/**
+ * Reloaded by the reader while a new version comes in, the page can be the older one with its files
+ * gone. Not with the test of the others: a missing file is an error the browser reports.
+ */
+bare.describe('a page whose files are gone', () => {
+  const html = () => readFileSync(join(BUILD, 'index.html'), 'utf8');
+  const OWN = /assets\/index-[\w-]+\.js/;
+  bare('is left for the app of now, at the same place', async ({ page, baseURL }) => {
+    const home = new URL(baseURL as string);
+    let served = 0;
+    await page.route(
+      (url) => url.pathname === home.pathname,
+      (route) => {
+        served += 1;
+        return route.fulfill({
+          contentType: 'text/html',
+          body: html().replace(OWN, 'assets/index-older.js'),
+        });
+      },
+      { times: 1 },
+    );
+    const visited = visits(page);
+
+    await page.goto(`${home.href}?seed=5${ABOUT}`);
+
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // The address is the one of before, with no trace of the way there.
+    await expect(page).toHaveURL(`${home.href}?seed=5${ABOUT}`);
+    expect(served).toBe(1);
+    expect(visited).toHaveLength(3);
+  });
+
+  // Behind the worker every page is without its `.html`, as Cloudflare takes it off.
+  const behindWorker = process.env.BIVIO_E2E_WORKER === '1';
+  for (const waited of behindWorker ? ['updating'] : ['updating.html', 'updating']) {
+    for (const referrer of [true, false]) {
+      bare(
+        `is not looked for over and over, waited for on ${waited}, ${
+          referrer ? 'with' : 'with no'
+        } referrer`,
+        async ({ page }) => {
+          const site = await startSite();
+          try {
+            site.bare(waited === 'updating');
+            site.lose((OWN.exec(html()) as RegExpExecArray)[0]);
+            if (!referrer) {
+              site.silent();
+            }
+            const visited = visits(page);
+
+            await page.goto(site.address);
+            await expect.poll(() => visited.length).toBeGreaterThanOrEqual(3);
+            await page.waitForTimeout(1_000);
+
+            expect(visited).toEqual(['/bivio/', `/bivio/${waited}`, '/bivio/']);
+          } finally {
+            await site.close();
+          }
+        },
+      );
+    }
+  }
+});
+
+bare(
+  'a script that is not of the app moves nobody, before the app starts or after',
+  async ({ page, baseURL }) => {
+    const home = new URL(baseURL as string);
+    // What an extension of the browser may put there.
+    const foreign = '<script src="https://blocked.example/one.js"></script>';
+    await page.route('https://blocked.example/**', (route) => route.abort());
+    await page.route(
+      (url) => url.pathname === home.pathname,
+      (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: readFileSync(join(BUILD, 'index.html'), 'utf8').replace(
+            '</body>',
+            () => `${foreign}</body>`,
+          ),
+        }),
+    );
+    const visited: string[] = [];
+    page.on('domcontentloaded', () => visited.push(page.url()));
+    await page.goto(`${home.href}?seed=5${ABOUT}`);
+    await page.getByRole('button', { name: /^(Start reading|Comincia a leggere)$/ }).click();
+    const answer = page.getByRole('textbox');
+    await answer.fill('Ada');
+    const before = visited.length;
+
+    // One from elsewhere, and one from the place of the app itself, now that it has started.
+    for (const src of ['https://blocked.example/two.js', './assets/gone.js']) {
+      await page.evaluate(
+        (address) =>
+          new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.type = 'module';
+            script.src = address;
+            script.onerror = resolve;
+            document.head.append(script);
+          }),
+        src,
+      );
+    }
+    await page.waitForTimeout(500);
+
+    await expect(answer).toHaveValue('Ada');
+    expect(visited.length).toBe(before);
+    expect(visited.filter((url) => url.includes('updating'))).toEqual([]);
+  },
+);

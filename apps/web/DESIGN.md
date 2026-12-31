@@ -135,7 +135,10 @@ drawn into PNG files by the build. The window takes `paper` as its colour.
 
 Notices about installing and new versions are panels in `leaf`, and never act by themselves. The one
 about a new version may appear at any moment, so it sits at the foot of the screen and moves nothing:
-the end of the page can be scrolled clear of it.
+the end of the page can be scrolled clear of it. When the version asked for cannot come in because bivio
+is open in other windows, the same panel says to close them, and the reading goes on meanwhile. If it is
+only slow, the app steps aside for a moment on `updating.html`, the name alone on `paper`, and comes back
+where it was.
 
 ## Languages and support
 
@@ -175,9 +178,11 @@ pressed. What has changed is said after the page. The tools are below: the sheet
 comes over the page, the map (the drawing and the way to close it) and one button for grown-ups, whose panel offers the way out first
 and shows saving, starting again and the library only after a second press; on the page of the book
 saving, starting again and forgetting are behind the same button. Nothing to press is
-lower than 48px, nothing fades in, no word is hyphenated. Capitals: the words of the book and what
-is pressed to go on are set in block capitals by the style alone; the tools, the dialogs, the
-invitation and the bar stay as they are. A book's sounds are larger or smaller and heavier than the
+lower than 48px, nothing fades in, no word is hyphenated. Capitals: everything in the screen of the
+book is set in block capitals by the style alone, pages, tools, panels, map and notices; as written
+stay what is for grown-ups (the way to them and what is behind it, with the saves and the questions
+of a picture book; the block for parents, the opinions, invitations and adverts) and what belongs to
+the app rather than the book (its update notices). A book's sounds are larger or smaller and heavier than the
 words around them.
 
 ## Opinions

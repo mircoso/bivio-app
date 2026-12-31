@@ -207,11 +207,11 @@ All of these are optional: a book without them is shown as books always were.
   and the library are behind a button for grown-ups, on the page of the book too with forgetting.
   The sheet comes over the page. No word is hyphenated. **Every section needs an `image`** (error). A page with more than 280 characters of text (the
   fixed text plus the longest of the conditional parts) is a warning.
-- `letters: "capitals"`, with or without the picture layout: the words of the book (title, pages,
-  ways, reasons, names on the map and on the sheet, its title in the library) are shown in block
-  capitals, as is what is pressed to go on. Write the texts as usual: only the presentation changes,
-  so screen readers and copying keep the real spelling, and each language keeps its own rules. The
-  tools, the dialogs and the rest of the app stay as they are. Warnings: a word of more than 14
+- `letters: "capitals"`, with or without the picture layout: everything on the screen of the book
+  (title, pages, ways, reasons, tools, sheet, map, notices) is shown in block capitals, and so are
+  its title and line in the library. Write the texts as usual: only the presentation changes, so
+  screen readers and copying keep the real spelling, and each language keeps its own rules. What is
+  for grown-ups stays as written. Warnings: a word of more than 14
   letters; a way (or the reason it is closed) of more than 40 characters; a line of any other text
   of more than 160.
 - `sounds`: words of the texts to show larger (`big`) or smaller (`small`) than the others, such as

@@ -12,6 +12,33 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>bivio</title>
+    <script>
+      // Reloaded while a new version was coming in, this page can be the older one, whose files are
+      // gone: it would stay blank. The other page waits for the version and comes back, once: the
+      // address says so. Only for the app's own code, and only until the app is there.
+      (() => {
+        const waited = /[?&]updated$/;
+        const once = !waited.test(location.search);
+        const search = location.search.replace(waited, '');
+        const own = new URL('./assets/', location.href).href;
+        addEventListener(
+          'error',
+          ({ target }) => {
+            const missing =
+              target instanceof HTMLScriptElement &&
+              target.type === 'module' &&
+              target.src.startsWith(own);
+            if (missing && once && !document.getElementById('root')?.childElementCount) {
+              location.replace('./updating.html#0' + search + location.hash);
+            }
+          },
+          true,
+        );
+        if (!once) {
+          history.replaceState(history.state, '', location.pathname + search + location.hash);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

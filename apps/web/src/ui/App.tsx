@@ -38,7 +38,13 @@ export interface AppProps {
   opinions?: Opinions;
 }
 
-const NO_UPDATES = createUpdates({ container: undefined, reload: () => window.location.reload() });
+const NO_UPDATES = createUpdates({
+  container: undefined,
+  reload: () => window.location.reload(),
+  // Only for a worker, and there is none.
+  stepAside: () => undefined,
+  still: () => undefined,
+});
 const NO_INSTALL: Install = {
   subscribe: () => () => undefined,
   snapshot: () => 'hidden',
@@ -154,7 +160,11 @@ export function App({
     setLanguage(chosen);
   };
 
-  const reload = () => void updates.apply(store?.settled);
+  const [asked, setAsked] = useState(0);
+  const reload = () => {
+    setAsked((times) => times + 1);
+    void updates.apply(store?.settled);
+  };
 
   if (version === 'replaced') {
     return (
@@ -200,6 +210,8 @@ export function App({
           {/* After the screen: whenever it appears, nothing above it moves. */}
           <NewVersionNotice
             available={version === 'available'}
+            held={version === 'held'}
+            asked={asked}
             unsaved={unsaved}
             onReload={reload}
           />

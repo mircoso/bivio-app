@@ -30,7 +30,7 @@ export function Confirm({ title, body, keep, yes, onKeep, onYes }: ConfirmProps)
   return (
     <dialog
       ref={dialog}
-      className="panel"
+      className="panel question"
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

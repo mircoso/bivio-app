@@ -31,6 +31,14 @@ self.addEventListener('message', (event) => {
   } else if (type === 'RELEASE') {
     // A new version is wanted: this one cannot leave while it still waits for the network.
     requests.release();
+  } else if (type === 'WINDOWS') {
+    event.waitUntil(
+      self.clients
+        .matchAll({ type: 'window', includeUncontrolled: true })
+        .then((open) =>
+          event.ports[0]?.postMessage(open.filter(({ url }) => url.startsWith(scope)).length),
+        ),
+    );
   }
 });
 // Takes charge of the first visit at once, so that it can go offline without a reload.

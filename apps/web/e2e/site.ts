@@ -46,6 +46,10 @@ export interface Site {
   stalled: () => number;
   /** While down, every connection is cut as it is when there is no network. */
   down: (cut: boolean) => void;
+  /** Sends who asks for a page to its address without `.html`, as Cloudflare does. */
+  bare: (names: boolean) => void;
+  /** Has the browser tell no page where the reader comes from, as some hostings ask. */
+  silent: () => void;
   close: () => Promise<void>;
 }
 
@@ -124,6 +128,8 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
   let root = folder;
   const lost = new Set<string>();
   let cut = false;
+  let bare = false;
+  let silent = false;
   const held = new Set<string>();
   let stalled = 0;
   const waiting: ServerResponse[] = [];
@@ -131,6 +137,9 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
     if (cut) {
       request.socket.destroy();
       return;
+    }
+    if (silent) {
+      response.setHeader('referrer-policy', 'no-referrer');
     }
     const { pathname, search } = new URL(request.url ?? '/', 'http://127.0.0.1');
     const file = normalize(pathname.slice(base.length) || 'index.html');
@@ -157,9 +166,14 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
         });
       return;
     }
-    readFile(join(root, file)).then(
+    if (bare && file.endsWith('.html') && pathname.endsWith('.html')) {
+      response.writeHead(307, { location: pathname.slice(0, -'.html'.length) }).end();
+      return;
+    }
+    const page = bare && !extname(file) ? `${file}.html` : file;
+    readFile(join(root, page)).then(
       (body) => {
-        const type = TYPES[extname(file)] ?? 'application/octet-stream';
+        const type = TYPES[extname(page)] ?? 'application/octet-stream';
         response.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' }).end(body);
       },
       () => response.writeHead(404).end(),
@@ -188,6 +202,12 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
       if (value) {
         server.closeAllConnections();
       }
+    },
+    bare: (names) => {
+      bare = names;
+    },
+    silent: () => {
+      silent = true;
     },
     close: async () => {
       await new Promise<void>((resolve) => {

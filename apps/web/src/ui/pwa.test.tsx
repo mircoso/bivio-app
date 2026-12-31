@@ -2,12 +2,15 @@
 import { emptyMemory, serializeMemory } from '@bivio/engine';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
+import { createI18n } from '../i18n';
 import { createInstall, type Install, type InstallEnvironment } from '../pwa/install';
 import { createUpdates, type Updates, type UpdateState } from '../pwa/updates';
 import { memoryStore, type SaveStore } from '../saves/store';
 import { catalogueOf, sampleBook, story } from '../testing/book';
 import { App } from './App';
+import { NewVersionNotice } from './Updates';
 
 const catalogue = catalogueOf(sampleBook());
 
@@ -118,6 +121,50 @@ describe('a new version of the app', () => {
     expect((await inner.read('sample')).game).not.toBeNull();
   });
 
+  it('held back by other windows says to close them, and can be asked for again', async () => {
+    const { updates, become } = updatesIn('available');
+    const { user } = app({ updates });
+    await findButton('Ricarica');
+
+    become('held');
+
+    expect(screen.getByText(/altre finestre/)).toBeDefined();
+    expect(screen.queryByText(/C’è una nuova versione/)).toBeNull();
+    await user.click(await findButton('Ricarica'));
+    expect(updates.apply).toHaveBeenCalled();
+  });
+
+  it('held back is told also to who had put the notice off', async () => {
+    const { updates, become } = updatesIn('available');
+    const { user } = app({ updates });
+    const notice = () => screen.queryByText(/altre finestre/);
+    await user.click(await findButton('Più tardi'));
+    expect(queryButton('Più tardi')).toBeNull();
+
+    become('held');
+    expect(notice()).not.toBeNull();
+    await user.click(await findButton('Più tardi'));
+
+    expect(notice()).toBeNull();
+  });
+
+  it('held back is told again each time it is asked for, from wherever that is', async () => {
+    const i18n = createI18n('it');
+    const user = userEvent.setup();
+    const notice = (asked: number) => (
+      <I18nextProvider i18n={i18n}>
+        <NewVersionNotice available={false} held asked={asked} unsaved={false} onReload={vi.fn()} />
+      </I18nextProvider>
+    );
+    const { rerender } = render(notice(1));
+    await user.click(await findButton('Più tardi'));
+    expect(queryButton('Ricarica')).toBeNull();
+
+    rerender(notice(2));
+
+    expect(queryButton('Ricarica')).not.toBeNull();
+  });
+
   it('warns that reloading loses a game this device is not keeping', async () => {
     const { updates } = updatesIn('available');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -172,7 +219,12 @@ describe('a new version of the app', () => {
   it('that has changed the database is told, instead of a book with no game', async () => {
     window.location.hash = '#/book/sample';
     const reload = vi.fn();
-    const updates = createUpdates({ container: undefined, reload });
+    const updates = createUpdates({
+      container: undefined,
+      reload,
+      stepAside: vi.fn(),
+      still: vi.fn(),
+    });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const { user } = app({

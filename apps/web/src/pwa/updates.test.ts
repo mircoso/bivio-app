@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createUpdates } from './updates';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createUpdates, PATIENCE } from './updates';
 
 type Listener = () => void;
 
@@ -19,8 +19,13 @@ class Worker extends Target {
   constructor(public state: ServiceWorkerState) {
     super();
   }
-  postMessage(message: unknown) {
+  /** The windows of the app that are open, which only the worker can count; null: no answer. */
+  windows: number | null = 1;
+  postMessage(message: { type: string }, [port]: MessagePort[] = []) {
     this.messages.push(message);
+    if (message.type === 'WINDOWS' && this.windows !== null) {
+      port?.postMessage(this.windows);
+    }
   }
   become(state: ServiceWorkerState) {
     this.state = state;
@@ -66,12 +71,16 @@ async function start(installed = true, prepare?: (registration: Registration) =>
   const container = new Container(installed);
   prepare?.(container.registration);
   const reload = vi.fn();
+  const stepAside = vi.fn();
+  const still = vi.fn();
   const updates = createUpdates({
     container: container as unknown as ServiceWorkerContainer,
     reload,
+    stepAside,
+    still,
   });
   await updates.register();
-  return { container, registration: container.registration, reload, updates };
+  return { container, registration: container.registration, reload, stepAside, still, updates };
 }
 
 describe('new versions of the app', () => {
@@ -128,7 +137,7 @@ describe('new versions of the app', () => {
   });
 
   it('brings it in when asked, once everything is written, and reloads once', async () => {
-    const { container, registration, reload, updates } = await start();
+    const { container, registration, reload, still, updates } = await start();
     const worker = registration.find();
     registration.wait(worker);
     let written = () => {};
@@ -144,7 +153,11 @@ describe('new versions of the app', () => {
     expect(reload).not.toHaveBeenCalled();
     container.takeOver(worker);
     worker.become('activated');
-    expect(reload).toHaveBeenCalledTimes(1);
+    // What the reader did since is written too, and nothing more is done: it would be shown and lost.
+    expect(still).toHaveBeenLastCalledWith(true);
+    expect(reload).not.toHaveBeenCalled();
+    written();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     expect(updates.snapshot()).not.toBe('replaced');
   });
 
@@ -276,6 +289,8 @@ describe('new versions of the app', () => {
     const updates = createUpdates({
       container: container as unknown as ServiceWorkerContainer,
       reload,
+      stepAside: vi.fn(),
+      still: vi.fn(),
     });
 
     await updates.register();
@@ -286,7 +301,12 @@ describe('new versions of the app', () => {
 
   it('can only reload where there are no service workers', async () => {
     const reload = vi.fn();
-    const updates = createUpdates({ container: undefined, reload });
+    const updates = createUpdates({
+      container: undefined,
+      reload,
+      stepAside: vi.fn(),
+      still: vi.fn(),
+    });
 
     await updates.register();
     await updates.apply();
@@ -305,5 +325,157 @@ describe('new versions of the app', () => {
 
     expect(inCharge.messages).toEqual([{ type: 'RELEASE' }]);
     expect(worker.messages).toEqual([{ type: 'SKIP_WAITING' }]);
+  });
+});
+
+/** The new version was let in, and the browser has not brought it in: see `updates.ts`. */
+describe('a new version the browser holds back', () => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+  afterEach(() => void vi.useRealTimers());
+
+  async function heldBack(windows: number | null, settled?: () => Promise<void>) {
+    const started = await start();
+    const worker = started.registration.find();
+    started.registration.wait(worker);
+    worker.windows = windows;
+    await started.updates.apply(settled);
+    /** Lets time pass, and the answer of the worker arrive. */
+    const pass = async (time: number) => {
+      await vi.advanceTimersByTimeAsync(time);
+      for (let turn = 0; turn < 10; turn += 1) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    };
+    return { ...started, worker, pass };
+  }
+
+  it('is given a moment, then the page steps aside for it', async () => {
+    const { pass, stepAside, reload } = await heldBack(1);
+
+    await pass(PATIENCE - 1);
+    expect(stepAside).not.toHaveBeenCalled();
+    await pass(1);
+
+    expect(stepAside).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('has the page step aside only once what the reader did meanwhile is written', async () => {
+    let written = () => {};
+    const settled = vi
+      .fn<() => Promise<void>>()
+      .mockResolvedValueOnce(undefined)
+      .mockImplementation(() => new Promise<void>((resolve) => (written = resolve)));
+    const { pass, stepAside, still } = await heldBack(1, settled);
+
+    await pass(PATIENCE - 1);
+    expect(still).not.toHaveBeenCalled();
+    await pass(1);
+    // Nothing more is taken from the reader before the last look at what is to be written.
+    expect(still).toHaveBeenLastCalledWith(true);
+    expect(still.mock.invocationCallOrder[0]).toBeLessThan(
+      settled.mock.invocationCallOrder[1] as number,
+    );
+    expect(stepAside).not.toHaveBeenCalled();
+    written();
+    await pass(0);
+
+    expect(stepAside).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not wait for ever for what is being written', async () => {
+    const settled = vi
+      .fn<() => Promise<void>>()
+      .mockResolvedValueOnce(undefined)
+      .mockReturnValue(new Promise<void>(() => undefined));
+    const { pass, stepAside } = await heldBack(1, settled);
+
+    await pass(PATIENCE);
+    await pass(10_000);
+
+    expect(stepAside).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the page back to the reader if it is still there after a while', async () => {
+    const { pass, stepAside, still } = await heldBack(1);
+    await pass(PATIENCE);
+    expect(stepAside).toHaveBeenCalledTimes(1);
+    expect(still).toHaveBeenLastCalledWith(true);
+
+    await pass(10_000);
+
+    expect(still).toHaveBeenLastCalledWith(false);
+  });
+
+  it('has the page reloaded if it comes in before the page has gone', async () => {
+    const { container, pass, reload, stepAside, worker } = await heldBack(1);
+    await pass(PATIENCE);
+    expect(stepAside).toHaveBeenCalledTimes(1);
+
+    container.takeOver(worker);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the page alone when it comes in by itself', async () => {
+    const { container, pass, reload, stepAside, worker } = await heldBack(1);
+
+    worker.become('activating');
+    container.takeOver(worker);
+    await pass(PATIENCE);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(stepAside).not.toHaveBeenCalled();
+  });
+
+  it('is told to be held back by the other windows, and nothing is reloaded', async () => {
+    const { pass, reload, stepAside, updates } = await heldBack(2);
+
+    await pass(PATIENCE);
+
+    expect(updates.snapshot()).toBe('held');
+    expect(stepAside).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('comes in once it is asked again, though a window just closed is still counted', async () => {
+    const { pass, stepAside, updates, worker } = await heldBack(2);
+    await pass(PATIENCE);
+
+    await updates.apply();
+    await pass(PATIENCE / 2);
+    worker.windows = 1;
+    await pass(PATIENCE / 2);
+
+    expect(stepAside).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not reload under the hands of who went on reading, when it comes in later', async () => {
+    const { container, pass, reload, updates, worker } = await heldBack(2);
+    await pass(PATIENCE);
+
+    container.takeOver(worker);
+    worker.become('activated');
+
+    expect(updates.snapshot()).toBe('replaced');
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for ever to know which windows are open', async () => {
+    const { pass, stepAside } = await heldBack(null);
+
+    await pass(PATIENCE);
+    await pass(PATIENCE);
+
+    expect(stepAside).toHaveBeenCalledTimes(1);
+  });
+
+  it('never keeps an outdated page from being reloaded', async () => {
+    const { pass, stepAside, updates } = await heldBack(2);
+    updates.replaced();
+
+    await pass(PATIENCE);
+
+    expect(stepAside).toHaveBeenCalledTimes(1);
   });
 });

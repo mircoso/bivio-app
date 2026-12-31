@@ -19,6 +19,9 @@ export interface SavesPanelProps {
   onLoaded: () => void;
 }
 
+/** How the panel of the saves is told from the others. */
+const PANEL_NAME = 'saves';
+
 interface Question {
   kind: 'load' | 'replace' | 'remove';
   slot: SlotView;
@@ -121,7 +124,7 @@ export function SavesPanel(props: SavesPanelProps) {
   };
 
   return (
-    <Panel title={t('saves.title')} onClose={onClose}>
+    <Panel title={t('saves.title')} name={PANEL_NAME} onClose={onClose}>
       {snapshot.blocked ? (
         <p className="notice">{t('saves.blocked')}</p>
       ) : (

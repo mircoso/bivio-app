@@ -152,6 +152,7 @@
   },
   "update": {
     "available": "C’è una nuova versione di bivio. Le partite salvate restano.",
+    "held": "La nuova versione non riesce a entrare mentre bivio è aperto in altre finestre. Chiudile, poi premi di nuovo Ricarica. Le partite salvate restano.",
     "reload": "Ricarica",
     "later": "Più tardi",
     "unsaved": "I progressi non vengono salvati su questo dispositivo: ricaricando si perdono.",

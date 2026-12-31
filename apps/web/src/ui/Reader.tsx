@@ -42,7 +42,8 @@ export function Reader({ catalogue, bookId, language, onLanguage, view, ...rest 
     <div
       className="screen reader"
       data-layout={listing?.story.layout}
-      data-letters={listing?.story.letters}
+      // What readers think of a book is not a page of it.
+      data-letters={view === 'opinions' ? undefined : listing?.story.letters}
     >
       <header className="bar">
         <a href={libraryAddress()}>{t('reader.back')}</a>

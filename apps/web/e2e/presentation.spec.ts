@@ -21,6 +21,21 @@ const capitalised = (within: Locator) =>
     }),
   );
 
+/** The texts shown within as they are written, which is how grown-ups read them. */
+const plain = (within: Locator) =>
+  within.evaluate((root) =>
+    [root, ...root.querySelectorAll('*')].flatMap((element) => {
+      const own = [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join('')
+        .trim();
+      // A list of choices is drawn by the browser itself.
+      const shown = own !== '' && element.tagName !== 'OPTION' && element.checkVisibility();
+      return shown && getComputedStyle(element).textTransform !== 'uppercase' ? [own] : [];
+    }),
+  );
+
 /** Nothing that can be pressed or written in is lower than a small finger needs. */
 async function expectBigTargets(page: Page, where: string): Promise<void> {
   const small = await page.evaluate(() =>
@@ -55,56 +70,61 @@ async function forGrownUps(page: Page, action: string): Promise<void> {
 test.describe('a book in capitals', () => {
   test.use({ locale: 'it-IT' });
 
-  test('has in capitals its own words and what is pressed to read on, nothing else', async ({
+  test('has in capitals everything a child reads, and as written what is for grown-ups', async ({
     page,
   }) => {
-    const title = 'Tilla e la ghianda';
-    const description = 'Una scoiattola cerca la merenda.';
     const body = page.locator('body');
+    const dialog = page.getByRole('dialog');
     await page.goto('./#/book/acorn-hunt');
     await expect(way(page, 'Comincia a leggere')).toBeVisible();
-    expect(await capitalised(body)).toEqual([title, description, 'Comincia a leggere']);
+    // Behind the worker there are opinions, under a heading for parents.
+    const forParents = process.env.BIVIO_E2E_WORKER
+      ? ['Per i genitori', 'Opinioni dei lettori']
+      : [];
+    await expect.poll(() => plain(body)).toEqual(forParents);
 
     await way(page, 'Comincia a leggere').click();
     await expect(page.getByRole('article')).toBeVisible();
-    const meadow = 'Tilla è nel prato. Ha fame.';
-    const ways = ['Guarda sotto la foglia', 'Vai allo stagno'];
-    expect(await capitalised(body)).toEqual([title, meadow, ...ways]);
+    // The page, the ways and the tools; not the way out for grown-ups.
+    expect(await plain(body)).toEqual(['Per i grandi']);
 
     await way(page, 'Scheda del personaggio').click();
-    expect(await capitalised(page.getByRole('complementary'))).toEqual([
-      'Hai con te',
-      'Ancora nulla.',
-    ]);
+    await expect(page.getByRole('complementary')).toBeVisible();
+    expect(await plain(dialog)).toEqual([]);
     await way(page, 'Chiudi').click();
 
+    // Behind the second press everything is for grown-ups: the question, the saves.
     await way(page, 'Per i grandi').click();
-    expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
+    expect(await capitalised(dialog)).toEqual([]);
     await way(page, 'Sono un grande').click();
-    expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
+    expect(await capitalised(dialog)).toEqual([]);
     await way(page, 'Ricomincia').click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
+    await expect(dialog).toBeVisible();
+    expect(await capitalised(dialog)).toEqual([]);
     await cancel(page).click();
 
     await forGrownUps(page, 'Salvataggi');
-    await expect(page.getByRole('dialog')).toBeVisible();
-    expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
+    await expect(dialog).toBeVisible();
+    expect(await capitalised(dialog)).toEqual([]);
 
     // The page of the book, with a game in progress.
     await page.goto('./#/book/acorn-hunt');
     await expect(way(page, 'Continua a leggere')).toBeVisible();
-    expect(await capitalised(body)).toEqual([title, description, 'Continua a leggere']);
+    await expect
+      .poll(async () => (await plain(body)).sort())
+      .toEqual([...forParents, 'Per i grandi'].sort());
     // There too what undoes the reading is for grown-ups, and in their letters.
     await expect(way(page, 'Ricomincia')).toBeHidden();
     await way(page, 'Per i grandi').click();
     await way(page, 'Sono un grande').click();
-    expect(await capitalised(page.getByRole('dialog'))).toEqual([]);
+    expect(await capitalised(dialog)).toEqual([]);
     await way(page, 'Ricomincia').click();
-    expect(await capitalised(page.getByRole('dialog').last())).toEqual([]);
+    expect(await capitalised(dialog.last())).toEqual([]);
   });
 
-  test('leaves the map panel and the invitation as they are', async ({ page }) => {
+  test('has the whole map panel in capitals, and leaves the invitation as it is', async ({
+    page,
+  }) => {
     // The town has a map and asks for donations: it is put in capitals by hand.
     await page.goto('./#/book/town-walk');
     await way(page, 'Comincia a leggere').click();
@@ -116,9 +136,7 @@ test.describe('a book in capitals', () => {
     await expect(map).toBeVisible();
     const inCapitals = await capitalised(map);
     expect(inCapitals).toContain('La piazza');
-    for (const chrome of ['Mappa', 'Chiudi', 'Elenco', 'Ingrandisci']) {
-      expect(inCapitals).not.toContain(chrome);
-    }
+    expect(await plain(map)).toEqual([]);
     await way(page, 'Chiudi').click();
 
     await way(page, 'Torna a casa').click();

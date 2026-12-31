@@ -70,6 +70,74 @@ ${paragraphs.join('\n')}
 `;
 }
 
+/** Named in `src/main.tsx` and in `index.html` too. */
+export const UPDATING = 'updating.html';
+
+/**
+ * Where the app goes while a new version is brought in, when the browser holds it back: see
+ * `src/pwa/updates.ts`. It stands alone, as whatever it asked for could hold the version back again.
+ * After the `#` come how many times it has been tried, and the rest of the address to go back to: it
+ * always does, to the older version at worst. What it adds to the address says that it has been here,
+ * and `index.html` takes it off: a page that could not be read would otherwise come here for ever.
+ */
+export const renderUpdating = () => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="data:,">
+    <title>bivio</title>
+    <style>
+      body { margin: 0; padding: 1.25rem; font: 1.125rem/1.5 sans-serif;
+        background: ${PAGE_COLOURS.light}; }
+      @media (prefers-color-scheme: dark) { body { background: ${PAGE_COLOURS.dark}; } }
+    </style>
+  </head>
+  <body>
+    <h1><a href="./">bivio</a></h1>
+    <script>
+      (async () => {
+        const [, tried, rest] = /^#(\\d)((?:[?#].*)?)$/.exec(location.hash) || [, '0', ''];
+        const [, search, place] = /^([^#]*)(.*)$/.exec(rest);
+        const back = './' + (search ? search + '&' : '?') + 'updated' + place;
+        document.querySelector('a').href = back;
+        try {
+          const registration = await navigator.serviceWorker.getRegistration();
+          const wait = async () => {
+            const end = Date.now() + 2000;
+            while (registration.waiting && Date.now() < end) {
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+          };
+          await wait();
+          if (registration.waiting && tried < 2) {
+            history.replaceState(null, '', '#' + (Number(tried) + 1) + rest);
+            location.reload();
+            // Still here when the worker was stopped with the request in its hands.
+            await wait();
+          }
+        } catch {
+          // With no worker there is nothing to wait for.
+        }
+        location.replace(back);
+      })();
+    </script>
+  </body>
+</html>
+`;
+
+export function updatingPage(): Plugin {
+  return {
+    name: 'bivio-updating',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: UPDATING, source: renderUpdating() });
+    },
+  };
+}
+
 export function notFoundPage(texts: Readonly<Record<string, NotFoundTexts>>): Plugin {
   return {
     name: 'bivio-not-found',

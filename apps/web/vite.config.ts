@@ -6,7 +6,7 @@ import { appIcons } from './build/icons.ts';
 import { KEPT_OFFLINE, libraryPlugin } from './build/library.ts';
 import { buildManifest, readInterfaceTexts } from './build/manifest.ts';
 import { adsOffPlugin } from './build/ads.ts';
-import { appHead, notFoundPage } from './build/pages.ts';
+import { appHead, notFoundPage, updatingPage } from './build/pages.ts';
 import { ADS } from './src/support/ads.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
       appIcons(),
       appHead(manifest.name ?? ''),
       notFoundPage(texts),
+      updatingPage(),
       VitePWA({
         manifest,
         // A new version waits until the reader asks for it: see `src/pwa/updates.ts`.
