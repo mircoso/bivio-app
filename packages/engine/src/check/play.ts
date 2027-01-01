@@ -194,8 +194,12 @@ function replay(
   }
   const { endings, secrets, visited } = walk;
   const memory = { ...emptyMemory(story.id), endings, secrets, visited };
+  // That some game has found what the walkthrough is given is its author's word: what it goes
+  // through counts, but the texts it reads are no proof that a game can read them.
+  const given = endings.length + secrets.length + visited.length > 0;
+  const noted = given ? { ...exercised, texts: new Set<string>() } : exercised;
   let state = rigged.engine.start({ seed: walk.seed, memory });
-  note(exercised, story, state);
+  note(noted, story, state);
   read.push(...pageKeys(rigged, state));
   for (const [i, written] of walk.actions.entries()) {
     const after = step(rigged, state, written);
@@ -204,7 +208,7 @@ function replay(
     }
     const chose =
       story.sections[state.sectionId]?.type === 'choices' && state.pendingSectionId === null;
-    note(exercised, story, after, chose ? `${state.sectionId}.${written}` : undefined);
+    note(noted, story, after, chose ? `${state.sectionId}.${written}` : undefined);
     state = after;
     read.push(...pageKeys(rigged, state));
   }

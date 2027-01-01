@@ -4,7 +4,7 @@ import { createEngine } from '../engine';
 import { parseStory } from '../parse';
 import type { Chapter } from '../schema';
 import { ending, rawStory } from '../testing/story';
-import { multipliers } from './entries';
+import { estimated, multipliers } from './entries';
 
 const chapter: Chapter = {
   id: 'two',
@@ -139,6 +139,25 @@ describe('what multiplies the entries of a chapter', () => {
     expect(causes({ stats }, short)).toEqual(['a ×2.6', 'b ×2.6']);
   });
 
+  it('goes on when what seemed to go together the most turns out not to', () => {
+    // With many entries the pairs are first compared by an estimate. By the count the first two
+    // things are worth a little less than twice together, and the next two exactly twice.
+    const near = (values: number, count: number) =>
+      range(count).map((i) => [i % values, (i + Math.floor(i / values)) % values] as const);
+    for (const more of [5, 6, 7]) {
+      const entries = near(24, 289).flatMap(([a, b]) =>
+        near(4, 8).flatMap(([c, d]) => range(more).map((e) => ({ stats: { a, b, c, d, e } }))),
+      );
+      expect(entries.length).toBeGreaterThan(10_000);
+      expect(causes({ stats: ['a', 'b', 'c', 'd', 'e'] }, entries)).toEqual([
+        'a ×12',
+        'b ×12',
+        'c+d ×8',
+        `e ×${more}`,
+      ]);
+    }
+  });
+
   it('joins more than two things when the others always tell what one is', () => {
     const stats = ['a', 'b', 'sum'];
     const entries = range(20).flatMap((a) =>
@@ -188,5 +207,19 @@ describe('what multiplies the entries of a chapter', () => {
       rich.map((entry) => ({ ...blank, ...entry })),
     ).map(({ things }) => things.map(({ name }) => name).join('+'));
     expect(named).toEqual(['coins+spent+fame+days', 'money', 'rich', 'poor']);
+  });
+});
+
+describe('the estimate of how many numbers are different', () => {
+  it('is near the count, however full the places and whatever was there before', () => {
+    const marks = new Uint8Array(2 ** 15);
+    const none = new Int32Array(16_000);
+    // Numbers that look like chance, each met several times or once.
+    const mixed = (n: number) => Math.imul(n ^ (n >>> 7), 0x735a2d97) ^ (n * 0x9e3779b1);
+    for (const count of [16_000, 100, 8000, 3, 12_000, 1000]) {
+      const numbers = Int32Array.from(none, (_, i) => Math.imul(mixed((i % count) + 1), 1));
+      const found = estimated(numbers, none, none, marks);
+      expect(Math.abs(found / count - 1), `${count}: ${found}`).toBeLessThan(0.03);
+    }
   });
 });

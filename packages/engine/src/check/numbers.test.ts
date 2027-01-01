@@ -10,6 +10,7 @@ import type { Condition, Story } from '../schema';
 import type { Action, GameState } from '../state';
 import { everyThrow, keyOf, plain, plainSearch } from '../testing/plain-search';
 import { randomStoryWithNumbers } from '../testing/random-story';
+import { choice, choices, ending, rawStory } from '../testing/story';
 import { askedStats, type TextCondition } from './abstraction';
 import { riggedEngine } from './dice';
 import { explore, type ExplorationResult } from './explore';
@@ -183,6 +184,41 @@ describe('the stats followed by themselves', () => {
     expect(seen.locks).toBeGreaterThan(50);
     expect(seen.followed).toBeGreaterThan(100);
   }, 600_000);
+
+  it.each([
+    ['roll-under', { modifier: 2 }],
+    ['roll-over', { difficulty: 12 }],
+  ])('are asked what a throw of several dice with its modifier asks: %s', (rule, by) => {
+    // Two dice of four faces, and only with four coins can the worst or the best throw do: then,
+    // and never before, the pit is where one may end up.
+    const raw = rawStory(
+      {
+        start: choices([
+          choice('earn', 'start', { effects: [{ type: 'changeStat', stat: 'coins', by: 1 }] }),
+          choice('try', 'try'),
+        ]),
+        try: {
+          type: 'check',
+          textKey: 't',
+          check: { rule, dice: { count: 2, sides: 4 }, stat: 'coins', ...by },
+          success: { to: 'pit' },
+          failure: { to: 'won' },
+        },
+        pit: choices([choice('wait', 'pit')]),
+        won: ending('victory'),
+      },
+      { stats: { coins: { nameKey: 't', initial: 0, max: 4 } } },
+    );
+    const story = parseStory(raw);
+    const { findings, spans, states } = explore(story, 1000, new Set());
+    expect(apartIn(story)).toHaveLength(1);
+    expect(states).toBe(4);
+    expect(findings.map(({ code, location }) => `${code} ${location.path}`)).toEqual([
+      'soft-lock sections.pit',
+    ]);
+    expect(findings[0]?.details.actions).toBe('earn > earn > earn > earn > try > roll (success)');
+    expect(spans.get('start')?.get('coins')).toMatchObject({ least: 0, most: 4 });
+  });
 
   it('give the texts that some state shows, as a plain search sees them', () => {
     const seen = { compared: 0, read: 0, never: 0 };

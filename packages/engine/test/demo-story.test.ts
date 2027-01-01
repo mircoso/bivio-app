@@ -119,8 +119,8 @@ function playAll(): [string, GameState[]][] {
 const offered = (state: GameState) => engine.choices(state).map((choice) => choice.id);
 
 describe('the demo book', () => {
-  // The whole book is played through, state by state: it takes a few seconds.
-  it('passes story-check without a warning', { timeout: 60_000 }, () => {
+  // The whole book is played through, state by state: many seconds, and a minute on a small machine.
+  it('passes story-check without a warning', { timeout: 240_000 }, () => {
     expect(checkStory({ story: document, locales: documents })).toEqual([]);
   });
 

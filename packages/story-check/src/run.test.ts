@@ -349,6 +349,64 @@ describe('story-check on how much it has seen', () => {
     );
   });
 
+  it('says so when it stops for the values of the stats, before the states allowed', () => {
+    const things = Array.from({ length: 13 }, (_, i) => `thing-${i}`);
+    const go = (id: string, effect: object, when?: object) => ({
+      id,
+      textKey: 'go.text',
+      to: 'start',
+      effects: [effect],
+      ...(when && { when }),
+    });
+    const more = (stat: string) => go(stat, { type: 'changeStat', stat, by: 1 });
+    const rich = (stat: string) => ({
+      id: `rich-${stat}`,
+      textKey: 'go.text',
+      to: 'end',
+      when: { type: 'stat', stat, atLeast: 80 },
+    });
+    const { start, end } = road.sections;
+    const choices = [
+      ...start.choices,
+      ...things.map((keyword) =>
+        go(
+          keyword,
+          { type: 'addKeyword', keyword },
+          { type: 'not', condition: { type: 'keyword', keyword } },
+        ),
+      ),
+      more('coins'),
+      more('debts'),
+      rich('coins'),
+      rich('debts'),
+    ];
+    const most = { nameKey: 'go.text', initial: 0, max: 89 };
+    book(
+      'one',
+      {
+        ...road,
+        keywords: things,
+        stats: { coins: most, debts: most },
+        sections: { start: { ...start, choices }, end },
+      },
+      roadTexts,
+    );
+
+    const { code, output } = check(
+      '--max-states',
+      '9000',
+      '--random-games',
+      '0',
+      '--strict',
+      'one',
+    );
+    expect(code).toBe(1);
+    expect(output).toMatch(
+      /the search stopped at \d{4} states, before the number allowed, for the time it takes to follow up to 8100 combinations of values of the stats coins, debts in each \(give them a smaller `max`, or cut the book into chapters\), so sections/,
+    );
+    expect(output).toMatch(/one: explored \d{4} states of at most 9000 .*: INCOMPLETE/);
+  }, 120_000);
+
   it('says in plain words how many states it has room for', () => {
     book('one', road, roadTexts);
 

@@ -9,6 +9,7 @@ import { declarationFindings } from './declarations';
 import {
   DEFAULT_MAX_STATES,
   explore,
+  lookForTexts,
   MOST_STATES,
   type ChapterExploration,
   type ExplorationResult,
@@ -261,7 +262,7 @@ function textsNeverRead(
   const wanted = open.filter(({ section }) => explored.entered.has(section));
   const again =
     explored.complete && wanted.length > 0
-      ? explore(story, maxStates, new Set(), { texts: wanted satisfies TextCondition[] })
+      ? lookForTexts(story, maxStates, wanted satisfies TextCondition[])
       : null;
   const findings: CheckFinding[] = [];
   let unknown = again

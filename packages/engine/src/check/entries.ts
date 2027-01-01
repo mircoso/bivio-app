@@ -97,7 +97,12 @@ function different(numbers: Float64Array): number {
  * bits. Each marks a place, always the same: how many places are left without a mark tells it. It
  * takes no more than a look at each entry.
  */
-function estimated(whole: Int32Array, one: Int32Array, other: Int32Array, marks: Uint8Array) {
+export function estimated(
+  whole: Int32Array,
+  one: Int32Array,
+  other: Int32Array,
+  marks: Uint8Array,
+) {
   const places = marks.length;
   marks.fill(0);
   let marked = 0;

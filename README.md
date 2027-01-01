@@ -681,7 +681,9 @@ and in the games that start with what earlier ones found, reports:
 - texts shown only under a condition, and texts of locked choices, that no game shows (a warning).
 
 What this guarantees, when the output says `all of them`: none of these happens in any sequence
-of actions and dice results, across any number of games. What it does not guarantee:
+of actions and dice results, across any number of games. The texts are the one exception: proving
+that one is never shown takes a second exploration, and when that one stops at its limit the output
+says `all of them` and also of how many texts it is not known. What it does not guarantee:
 
 - it says what is possible, not what is likely: a way out that needs very lucky dice counts;
 - it takes any dice result as able to follow any other, while a game draws them from its seed;

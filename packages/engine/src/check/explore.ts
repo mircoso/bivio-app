@@ -4,8 +4,8 @@
  * alone cannot show: what is never open to the reader, and where no ending can be reached from.
  *
  * Only what the rules can tell apart is kept of each state (see `abstraction` and `numbers`), and
- * the search stops at a number of states: then only what is certain is reported, along with a
- * warning.
+ * the search stops at a number of states, or at the work and the memory that go with it: then only
+ * what is certain is reported, along with a warning.
  *
  * A book in chapters is explored one chapter at a time, from the states the chapters before really
  * lead to. That is exact: a chapter is entered through one section and never gone back to, so all
@@ -15,6 +15,7 @@
 import { chaptersOf } from '../chapters';
 import type { Story, TimeTrigger } from '../schema';
 import { timeTriggersOf } from '../time';
+import type { TextCondition } from './abstraction';
 import { multipliers, type Multiplier } from './entries';
 import { finding, type CheckFinding } from './findings';
 import { reachableTimeTriggers } from './graph';
@@ -76,6 +77,13 @@ export interface ExplorationResult {
 }
 
 /**
+ * Which of some texts are shown in some game. It takes less than exploring the book again: it stops
+ * once it has seen them all, and does not ask whether games can end.
+ */
+export const lookForTexts = (story: Story, maxStates: number, texts: readonly TextCondition[]) =>
+  searcher(story, maxStates, { texts }).lookForTexts();
+
+/**
  * Explores the story and says what it found. `alreadyReported` holds the sections the links have
  * already shown to be unreachable or without a way to an ending: they are not reported twice.
  */
@@ -93,7 +101,7 @@ export function explore(
 
   // What was cut short in a chapter may be missing in those after it; what a game may have found
   // there, in every game that follows.
-  const short = walks.map((walk, i) => (walk ? !walk.complete : false) || explored.crowded.has(i));
+  const short = walks.map((walk, i) => (walk?.stopped ?? null) !== null || explored.crowded.has(i));
   const first = short.indexOf(true);
   const checked = walks.map((_, i) => first < 0 || (i < first && !explored.memoryMatters));
   const placeOf = (section: string) => (inPieces ? chapters.indexOf(section) : 0);
@@ -105,10 +113,18 @@ export function explore(
     if (cut) {
       const chapter = inPieces ? story.chapters[i] : undefined;
       // The entries alone may take all the room there is.
-      const full = i > 0 && entriesOf(i) >= maxStates;
+      const full = i > 0 && entriesOf(i) >= explored.mostEntries;
+      const { stopped = null, states = 0 } = walks[i] ?? {};
+      const { stats, combinations } = explored.follows;
       const details = {
         ...(chapter && { chapter: chapter.id }),
-        states: String(maxStates),
+        states: String(stopped === 'work' || stopped === 'memory' ? states : maxStates),
+        ...(stopped &&
+          stopped !== 'states' && {
+            stopped,
+            stats: stats.join(', '),
+            combinations: String(combinations),
+          }),
         ...(full && { entries: String(entriesOf(i)) }),
         ...(full && !allEntries(i) && { moreEntries: 'true' }),
       };
@@ -158,7 +174,13 @@ export function explore(
 
   for (const { sectionId, trail } of walks.flatMap((walk) => walk?.locks ?? [])) {
     if (!alreadyReported.has(sectionId)) {
-      const details = { actions: trail.steps.join(' > ') || 'the start', memory: trail.memory };
+      const details = {
+        actions: trail.steps
+          ? trail.steps.join(' > ') || 'the start'
+          : 'the way there is too long to look for',
+        // In a chapter whose ways in were not all gone back along, the example begins with it.
+        memory: trail.memory || 'from the beginning of the chapter',
+      };
       findings.push(finding('soft-lock', `sections.${sectionId}`, details));
     }
   }

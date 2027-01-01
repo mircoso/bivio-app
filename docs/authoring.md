@@ -1012,7 +1012,8 @@ prints how many states it explored and the limit.
 - **`text-never-read`** (warning): a conditional part of a page, or the text of a locked choice, that no
   game shows. Either its condition is wrong, or nothing brings it about. It is reported only when it
   is proven; otherwise the report says of how many texts it is not known. Seeing a text shown in some
-  game settles it; only for the others is the book explored a second time.
+  game settles it; only for the others is the book explored a second time, until all have been seen. A walkthrough that is given
+  `endings`, `secrets` or `visited` does not settle it: nothing proves that earlier games can find them.
 - **When it stops at the limit** (`INCOMPLETE`, `NOT ALL CHECKED`): only what it proved is
   reported. It then plays 1000 games at random (or as many as `--random-games` asks) and says how
   many sections, choices and endings they and the walkthroughs went through. **That a part was
@@ -1054,8 +1055,17 @@ that is remembered independently. What helps:
 - Prefer a few meaningful values to many small ones, in a stat with thresholds.
 
 The limit is 1,000,000 states, in each chapter of a book that has them. `--max-states` raises it up to
-8,000,000, which is all the checker has room for: that can take a quarter of an hour and several GB of memory.
-Where a book needs more, chapters help and a higher limit does not.
+8,000,000, which is all the checker has room for. Where a book needs more, chapters help and a higher
+limit does not.
+
+Where stats have many values together, each state is gone through again and again, and takes more
+room. So there are two more limits: on **the work**, a few minutes for a million states and in
+proportion for more, and on **the memory** of the values and of the ways between the states, 2 GB
+besides the states themselves. An exploration that goes past one of them stops there and is
+`INCOMPLETE` like any other; the warning says whether it was for the time or for the memory, and
+names the stats. Give them a smaller `max`, or cut the book into chapters. With books made to ask
+for the most, the command took up to 4 GB in all with the limit of 1,000,000 states, and up to 5 GB
+with that of 8,000,000.
 
 For scale: a book of 31 sections has 301,390 states (a hub visited again and again, with a threshold
 leading back into it), one of 41 sections 3,543 (mostly one way), and one of 120 sections with three

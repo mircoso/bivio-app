@@ -4,9 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { parseStory } from '../parse';
+import { collector } from '../testing/collector';
 import { plainSearch } from '../testing/plain-search';
 import { randomStoryWithNumbers } from '../testing/random-story';
 import { calendar, choice, choices, combatRules, ending, rawStory } from '../testing/story';
+import type { TextCondition } from './abstraction';
+import { explore, lookForTexts } from './explore';
 import { graphFindings } from './graph';
 import { reviewStory, type CheckOptions } from './index';
 
@@ -124,6 +127,26 @@ describe('a page from which no ending seems to be reached', () => {
     expect(graphFindings(parseStory(story))).toEqual([]);
   });
 
+  it('may be left by a threshold of time, when it is the target of one due with it', () => {
+    const effects = [addStat('health', -2), { type: 'advanceTime', slots: 3 }];
+    const story = rawStory(
+      {
+        start: choices([choice('fall', 'on', { effects })]),
+        on: choices([choice('end', 'lost')]),
+        ward: choices([choice('rest', 'ward')], {
+          onEnter: [{ type: 'setStat', stat: 'health', value: 2 }],
+        }),
+        lost,
+      },
+      {
+        ...stats([low('ward')], []),
+        calendar: { ...calendar, triggers: [{ id: 'late', atLeast: { day: 2 }, to: 'lost' }] },
+      },
+    );
+    expect(graphFindings(parseStory(story))).toEqual([]);
+    expect(found(story, CUT).join()).not.toContain('no-way-to-ending');
+  });
+
   it('may be left by the threshold that a lost fight has put off', () => {
     const raw = rawStory(
       {
@@ -228,6 +251,38 @@ describe('a text that no game can show', () => {
     ]);
   });
 
+  it('is told though a walkthrough begins with what no game can have found', () => {
+    // Who has reached the ending has found the secret with it: none has the one without the other.
+    const raw = rawStory({
+      start: choices([choice('end', 'won')], {
+        textKey: undefined,
+        body: [
+          { textKey: 't' },
+          {
+            textKey: 't',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'endingReached', ending: 'victory' },
+                not({ type: 'secretDiscovered', secret: 'map' }),
+              ],
+            },
+          },
+        ],
+      }),
+      won: ending('victory', { onEnter: [{ type: 'discoverSecret', secret: 'map' }] }),
+    });
+    const withWalk = (extra: Json) => {
+      const walk = { name: 'w', actions: ['end'], reach: { ending: 'victory' }, ...extra };
+      const input = { story: raw, locales: { it: {} }, walkthroughs: { walkthroughs: [walk] } };
+      return reviewStory(input).findings.map(({ code }) => code);
+    };
+    expect(withWalk({})).toContain('text-never-read');
+    const given = withWalk({ endings: ['victory'] });
+    expect(given).toContain('text-never-read');
+    expect(given).not.toContain('walkthrough-failed');
+  });
+
   it('is told on the page of an ending too', () => {
     const raw = hall();
     const page = { type: 'ending', ending: 'victory', body: [{ textKey: 't' }, { textKey: 't' }] };
@@ -315,5 +370,109 @@ describe('a text that no game can show', () => {
     const enough = at(20);
     expect(enough.report).toMatchObject({ states: 4, texts: { unknown: 0, total: 1 } });
     expect(told(enough)).toBe(1);
+  });
+});
+
+describe('looking for the texts no game has read yet', () => {
+  /** Every condition a book asks anywhere, as if each of its pages had a text for it. */
+  const asked = (story: ReturnType<typeof parseStory>): TextCondition[] => {
+    const all: TextCondition['condition'][] = [];
+    for (const section of Object.values(story.sections)) {
+      const choices = section.type === 'choices' ? section.choices : [];
+      const effects = [...section.onEnter, ...choices.flatMap((one) => one.effects)];
+      all.push(...[...effects, ...choices].flatMap(({ when }) => (when ? [when] : [])));
+    }
+    return Object.keys(story.sections).flatMap((section) =>
+      all.slice(0, 6).map((condition) => ({ section, condition })),
+    );
+  };
+
+  it.each([false, true])(
+    'finds those that exploring the whole book does (chapters: %s)',
+    (cut) => {
+      let some = 0;
+      let none = 0;
+      for (let seed = 1; seed <= 150; seed += 1) {
+        const story = parseStory(randomStoryWithNumbers(seed, cut));
+        const texts = asked(story);
+        const whole = explore(story, 100_000, new Set(), { texts });
+        const found = lookForTexts(story, 100_000, texts);
+        expect(whole.complete).toBe(true);
+        expect([seed, [...found.read].sort()]).toEqual([seed, [...whole.read].sort()]);
+        expect(found.complete).toBe(true);
+        some += found.read.size;
+        none += texts.length - found.read.size;
+      }
+      expect(some).toBeGreaterThan(100);
+      expect(none).toBeGreaterThan(100);
+    },
+    120_000,
+  );
+
+  it('stops as soon as they have all been seen', () => {
+    const story = parseStory(collector(8, 3));
+    const shown: TextCondition = {
+      section: 'start',
+      condition: { type: 'keyword', keyword: 'thing-0' },
+    };
+    const never: TextCondition = {
+      section: 'start',
+      condition: { type: 'not', condition: { type: 'stat', stat: 'coins', atLeast: 0 } },
+    };
+    const early = lookForTexts(story, 1000, [shown]);
+    const late = lookForTexts(story, 1000, [shown, never]);
+    expect(early.read).toEqual(new Set([0]));
+    expect(late).toMatchObject({ read: new Set([0]), complete: true });
+    expect(early.states).toBeLessThan(late.states / 2);
+    expect(lookForTexts(story, 20, [shown, never]).complete).toBe(false);
+  });
+});
+
+describe('what was not looked at whole', () => {
+  it('does not make a locked choice pass for one that is never locked', () => {
+    // It is locked to those who come the long way, which is past the limit.
+    const raw = rawStory({
+      start: choices([choice('short', 'door', { effects: [add('warned')] }), choice('on', 'a')]),
+      a: choices([choice('on', 'b')]),
+      b: choices([choice('on', 'door')]),
+      door: choices([
+        choice('end', 'won'),
+        choice('open', 'won', { when: has('warned'), lockedTextKey: 't' }),
+      ]),
+      won,
+    });
+    const told = ['warning exploration-incomplete '];
+    expect(found(raw)).toEqual([]);
+    expect(found(raw, { maxStates: 3, randomGames: 0 })).toEqual(told);
+  });
+
+  it('leaves what the links show of a chapter that leads to one not looked at whole', () => {
+    const names = Array.from({ length: 5 }, (_, i) => `k${i}`);
+    const story = {
+      ...rawStory(
+        {
+          start: choices([choice('end', 'won'), choice('on', 'road')], { chapter: 'one' }),
+          road: choices([choice('on', 'pit')], { chapter: 'one' }),
+          won: { ...won, chapter: 'one' },
+          pit: choices(
+            names.map((name) =>
+              choice(name, 'pit', { when: not(has(name)), effects: [add(name)] }),
+            ),
+            { chapter: 'two' },
+          ),
+        },
+        { keywords: names },
+      ),
+      chapters: [
+        { id: 'one', titleKey: 't', start: 'start' },
+        { id: 'two', titleKey: 't', start: 'pit' },
+      ],
+    };
+    const told = found(story, { maxStates: 6, randomGames: 0 });
+    expect(told).toContain('warning exploration-incomplete chapters.1');
+    expect(told.filter((line) => line.includes('no-way-to-ending'))).toEqual([
+      'error no-way-to-ending sections.road',
+      'error no-way-to-ending sections.pit',
+    ]);
   });
 });

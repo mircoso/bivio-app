@@ -381,7 +381,11 @@ export function randomStoryWithNumbers(seed: number, inChapters: boolean): Json 
   const asked = (): Json => {
     const at = random.next(3);
     const value = random.next((most[at] as number) + 1) - (at === 1 ? 1 : 0);
-    const bound = random.chance(50) ? { atLeast: value } : { atMost: value };
+    const bound = random.pick([
+      { atLeast: value },
+      { atMost: value },
+      { atLeast: value, atMost: value + random.next(2) },
+    ]);
     return { type: 'stat', stat: names[at], ...bound };
   };
   /** Some of what was asked, and a number too: together, one of the two, or the number alone. */
@@ -397,13 +401,22 @@ export function randomStoryWithNumbers(seed: number, inChapters: boolean): Json 
           ]),
         };
   };
+  /** Something that is not a number, by which a number may change or not. */
+  const other = (): Json =>
+    random.pick([
+      { type: 'keyword', keyword: random.pick(['k', 'w']) },
+      { type: 'item', item: random.pick(['lamp', 'key']), atLeast: 1 },
+      { type: 'not', condition: { type: 'keyword', keyword: random.pick(['k', 'w']) } },
+    ]);
   const change = (): Json => {
     const stat = random.pick(names);
     const by = stat === 'g' || random.chance(50) ? 1 + random.next(2) : -1 - random.next(2);
     const effect = random.chance(20)
       ? { type: 'setStat', stat, value: random.next(4) - (stat === 'd' ? 2 : 0) }
       : { type: 'changeStat', stat, by };
-    return random.chance(35) ? { ...effect, when: mixed(undefined) } : effect;
+    return random.chance(45)
+      ? { ...effect, when: random.pick([mixed(undefined), other(), mixed(other())]) }
+      : effect;
   };
   const effects = (list: unknown): Json[] => {
     const all = ((list as Json[] | undefined) ?? []).map((effect) =>
@@ -416,11 +429,11 @@ export function randomStoryWithNumbers(seed: number, inChapters: boolean): Json 
   for (const section of Object.values(story.sections as Record<string, Json>)) {
     section.onEnter = effects(section.onEnter);
     if (section.type === 'check' && random.chance(70)) {
-      const dice = { count: 1, sides: 4 };
+      const dice = { count: 1 + random.next(3), sides: 2 + random.next(3) };
       const stat = random.pick(names);
       section.check = random.chance(50)
-        ? { rule: 'roll-under', dice, stat, modifier: random.next(3) - 1 }
-        : { rule: 'roll-over', dice, stat, difficulty: 2 + random.next(5) };
+        ? { rule: 'roll-under', dice, stat, modifier: random.next(7) - 3 }
+        : { rule: 'roll-over', dice, stat, difficulty: 2 + random.next(8) };
     }
     const ways = ['success', 'failure', 'victory', 'defeat', 'flee'].map((way) => section[way]);
     for (const way of [...((section.choices as Json[] | undefined) ?? []), ...ways]) {

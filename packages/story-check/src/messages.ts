@@ -62,10 +62,17 @@ const MESSAGES: Record<CheckCode, (details: Details) => string> = {
     locked ? 'the choice is never locked: no game shows this text' : 'no game shows this text',
   'soft-lock': ({ actions, memory }) =>
     `no ending can be reached from here (${memory}: ${actions})`,
-  'exploration-incomplete': ({ states, chapter, entries, moreEntries }) =>
+  'exploration-incomplete': ({ states, chapter, entries, moreEntries, stopped, ...of }) =>
     `the result is incomplete: the search ` +
     (chapter === undefined ? '' : `of the chapter "${chapter}" `) +
     `stopped at ${states} states` +
+    (stopped === undefined
+      ? ''
+      : `, before the number allowed, for the ${stopped === 'work' ? 'time' : 'memory'} it takes` +
+        (of.stats
+          ? ` to follow up to ${of.combinations} combinations of values of the stats ${of.stats} in ` +
+            'each (give them a smaller `max`, or cut the book into chapters)'
+          : ' (cut the book into chapters)')) +
     (entries === undefined
       ? ''
       : `, all taken by the ways into it (it is entered in ${moreEntries ? 'more than ' : ''}` +

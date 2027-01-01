@@ -76,7 +76,8 @@ type Entry = Uint32Array;
 
 /** What a game did to get somewhere: from the start, or from an entry of a chapter until known. */
 interface Trail {
-  steps: string[];
+  /** Null when it was not found within the limit: that there is one is known all the same. */
+  steps: string[] | null;
   /** What the game started with, in words. */
   memory: string;
   /** The entry what came before is still to be told of, by its key, and with which combination. */
@@ -97,6 +98,44 @@ export interface Span {
   orMore: boolean;
 }
 
+/**
+ * How far a search goes besides the states it is allowed. With the stats followed by themselves a
+ * state can be gone through again and again, each time with other values, and takes more room: the
+ * number of states alone would bound neither the time nor the memory.
+ */
+export interface Limits {
+  /**
+   * The work of going through states again, in units of about three billionths of a second. The
+   * first time each state is played is not counted, since the number of states bounds that.
+   */
+  work: number;
+  /** The bytes of the sets of combinations and of the moves, which are most of the memory. */
+  bytes: number;
+  /** How many steps to go back looking for the example of a dead end. */
+  example: number;
+}
+
+/** For each state allowed: as many as allow about three minutes with a million of them. */
+const WORK_PER_STATE = 60_000;
+/** Below this many states the work allowed is no less. */
+const FEW_STATES = 10_000;
+/** In units of work, what takes as long as moving 32 combinations: a move, and playing a way. */
+const MOVE_WORK = 80;
+const PLAY_WORK = 3000;
+/** What a move takes, in bytes, with its place among those into a state. */
+const MOVE_BYTES = 20;
+/** What the entry of a chapter takes, besides its combinations. */
+const ENTRY_BYTES = 200;
+
+export const limitsFor = (maxStates: number): Limits => ({
+  work: WORK_PER_STATE * Math.max(FEW_STATES, maxStates),
+  bytes: 2 ** 31,
+  example: 2_000_000,
+});
+
+/** Why a search stopped before its end. */
+export type Stopped = 'states' | 'work' | 'memory';
+
 /** What is known of a chapter once it has been explored; its states are not kept. */
 export interface Walk {
   states: number;
@@ -105,7 +144,8 @@ export interface Walk {
   /** How many different states it was entered in, and counting the combinations. */
   entries: number;
   entriesCounted: number;
-  complete: boolean;
+  /** What stopped it before every state was looked at, and all that comes of them was known. */
+  stopped: Stopped | null;
   entered: Set<string>;
   /** Choices seen open, as `section.choice`. */
   open: Set<string>;
@@ -137,6 +177,8 @@ export interface SearchOptions {
   apart?: boolean;
   /** Conditions of texts to look for in every state. */
   texts?: readonly TextCondition[];
+  /** Other limits than those that go with the states allowed, as tests have. */
+  limits?: Partial<Limits>;
 }
 
 /** Things that come up again and again, each with a number. */
@@ -181,6 +223,13 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
   const { engine, reduce } = riggedEngine(story, following ? follow.watch : undefined);
   const size = follow.size;
   const words = Math.ceil(size / 32);
+  const setBytes = words * 4;
+  const limits = { ...limitsFor(maxStates), ...options.limits };
+  /** The most entries a chapter can have. */
+  const mostEntries = Math.min(
+    maxStates,
+    Math.max(1, Math.floor(limits.bytes / (setBytes + ENTRY_BYTES))),
+  );
 
   const { write: keyOf, read: stateOf } = writing(story);
   const chapters = chaptersOf(story);
@@ -210,6 +259,9 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
   /** The chapters with more entries than the states allowed. */
   const crowded = new Set<number>();
 
+  /** When only the texts are looked for, those not seen yet. */
+  let unread: Set<number> | null = null;
+
   /**
    * Explores a chapter from all that is known to lead into it. `doomed` are the entries of later
    * chapters known to have no way to an ending, and `wanted` the trails whose beginning may be in
@@ -228,7 +280,8 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
     const due = new Set<number>();
     const spans = new Map<string, Map<string, Span>>();
     const leadsInto = new Set<number>();
-    let complete = true;
+    let stopped: Stopped | null = null;
+    let work = 0;
 
     // Of each state, by its number. They are numbered as they are found.
     const ids = new Map<string, number>();
@@ -246,7 +299,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
     const lastCell = new Row();
     /** Where among the `waiting` sets are the combinations still to go on from it. */
     const slots = new Row();
-    const waiting = new Sets(words);
+    let waiting = new Sets(words);
     const spare: number[] = [];
     let slotsMade = 0;
     const queue = new Row();
@@ -299,7 +352,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
         return seen;
       }
       if (written.length >= maxStates) {
-        complete = false;
+        stopped ??= 'states';
         return LOST;
       }
       const id = written.length;
@@ -375,7 +428,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
       if (out === undefined) {
         let entry = there.get(key);
         if (!entry) {
-          if (there.size >= maxStates) {
+          if (there.size >= mostEntries) {
             crowded.add(next);
             return LOST;
           }
@@ -402,9 +455,12 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
       if (any === 0) {
         return;
       }
+      const from = cellMoves.at(cell);
       const end = cell + 1 < cellPart.length ? cellMoves.at(cell + 1) : moveTo.length;
+      const each = sizeOf(some);
+      work += (end - from) * (words + MOVE_WORK);
       let sent: Uint16Array | null | undefined;
-      for (let move = cellMoves.at(cell); move < end; move += 1) {
+      for (let move = from; move < end; move += 1) {
         const to = moveTo.at(move);
         if (to === LOST) {
           continue;
@@ -413,6 +469,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
         if (table !== sent && table !== null) {
           image.fill(0);
           send(some, table, image);
+          work += each;
           sent = table;
         }
         const moved = table === null ? some : image;
@@ -444,6 +501,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
       textsOf.get(sectionId)?.forEach((i) => {
         if (holds(story, state, (texts[i] as TextCondition).condition)) {
           read.add(i);
+          unread?.delete(i);
         }
       });
       if (telling.has(sectionId)) {
@@ -484,6 +542,9 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
           moveTable.push(tables.id(way?.table ?? null));
         }
       }
+      if (cellBefore.at(cell) >= 0) {
+        work += (moveTo.length - cellMoves.at(cell)) * PLAY_WORK;
+      }
       const part = follow.partOf(ways);
       cellPart.push(parts.id(part));
       covered.set(id, covered.at(id) + part.size);
@@ -493,9 +554,12 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
     const enter = (state: GameState, key: string, combinations: Uint32Array, memory: string) => {
       const id = add(state, key, 0);
       if (id !== LOST) {
-        const start = starts.get(id) ?? { key, combinations: new Uint32Array(words), memory };
-        starts.set(id, start);
-        send(combinations, null, start.combinations);
+        const start = starts.get(id);
+        if (start) {
+          send(combinations, null, start.combinations);
+        } else {
+          starts.set(id, { key, combinations, memory });
+        }
         bring(id, combinations);
       }
     };
@@ -504,9 +568,21 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
         enter(stateOf(key), key, combinations, '');
       }
     }
+    const bytes = (sets: number) => sets * setBytes + moveTo.length * MOVE_BYTES;
+    /** Notes that it has to stop, once a limit has been gone past. */
+    const isOver = (sets: number): boolean => {
+      if (work > limits.work) {
+        stopped = 'work';
+      } else if (bytes(sets) > limits.bytes) {
+        stopped = 'memory';
+      } else {
+        return false;
+      }
+      return true;
+    };
     const now = new Uint32Array(words);
     let started = 0;
-    for (let next = 0; ; next += 1) {
+    for (let next = 0; unread?.size !== 0 && !isOver(written.length + slotsMade); next += 1) {
       while (piece === 0 && next >= queue.length && started < memories.length) {
         const memory = memories[started] as GameMemory;
         started += 1;
@@ -537,8 +613,17 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
       }
     }
 
-    // What the states have been seen with.
     const nodes = written.length;
+    if (unread) {
+      // Whether games can end, and with which values, was worked out without the texts.
+      return {
+        ...{ states: nodes, counted: 0, entries: starts.size, entriesCounted: 0, stopped },
+        ...{ entered, open, shut, stuck, ends: new Set(), read, due, spans },
+        ...{ leadsTo: new Set(), leadsInto, doomed: new Map(), locks: [] },
+      };
+    }
+
+    // What the states have been seen with.
     const inSection = new Map<string, Uint32Array>();
     let counted = 0;
     for (let id = 0; id < nodes; id += 1) {
@@ -597,6 +682,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
     /** The states that can end with every combination, and with which of them the others can. */
     const sure = new Uint8Array(nodes);
     const partly = new Map<number, Uint32Array>();
+    let partlyMade = 0;
     const sureNext: number[] = [];
     const partlyNext: number[] = [];
     const canEnd = (id: number, combinations: Uint32Array | null) => {
@@ -604,6 +690,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
         return;
       }
       if (combinations) {
+        work += words;
         const there = partly.get(id) ?? new Uint32Array(words);
         const all = reached.view(id);
         let fresh = false;
@@ -618,6 +705,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
           return;
         }
         if (short) {
+          partlyMade += partly.has(id) ? 0 : 1;
           partly.set(id, there);
           partlyNext.push(id);
           return;
@@ -638,14 +726,21 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
         canEnd(id, null);
       } else {
         const from = takers(move);
+        work += words + MOVE_WORK + (goal ? sizeOf(from) : 0);
         canEnd(id, goal ? sentTo(from, tableOf(move), goal) : from);
       }
     };
+    // Going back has as much work and room as going on had.
+    work = 0;
     for (let id = 0; id < nodes; id += 1) {
       if (ended.at(id)) {
         canEnd(id, null);
+      } else if (slots.at(id) >= 0) {
+        // What it was stopped before going on with may end.
+        canEnd(id, waiting.view(slots.at(id)));
       }
     }
+    waiting = new Sets(words);
     // Outcomes not looked at may end, and so may the entries of later chapters not known not to.
     for (let move = 0; move < moves; move += 1) {
       const to = moveTo.at(move);
@@ -655,6 +750,12 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
       }
     }
     while (sureNext.length + partlyNext.length > 0) {
+      if (isOver(nodes + partlyMade)) {
+        // Of what has not been gone back from, nothing can be said to have no way to an ending.
+        sure.fill(1);
+        partly.clear();
+        break;
+      }
       const certain = sureNext.pop();
       const id = certain ?? (partlyNext.pop() as number);
       const goal = certain === undefined ? partly.get(id) : null;
@@ -681,6 +782,9 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
         const here = near.find((level) => level && level.next < level.found.length);
         if (!here) {
           throw new Error(`No way was found to a state of "${sections[goal]}"`);
+        }
+        if (onward.size > limits.example) {
+          return { steps: null, memory: '', entry: null };
         }
         const pair = here.found[here.next] as number;
         here.next += 1;
@@ -750,7 +854,11 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
       // Another chapter may lead there with this combination.
       if (first) {
         const before = trailTo(first.id, first.combination);
-        trail.steps = [...before.steps, labels.of(moveBy.at(first.move)), ...trail.steps];
+        trail.steps = before.steps && [
+          ...before.steps,
+          labels.of(moveBy.at(first.move)),
+          ...(trail.steps ?? []),
+        ];
         trail.memory = before.memory;
         trail.entry = before.entry;
       }
@@ -764,7 +872,7 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
         (sum, { combinations }) => sum + sizeOf(combinations),
         0,
       ),
-      complete,
+      stopped,
       entered,
       open,
       shut,
@@ -783,24 +891,34 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
   /**
    * Explores the chapters in order, each from all its entries. What a later chapter lets a game
    * find may start new games, which may enter the chapters in new states: it is done again, for the
-   * chapters with something new, until there is nothing new. Then, from the last chapter back, those
-   * that lead to an entry with no way to an ending are looked at again knowing it, and so are those
-   * where the game that shows a dead end begins.
+   * chapters with something new, until there is nothing new.
    */
-  const run = (): (Walk | null)[] => {
+  const walkAll = (): (Walk | null)[] => {
     const walks = Array.from({ length: count }, (): Walk | null => null);
     const walkedWith = walks.map(() => 0);
     const given = (piece: number) => (piece === 0 ? memories.length : (news[piece] as number));
     for (let again = true; again;) {
       again = false;
       for (let piece = 0; piece < count; piece += 1) {
-        if (given(piece) !== walkedWith[piece]) {
+        // Once one had to stop for the work it takes, more to start from would not take it further.
+        const { stopped } = walks[piece] ?? {};
+        if (given(piece) !== walkedWith[piece] && (!stopped || stopped === 'states')) {
           again = true;
           walks[piece] = walk(piece);
           walkedWith[piece] = given(piece);
         }
       }
     }
+    return walks;
+  };
+
+  /**
+   * Explores them all; then, from the last chapter back, those that lead to an entry with no way to
+   * an ending are looked at again knowing it, and so are those where the game that shows a dead end
+   * begins.
+   */
+  const run = (): (Walk | null)[] => {
+    const walks = walkAll();
     const doomed = new Map<string, Uint32Array>();
     const trails: Trail[] = [];
     for (let piece = count - 1; piece >= 0; piece -= 1) {
@@ -820,9 +938,26 @@ export function searcher(story: Story, maxStates: number, options: SearchOptions
     return walks;
   };
 
+  /** Goes on only until every text asked about has been seen. */
+  const lookForTexts = () => {
+    const missing = new Set(texts.keys());
+    unread = missing;
+    const walks = walkAll().flatMap((walk) => walk ?? []);
+    return {
+      read: new Set([...texts.keys()].filter((i) => !missing.has(i))),
+      states: walks.reduce((sum, walk) => sum + walk.states, 0),
+      /** Whether those not seen are shown in no game. */
+      complete: crowded.size === 0 && walks.every(({ stopped }) => stopped === null),
+    };
+  };
+
   return {
     run,
+    lookForTexts,
     crowded,
+    mostEntries,
+    /** The stats followed by themselves, and how many combinations of their values there are. */
+    follows: { stats: stats.map(({ name }) => name), combinations: size },
     /** The states a chapter is entered in, without the stats followed by themselves. */
     entriesOf: (piece: number) => [...(entries[piece]?.keys() ?? [])].map(stateOf),
     /** Of the stats followed by themselves, those that are not always the same as it is entered. */
