@@ -675,13 +675,25 @@ dialog::backdrop {
   gap: 0.75rem;
 }
 
-/* With letters much enlarged on a narrow screen a long word breaks rather than push sideways. */
+/*
+ * With letters much enlarged on a narrow screen the room around the words gives way first, and the
+ * heading grows no further than a long word of it can; a longer one still breaks rather than push
+ * sideways. With letters as they come, from 320 px up, the question is as wide as any dialog and
+ * none of this changes it.
+ */
 .question {
+  max-inline-size: min(28rem, calc(100% - min(2 * var(--edge), max(0.5rem, 100vw - 17rem))));
+  padding: min(1rem, 5vw);
   overflow-wrap: anywhere;
+}
+
+.question h2 {
+  font-size: min(var(--head), 11.5vw);
 }
 
 .question button {
   min-inline-size: 0;
+  padding-inline: min(1rem, 5vw);
 }
 
 /* Three answers are read better one under the other. */

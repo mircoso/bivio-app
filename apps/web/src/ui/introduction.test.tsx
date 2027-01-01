@@ -6,6 +6,7 @@ import { loadCatalogue, type Catalogue } from '../books/catalogue';
 import { memoryStore, type SaveStore } from '../saves/store';
 import { illustrated, illustratedModules } from '../testing/pictures';
 import { App } from './App';
+import { readTheQuestion } from '../testing/question';
 
 function catalogue(): Catalogue {
   const { stories, locales, images } = illustratedModules();
@@ -102,10 +103,12 @@ describe('the page of a book', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ricomincia' }));
     const dialog = screen.getByRole('dialog');
+    await readTheQuestion();
     await user.click(within(dialog).getByRole('button', { name: 'Continua a leggere' }));
     expect(window.location.hash).toBe('#/book/sample');
 
     await user.click(screen.getByRole('button', { name: 'Ricomincia' }));
+    await readTheQuestion();
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Ricomincia e tieni le scoperte',
@@ -136,6 +139,7 @@ describe('the page of a book', () => {
     expect(screen.queryByRole('button', { name: 'Ricomincia' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Comincia a leggere' }));
+    await readTheQuestion();
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Ricomincia e tieni le scoperte',

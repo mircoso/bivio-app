@@ -211,6 +211,9 @@ export const READ = `${ABOUT}/read`;
 export const keepDiscoveries = (page: Page) =>
   page.getByRole('button', { name: 'Ricomincia e tieni le scoperte', exact: true });
 
+/** A question hears no pointer at first: a test waits, as who reads it does, before answering. */
+export const readTheQuestion = (page: Page) => page.waitForTimeout(400);
+
 /** Presses Tab until the control has the focus, as a reader without a pointer would. */
 export async function tabTo(page: Page, control: Locator): Promise<void> {
   await expect(control).toBeVisible();

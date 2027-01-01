@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { ABOUT, Reading, ui } from './fixtures';
+import { ABOUT, Reading, ui, readTheQuestion } from './fixtures';
 import { startSite } from './site';
 
 async function readsWithoutSaving(page: Page, address: string) {
@@ -30,6 +30,7 @@ async function readsWithoutSaving(page: Page, address: string) {
 
   // With nothing kept there is nothing to protect: a start from nothing is made in the page.
   await page.getByRole('button', { name: ui.it.restart, exact: true }).click();
+  await readTheQuestion(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Ricomincia da zero' }).click();
   await new Reading(page, 'it', 5).expectPage();
   await expect(page.getByText(/Non è stato possibile dimenticare/)).toHaveCount(0);

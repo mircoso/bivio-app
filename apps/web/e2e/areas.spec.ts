@@ -12,6 +12,7 @@ import {
   test,
   ui,
   keepDiscoveries,
+  readTheQuestion,
 } from './fixtures';
 import { startSite } from './site';
 
@@ -124,6 +125,7 @@ test('what an earlier game uncovered stays, under a lighter veil', async ({ page
   await first.play('answer:Ada go shed blanket back wrap wait');
 
   const second = await begin(page);
+  await readTheQuestion(page);
   await keepDiscoveries(page).click();
   second.remember({ endings: ['leaves'] });
   await second.play('answer:Ada pot go trapdoor tap');
@@ -362,6 +364,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const first = await begin(page);
     await first.play('answer:Ada go shed');
     await button(page, ui.it.restart).click();
+    await readTheQuestion(page);
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Ricomincia e tieni le scoperte' })

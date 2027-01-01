@@ -9,6 +9,7 @@ import { createDonation, type Donation } from '../support/donation';
 import { DONATE_URL, SOURCE_URL } from '../support/links';
 import { catalogueOf, sampleBook } from '../testing/book';
 import { App } from './App';
+import { readTheQuestion } from '../testing/question';
 
 const catalogue = catalogueOf(sampleBook());
 
@@ -113,6 +114,7 @@ describe('supporting the app', () => {
     await begin(user);
     await finish(user);
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(button('Ricomincia e tieni le scoperte'));
     expect(invitation()).toBeNull();
     await user.type(screen.getByRole('textbox'), 'Ada');
@@ -122,6 +124,7 @@ describe('supporting the app', () => {
 
     now = new Date(2026, 11, 31, 12);
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(button('Ricomincia e tieni le scoperte'));
     await user.type(screen.getByRole('textbox'), 'Ada');
     await user.click(button('Conferma'));

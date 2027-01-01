@@ -22,25 +22,50 @@ export interface Found {
   notices: string[];
 }
 
+/** The id a folder that cannot be read stands for: its own, if it does not say one. */
+const idOf = ({ id, folder }: BookIndex['broken'][number]) => id ?? folder;
+
+/**
+ * What the author can do about such a folder, when readers would lose a book by it. Withdrawing is
+ * suggested only for a book the page of the site knows by this folder: with a repeated id it could
+ * take from the readers the good one.
+ */
+function remedy(one: BookIndex['broken'][number], row: Row | undefined, repeated: boolean): string {
+  if (repeated) {
+    return (
+      `Another folder has a book with the same id, "${idOf(one)}". Correct the folder or move it ` +
+      'away.'
+    );
+  }
+  if (row) {
+    return (
+      'Its book is published, and readers would lose it. Correct the folder, or withdraw the book ' +
+      'from the moderation page.'
+    );
+  }
+  // A folder of stories/ is for everyone without anything said of it: this build cannot tell a new
+  // one from one that the site has.
+  return (
+    'If its book is already on the site, readers would lose it: correct the folder, or withdraw the ' +
+    'book from the moderation page. If it was never on the site, correct the folder or move it away.'
+  );
+}
+
 /**
  * A folder that cannot be read stops the publication if its book is for everyone. One that nobody but
  * the author has seen yet, or that has been withdrawn, is left out: a book being written is not to hold
  * back the others.
  */
 function unreadable(
-  { folder, why, draft }: BookIndex['broken'][number],
+  one: BookIndex['broken'][number],
   row: Row | undefined,
+  repeated: boolean,
 ): Found {
+  const { folder, why, draft } = one;
   const isPublic = (row?.state ?? (draft ? 'waiting' : 'public')) === 'public';
   const said = `${draft ? 'drafts' : 'stories'}/${folder} cannot be read as a book. ${why}\n`;
   return isPublic
-    ? {
-        problems: [
-          `${said}Its book is published, and readers would lose it. Correct it, or withdraw it from ` +
-            'the moderation page.',
-        ],
-        notices: [],
-      }
+    ? { problems: [`${said}${remedy(one, row, repeated)}`], notices: [] }
     : {
         problems: [],
         notices: [`${said}It is left out, of the moderation page too, until it is corrected.`],
@@ -49,11 +74,15 @@ function unreadable(
 
 export function compare({ books, broken }: BookIndex, rows: readonly Row[]): Found {
   const found: Found = { problems: [], notices: [] };
-  const isOf = ({ id, folder }: BookIndex['broken'][number], row: Row) => (id ?? folder) === row.id;
+  const isOf = (one: BookIndex['broken'][number], row: Row) => idOf(one) === row.id;
+  const isRepeated = (one: BookIndex['broken'][number]) =>
+    books.some(({ id }) => id === idOf(one)) ||
+    broken.filter((other) => idOf(other) === idOf(one)).length > 1;
   for (const one of broken) {
     const { problems, notices } = unreadable(
       one,
       rows.find((row) => isOf(one, row)),
+      isRepeated(one),
     );
     found.problems.push(...problems);
     found.notices.push(...notices);

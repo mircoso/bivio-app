@@ -3,7 +3,7 @@
  * browser: the capitals, the size of what is pressed, large text and the history of the filters.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
-import { expectAccessible, test } from './fixtures';
+import { expectAccessible, test, readTheQuestion } from './fixtures';
 
 const way = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -101,6 +101,7 @@ test.describe('a book in capitals', () => {
     await way(page, 'Ricomincia').click();
     await expect(dialog).toBeVisible();
     expect(await capitalised(dialog)).toEqual([]);
+    await readTheQuestion(page);
     await cancel(page).click();
 
     await forGrownUps(page, 'Salvataggi');
@@ -168,6 +169,7 @@ test.describe('a picture book', () => {
     await expectBigTargets(page, 'actions for grown-ups');
     await way(page, 'Ricomincia').click();
     await expectBigTargets(page, 'confirmation');
+    await readTheQuestion(page);
     await cancel(page).click();
     await forGrownUps(page, 'Salvataggi');
     await expectBigTargets(page, 'saves');
@@ -193,6 +195,7 @@ test.describe('a picture book', () => {
     expect(await capitalised(question)).toEqual([]);
     await expectBigTargets(page, 'question after an ending');
     expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await readTheQuestion(page);
     await way(page, 'Annulla').click();
 
     // The child is asked nothing: the story starts again at once.

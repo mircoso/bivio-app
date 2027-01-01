@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { IMAGE_EXTENSIONS } from '@bivio/engine/check';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,9 +73,9 @@ describe('the head of the page', () => {
 describe('the list of the books for the server', () => {
   const stories = fileURLToPath(new URL('../../../stories', import.meta.url));
   const warned: string[] = [];
-  const emitted = async (publish: boolean, apart?: string) => {
+  const emitted = async (publish: boolean, apart?: string, folder = stories) => {
     const files = new Map<string, string>();
-    const plugin = libraryPlugin([stories], { publish, ...(apart !== undefined && { apart }) });
+    const plugin = libraryPlugin([folder], { publish, ...(apart !== undefined && { apart }) });
     const bundle = plugin.generateBundle as unknown as (this: object) => Promise<void>;
     await bundle.call({
       emitFile: (file: { fileName: string; source: string }) =>
@@ -154,6 +154,23 @@ describe('the list of the books for the server', () => {
     const row = { id: 'cellar-door', state: 'public' } as const;
     expect(compare(index, [row]).problems).toHaveLength(1);
     expect(compare(index, [])).toEqual({ problems: [], notices: [expect.any(String)] });
+  });
+
+  // A folder of stories/ is for everyone without anything said of it: the deploy must hear of it.
+  it('names a folder of stories/ that cannot be read, which stops the deploy', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'bivio-stories-'));
+    mkdirSync(join(root, 'torn'));
+    writeFileSync(join(root, 'torn', 'story.json'), JSON.stringify({ id: 'torn' }));
+
+    const files = await emitted(true, undefined, root).finally(() =>
+      rmSync(root, { recursive: true }),
+    );
+    const index = JSON.parse(files.get('new-books/index.json') ?? '') as BookIndex;
+
+    expect(index.broken).toEqual([
+      { folder: 'torn', id: 'torn', why: expect.stringContaining('titleKey'), draft: false },
+    ]);
+    expect(compare(index, []).problems).toEqual([expect.stringContaining('stories/torn')]);
   });
 
   it('is not made of a book that is in both places', () => {

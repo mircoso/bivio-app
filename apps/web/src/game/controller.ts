@@ -86,6 +86,10 @@ export class GameController {
   // and what it has asked to write and not heard back about. Anything else came from elsewhere.
   private storedGame: string | null = null;
   private readonly writingGames = new Set<string>();
+  // An answer of the store may be shown only if it is to the last reading asked for, and nothing
+  // has been played since it was asked.
+  private readings = 0;
+  private moves = 0;
 
   constructor(
     private readonly book: Book,
@@ -123,16 +127,26 @@ export class GameController {
     return this.writing;
   }
 
+  /**
+   * Reads the book as it is stored. The game shown can be played on meanwhile: an answer that
+   * comes after that, or after the answer to a later reading, is left aside.
+   */
   async open(): Promise<void> {
+    const reading = (this.readings += 1);
+    const moves = this.moves;
     let saved: SavedBook = emptyBook();
+    let read = true;
     try {
       await this.writing;
       saved = await this.store.read(this.book.id);
-      this.mayWrite = true;
     } catch (error) {
       console.error('The saved game cannot be read', error);
-      this.mayWrite = false;
+      read = false;
     }
+    if (reading !== this.readings || moves !== this.moves) {
+      return;
+    }
+    this.mayWrite = read;
     this.storedGame = saved.game;
     this.update({
       loading: false,
@@ -300,6 +314,7 @@ export class GameController {
           return;
         }
         const { state, game, savedAt } = loaded;
+        this.moves += 1;
         this.storedGame = game;
         this.update({
           state,
@@ -426,6 +441,7 @@ export class GameController {
           return;
         }
         const { memory, state, game, started } = forgotten;
+        this.moves += 1;
         this.storedGame = game ?? this.storedGame;
         this.update({
           memory,
@@ -488,6 +504,7 @@ export class GameController {
 
   private keep(state: GameState, step: Snapshot['step']): void {
     const memory = rememberRun(this.current.memory, state);
+    this.moves += 1;
     this.update({ state, memory, step, problem: null, refused: null });
     void this.save(state);
   }

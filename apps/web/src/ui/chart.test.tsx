@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../saves/store';
 import { townCatalogue } from '../testing/town';
 import { App } from './App';
+import { readTheQuestion } from '../testing/question';
 
 const catalogue = townCatalogue();
 
@@ -22,6 +23,10 @@ async function reading() {
   await user.click(await screen.findByRole('button', { name: 'Comincia a leggere' }));
   const go = async (...labels: string[]) => {
     for (const name of labels) {
+      // The answer to a question, which is read first.
+      if (name === 'Ricomincia e tieni le scoperte') {
+        await readTheQuestion();
+      }
       await user.click(screen.getByRole('button', { name }));
     }
   };

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { bookEntry, expectAccessible, Reading, test, ui } from './fixtures';
+import { bookEntry, expectAccessible, Reading, test, ui, readTheQuestion } from './fixtures';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} colours`, () => {
@@ -33,6 +33,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       await page.getByRole('button', { name: ui.it.restart }).click();
       await expectAccessible(page, 'confirmation');
+      await readTheQuestion(page);
       await page.getByRole('button', { name: ui.it.keep }).click();
 
       await reading.play('down shed oil matches back boiler oil attack');

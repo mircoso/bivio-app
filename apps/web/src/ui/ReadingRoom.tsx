@@ -192,8 +192,13 @@ export function ReadingRoom({
 
   /** Goes back into the game in progress, as it is stored now. */
   const resume = async () => {
+    const asked = window.location.hash;
     if (!controller.snapshot().notSaved) {
       await controller.open();
+    }
+    // A reader who has left while it was being read is not brought back.
+    if (window.location.hash !== asked) {
+      return;
     }
     acted.current = true;
     navigate(readLink(book.id));

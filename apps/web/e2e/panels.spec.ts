@@ -12,6 +12,7 @@ import {
   TO_THE_BLOOM,
   ui,
   keepDiscoveries,
+  readTheQuestion,
 } from './fixtures';
 import { startSite } from './site';
 
@@ -138,6 +139,7 @@ test('a save is taken up again as it was, after the app is closed', async ({ pag
   await again.goto(`./?seed=5${ABOUT}`);
   await button(again, 'Salvataggi').click();
   await button(again, 'Carica “Prima della lanterna”').click();
+  await readTheQuestion(again);
   await again
     .getByRole('dialog', { name: /Caricare/ })
     .getByRole('button', { name: 'Carica' })
@@ -160,6 +162,7 @@ test('what a game finds opens a way in the next, and is remembered until forgott
   await expect(found(page)).not.toContainText('lettera');
 
   await button(page, ui.it.start).click();
+  await readTheQuestion(page);
   await keepDiscoveries(page).click();
   const second = new Reading(page, 'it', 5);
   second.remember({ endings: ['leaves'] });
@@ -171,6 +174,7 @@ test('what a game finds opens a way in the next, and is remembered until forgott
   await expect(found(page).getByRole('heading', { name: 'Segreti' })).toBeVisible();
 
   await button(page, 'Dimentica tutto').click();
+  await readTheQuestion(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Dimentica', exact: true }).click();
 
   await expect(found(page)).not.toContainText(leaves);

@@ -6,6 +6,7 @@ import { loadCatalogue } from '../books/catalogue';
 import { memoryStore, type SaveStore } from '../saves/store';
 import { english, italian, modules, story } from '../testing/book';
 import { App } from './App';
+import { readTheQuestion } from '../testing/question';
 
 const colours = (ink: string) => ({
   paper: '#ffffff',
@@ -126,6 +127,7 @@ describe('the map', () => {
     await user.click(button('Ricomincia'));
     await shortcut();
     expect(maps()).toHaveLength(0);
+    await readTheQuestion();
     await user.click(button('Continua a leggere'));
 
     await shortcut();
@@ -187,9 +189,11 @@ describe('the saves', () => {
     await user.click(button('Salvataggi'));
 
     await user.click(await findButton('Carica “Atrio”'));
+    await readTheQuestion();
     await user.click(within(dialog('Caricare “Atrio”?')).getByRole('button', { name: 'Annulla' }));
     expect(panel()).toBeDefined();
     await user.click(button('Carica “Atrio”'));
+    await readTheQuestion();
     await user.click(within(dialog('Caricare “Atrio”?')).getByRole('button', { name: 'Carica' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -232,9 +236,11 @@ describe('the saves', () => {
     const question = dialog('Caricare “Atrio”?');
     expect(question.textContent).toContain(said);
     expect(question.textContent).toContain('andrà persa');
+    await readTheQuestion();
     await again.user.click(within(question).getByRole('button', { name: 'Annulla' }));
     expect((await store.read('sample')).game).toBe(spoilt);
     await again.user.click(button('Carica “Atrio”'));
+    await readTheQuestion();
     await again.user.click(
       within(dialog('Caricare “Atrio”?')).getByRole('button', { name: 'Carica' }),
     );
@@ -250,6 +256,7 @@ describe('the saves', () => {
 
     await save(user, 'prima    della ');
 
+    await readTheQuestion();
     await user.click(
       within(await waitFor(() => dialog('Sostituire “Prima della”?'))).getByRole('button', {
         name: 'Sostituisci',
@@ -266,6 +273,7 @@ describe('the saves', () => {
     await waitFor(saves);
     await save(user, 'uno');
 
+    await readTheQuestion();
     await user.click(
       within(await waitFor(() => dialog('Sostituire “Uno”?'))).getByRole('button', {
         name: 'Sostituisci',
@@ -274,6 +282,7 @@ describe('the saves', () => {
     await waitFor(() => expect(saves()).toHaveLength(1));
 
     await user.click(await findButton('Elimina “uno”'));
+    await readTheQuestion();
     await user.click(within(dialog('Eliminare “uno”?')).getByRole('button', { name: 'Elimina' }));
 
     expect(await within(panel()).findByText('Nessun salvataggio.')).toBeDefined();
@@ -364,6 +373,7 @@ describe('what has been found', () => {
     );
     expect(view().textContent).toContain('Perso');
     await again.user.click(button('Dimentica tutto'));
+    await readTheQuestion();
     await again.user.click(
       within(dialog('Dimenticare quello che hai trovato?')).getByRole('button', {
         name: 'Dimentica',

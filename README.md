@@ -341,7 +341,8 @@ runs it on every draft, and the page says of one that does not pass that it cann
 **When `npm run deploy` stops for a book.** Nothing is published if readers would lose a book that is for
 everyone: a published draft that no longer passes its checks, a folder that can no longer be read as a
 book, a book published from the page whose folder is gone. It says which one, and why. Correct it, or
-withdraw it first from the page of the site as it is. A folder of `drafts/` that cannot be read, of a book
+withdraw it first from the page of the site as it is. A folder that repeats the id of another book, or
+that was never on the site, is corrected or moved away: there is nothing of its own to withdraw. A folder of `drafts/` that cannot be read, of a book
 never published or withdrawn, stops nothing: it is left out, of the moderation page too, and the command
 says so with the reason. A file that is not valid JSON always stops the build.
 

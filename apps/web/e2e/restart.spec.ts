@@ -1,6 +1,6 @@
 /** Starting a book again from the reading: keeping what was found, or from nothing. */
 import { expect, type Page } from '@playwright/test';
-import { expectAccessible, READ, Reading, tabTo, test, ui } from './fixtures';
+import { expectAccessible, READ, Reading, tabTo, test, ui, readTheQuestion } from './fixtures';
 
 const FROM_NOTHING = { it: 'Ricomincia da zero', en: 'Start from nothing' };
 const KEEPING = {
@@ -78,6 +78,7 @@ test.describe('keeping what was found', () => {
     const first = await walked(reading);
 
     await page.getByRole('button', { name: ui.it.restart, exact: true }).click();
+    await readTheQuestion(page);
     await page.getByRole('dialog').getByRole('button', { name: KEEPING.it }).click();
 
     const fresh = new Reading(page, 'it', 5);

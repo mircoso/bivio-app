@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { memoryStore } from '../saves/store';
 import { townCatalogue } from '../testing/town';
 import { App } from './App';
+import { readTheQuestion } from '../testing/question';
 
 describe('the map of a book with no areas', () => {
   it('is drawn as it was, with places of this game and of an earlier one', async () => {
@@ -35,6 +36,10 @@ describe('the map of a book with no areas', () => {
       'Leggi il cartello',
       'Mappa',
     ]) {
+      // The answer to a question, which is read first.
+      if (name === 'Ricomincia e tieni le scoperte') {
+        await readTheQuestion();
+      }
       await user.click(screen.getByRole('button', { name }));
     }
 

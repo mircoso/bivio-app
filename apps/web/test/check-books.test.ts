@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import pkg from '../package.json';
 import { check, compare, type Row } from '../scripts/check-books';
+import type { BookIndex } from '../src/books/shared';
 import { draftOf, indexOf } from './worker/index-of';
 
 const index = indexOf({ story: true }, draftOf('draft'), draftOf('rough', false));
@@ -65,6 +66,48 @@ describe('before publishing', () => {
       expect(problems[0]).toMatch(/cannot be read as a book/);
       expect(problems[0]).not.toMatch(/no folder|not in this build/);
       expect(notices).toEqual([]);
+    });
+
+    // What the author can do about it depends on whether the page of the site knows the book.
+    it('of a book published from the page says to correct it or withdraw it', () => {
+      const { problems } = compare(having(true), [{ id: 'torn', state: 'public' }]);
+
+      expect(problems[0]).toMatch(/Correct the folder, or withdraw the book/);
+      expect(problems[0]).not.toMatch(/move it away|never/);
+    });
+
+    it('of stories/ that may never have been on the site says it can be moved away', () => {
+      const { problems } = compare(having(false), []);
+
+      expect(problems[0]).toMatch(/If its book is already on the site[^]*withdraw/);
+      expect(problems[0]).toMatch(/never on the site[^.]*correct the folder or move it away/);
+    });
+
+    it.each<[string, BookIndex, Row[]]>([
+      // A copy left behind: withdrawing would take the good one from the readers.
+      ['a book of stories/', having(true, 'story', 'copy'), [{ id: 'story', state: 'public' }]],
+      ['a published draft', having(true, 'draft', 'copy'), [{ id: 'draft', state: 'public' }]],
+      ['a book nobody has decided of', having(false, 'story', 'copy'), []],
+      ['a book, in a folder that says no id', having(false, '', 'story'), []],
+      [
+        'another folder that cannot be read',
+        {
+          ...index,
+          broken: [
+            { folder: 'torn', id: 'torn', why, draft: false },
+            { folder: 'copy', id: 'torn', why, draft: true },
+          ],
+        },
+        [{ id: 'torn', state: 'public' }],
+      ],
+    ])('with the id of %s never says to withdraw it', (_case, books, rows) => {
+      const { problems } = compare(books, rows);
+
+      expect(problems.length).toBeGreaterThan(0);
+      for (const problem of problems) {
+        expect(problem).toMatch(/same id[^]*Correct the folder or move it away/);
+        expect(problem).not.toMatch(/withdraw/i);
+      }
     });
 
     it.each<[string, ReturnType<typeof having>, Row[]]>([

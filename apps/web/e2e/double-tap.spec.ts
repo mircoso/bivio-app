@@ -127,18 +127,125 @@ for (const [width, height] of PHONES) {
   });
 }
 
-test.describe('letters twice as large on a narrow phone', () => {
-  test.use({ viewport: { width: 320, height: 568 } });
+// As other dialogs: no wider than 28rem, and clear of the edges of a narrow screen.
+for (const [width, height, wide] of [
+  [320, 568, 280],
+  [1280, 800, 448],
+] as const) {
+  test.describe(`a question on a screen ${width} wide`, () => {
+    test.use({ viewport: { width, height } });
 
-  test('the question does not scroll sideways', async ({ page }) => {
+    test(`is ${wide} pixels wide`, async ({ page }) => {
+      await finished(page);
+
+      for (const opener of [ui.it.start, 'Dimentica tutto']) {
+        await button(page, opener).click();
+        const box = await page.getByRole('dialog').boundingBox();
+        expect(box?.width, opener).toBe(wide);
+        await page.keyboard.press('Escape');
+      }
+    });
+  });
+}
+
+/** The words of the question that are drawn on more than one line. */
+const brokenWords = (question: Locator) =>
+  question.evaluate((box) => {
+    const broken: string[] = [];
+    const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+      for (const word of (node.textContent ?? '').matchAll(/\p{L}+/gu)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1) {
+          broken.push(word[0]);
+        }
+      }
+    }
+    return broken;
+  });
+
+for (const [width, height] of PHONES) {
+  test.describe(`letters twice as large, ${width} × ${height}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test('the question neither scrolls sideways nor breaks a word', async ({ page }) => {
+      await finished(page);
+      await page.addStyleTag({ content: 'html { font-size: 200% }' });
+
+      await button(page, ui.it.start).click();
+
+      const question = page.getByRole('dialog');
+      await expect(question).toBeVisible();
+      const sideways = await question.evaluate((box) => box.scrollWidth - box.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+      expect(await brokenWords(question)).toEqual([]);
+    });
+  });
+}
+
+test.describe('a press that is refused', () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+
+  test('leaves Enter on the safe answer', async ({ page }) => {
     await finished(page);
-    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    const before = await savedGame(page, 'glasshouse-night');
+    const point = await under(page, button(page, ui.it.start), FROM_NOTHING);
 
-    await button(page, ui.it.start).click();
+    await page.touchscreen.tap(point.x, point.y);
+    await page.waitForTimeout(80);
+    await page.touchscreen.tap(point.x, point.y);
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Annulla' })).toBeFocused();
+    await page.keyboard.press('Enter');
 
-    const question = page.getByRole('dialog');
-    await expect(question).toBeVisible();
-    const sideways = await question.evaluate((box) => box.scrollWidth - box.clientWidth);
-    expect(sideways).toBeLessThanOrEqual(0);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    expect(await savedGame(page, 'glasshouse-night')).toBe(before);
+  });
+
+  // A mouse that moves between the two presses of a double click, and is slow to let go.
+  test('is refused by when it began, however late it is let go', async ({ page }) => {
+    await finished(page);
+    const before = await savedGame(page, 'glasshouse-night');
+    const point = await under(page, button(page, ui.it.start), FROM_NOTHING);
+
+    await page.mouse.click(point.x, point.y);
+    await page.mouse.move(point.x + 9, point.y);
+    await page.waitForTimeout(150);
+    await page.mouse.down();
+    await page.waitForTimeout(400);
+    await page.mouse.up();
+
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(await savedGame(page, 'glasshouse-night')).toBe(before);
+  });
+
+  // A browser counts up to three taps and then starts again from one.
+  test('counts for nothing, however many follow it', async ({ page }) => {
+    await finished(page);
+    const before = await savedGame(page, 'glasshouse-night');
+    const point = await under(page, button(page, ui.it.start), FROM_NOTHING);
+
+    for (let tap = 0; tap < 8; tap += 1) {
+      await page.touchscreen.tap(point.x, point.y);
+      await page.waitForTimeout(250);
+    }
+
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(await savedGame(page, 'glasshouse-night')).toBe(before);
+  });
+
+  // A mouse that has moved between two clicks has each of them counted as the first.
+  test('is also a second click of a mouse counted as the first', async ({ page }) => {
+    await finished(page);
+    const before = await savedGame(page, 'glasshouse-night');
+    const point = await under(page, button(page, ui.it.start), FROM_NOTHING);
+
+    await page.mouse.click(point.x, point.y);
+    await page.waitForTimeout(100);
+    await page.mouse.click(point.x, point.y);
+
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(await savedGame(page, 'glasshouse-night')).toBe(before);
   });
 });

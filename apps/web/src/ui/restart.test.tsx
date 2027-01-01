@@ -7,6 +7,7 @@ import { loadCatalogue } from '../books/catalogue';
 import { memoryStore, type SaveStore } from '../saves/store';
 import { english, italian, modules, story } from '../testing/book';
 import { App } from './App';
+import { readTheQuestion } from '../testing/question';
 
 const FROM_NOTHING = 'Ricomincia da zero';
 const KEEPING = 'Ricomincia e tieni le scoperte';
@@ -76,6 +77,7 @@ describe('starting again', () => {
     const { user, store } = await inTheHall();
 
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(inDialog(FROM_NOTHING));
 
     expect(await screen.findByRole('textbox', { name: 'La tua risposta' })).toBeTruthy();
@@ -87,6 +89,7 @@ describe('starting again', () => {
     const { user, store } = await inTheHall();
 
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(inDialog(KEEPING));
 
     expect(screen.getByRole('textbox', { name: 'La tua risposta' })).toBeTruthy();
@@ -102,6 +105,7 @@ describe('starting again', () => {
     // There is nothing left to go on reading.
     expect(offered()).toEqual(['Annulla', FROM_NOTHING, KEEPING]);
     expect(dialog().textContent).not.toContain('andrà persa');
+    await readTheQuestion();
     await user.click(inDialog(FROM_NOTHING));
     expect(await screen.findByRole('textbox', { name: 'La tua risposta' })).toBeTruthy();
     expect((await memoryOf(store)).endings).toEqual([]);
@@ -113,6 +117,7 @@ describe('starting again', () => {
     await screen.findByRole('button', { name: 'Continua a leggere' });
 
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(inDialog(FROM_NOTHING));
 
     expect(await screen.findByRole('textbox', { name: 'La tua risposta' })).toBeTruthy();
@@ -127,10 +132,12 @@ describe('starting again', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Comincia a leggere' }));
     expect(offered()).toEqual(['Annulla', FROM_NOTHING, KEEPING]);
+    await readTheQuestion();
     await user.click(inDialog('Annulla'));
     expect(window.location.hash).toBe('#/book/sample');
 
     await user.click(button('Comincia a leggere'));
+    await readTheQuestion();
     await user.click(inDialog(FROM_NOTHING));
     expect(await screen.findByRole('textbox', { name: 'La tua risposta' })).toBeTruthy();
     expect((await memoryOf(store)).endings).toEqual([]);
@@ -150,6 +157,7 @@ describe('starting again', () => {
     };
 
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(inDialog(FROM_NOTHING));
     await act(async () => {
       window.location.hash = '#/';
@@ -162,12 +170,42 @@ describe('starting again', () => {
     expect(window.location.hash).toBe('#/');
   });
 
+  it('does not bring back a reader who has left while the game was being read', async () => {
+    const store = memoryStore();
+    const { user } = await inTheHall(store);
+    await act(async () => {
+      window.location.hash = '#/book/sample';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    const carryOn = await screen.findByRole('button', { name: 'Continua a leggere' });
+    const read = store.read;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    store.read = async (storyId) => {
+      await held;
+      return read(storyId);
+    };
+
+    await user.click(carryOn);
+    await act(async () => {
+      window.location.hash = '#/';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await act(async () => release());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(window.location.hash).toBe('#/');
+  });
+
   it('says when it could not forget, and leaves the game where it was', async () => {
     const store = memoryStore();
     const { user } = await inTheHall(store);
     store.write = () => Promise.reject(new Error('quota'));
 
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(inDialog(FROM_NOTHING));
 
     expect((await screen.findByRole('alert')).textContent).toBe(

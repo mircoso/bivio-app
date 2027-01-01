@@ -8,6 +8,7 @@ import { GameController } from '../game/controller';
 import { memoryStore, type SaveStore } from '../saves/store';
 import { english, italian, modules, sampleBook, story } from '../testing/book';
 import { App } from './App';
+import { readTheQuestion } from '../testing/question';
 
 function catalogue(...extra: ReturnType<typeof modules>[]): Catalogue {
   const all = [modules('sample', story, { it: italian, en: english }), ...extra];
@@ -243,6 +244,7 @@ describe('reading', () => {
 
     expect(line('Hai raggiunto il finale «A casa».')).toBeTruthy();
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(button('Ricomincia e tieni le scoperte'));
 
     expect(screen.getByRole('textbox')).toBeTruthy();
@@ -253,11 +255,13 @@ describe('reading', () => {
 
     await user.click(button('Ricomincia'));
     const dialog = screen.getByRole('dialog', { name: 'Ricominciare?' });
+    await readTheQuestion();
     await user.click(within(dialog).getByRole('button', { name: 'Continua a leggere' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(page().textContent).toContain('Ciao Ada');
 
     await user.click(button('Ricomincia'));
+    await readTheQuestion();
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Ricomincia e tieni le scoperte',
@@ -485,10 +489,12 @@ describe('saved games', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('danneggiata');
     await user.click(button('Comincia una nuova partita'));
     const keep = { name: 'Continua a leggere' };
+    await readTheQuestion();
     await user.click(within(screen.getByRole('dialog')).getByRole('button', keep));
     expect((await store.read('sample')).game).toBe('{');
 
     await user.click(button('Comincia una nuova partita'));
+    await readTheQuestion();
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Ricomincia' }),
     );

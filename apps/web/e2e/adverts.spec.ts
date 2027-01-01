@@ -14,6 +14,7 @@ import {
   TO_THE_BLOOM,
   ui,
   keepDiscoveries,
+  readTheQuestion,
 } from './fixtures';
 import { startSite } from './site';
 
@@ -67,6 +68,7 @@ async function toTheShortEnding(page: Page, address: string, language: 'it' | 'e
       : page.getByRole('button', { name: 'Start again and keep your discoveries' });
   await expect(page.getByRole('article').or(keep)).toBeVisible();
   if (await keep.isVisible()) {
+    await readTheQuestion(page);
     await keep.click();
   }
   await expect(page.getByRole('article')).toContainText(words.page);
