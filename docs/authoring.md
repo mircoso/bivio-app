@@ -781,7 +781,9 @@ opens already in the same game.
 
 A language of a book is one file, named with a valid BCP 47 language tag: `it.json`, `pt-BR.json`,
 `zh-Hant.json`. A file named otherwise (`italian.json`, `pt_BR.json`) is left out and reported.
-Every file must have the same keys: copy the base one and translate its values.
+Every file must have the same keys: copy the base one and translate its values, leaving each
+placeholder (`{name}`) as it is. The tests compare the keys and the placeholders of every book of
+`stories/` and `drafts/` written in more than one language.
 
 The interface of the app (buttons, notices) has its own files, in `apps/web/src/locales`: add one,
 named the same way, to offer the interface in that language. Without it, a book can still be read
