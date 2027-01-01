@@ -26,6 +26,8 @@ test('the whole app is kept at once, and no book nor any picture of one', () => 
     .map((path) => relative(BUILD, path).replaceAll('\\', '/'))
     // The worker itself, and what is for the server: the page for missing files and the headers.
     .filter((path) => !['sw.js', '404.html', '_headers'].includes(path))
+    // What is for search engines.
+    .filter((path) => !['robots.txt', 'sitemap.xml'].includes(path))
     // What the server gives by itself, or to its administrator alone.
     .filter((path) => !path.startsWith('new-books/'))
     // The page of moderation, for the author alone.

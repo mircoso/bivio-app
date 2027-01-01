@@ -94,6 +94,73 @@ describe('the author guide', () => {
   });
 });
 
+describe('the days and the numbers of the guide', () => {
+  /** The first JSON block of the guide that holds some words. */
+  const holding = (words: string) => {
+    const blocks = [...guide.matchAll(/```json\n([\s\S]*?)\n```/g)].map(([, block]) => block ?? '');
+    return JSON.parse(blocks.find((block) => block.includes(words)) ?? 'null') as object;
+  };
+
+  it('are written as the checker asks', () => {
+    const coins = { nameKey: 'coins', initial: 8, max: 500, hideMax: true };
+    const station = {
+      type: 'choices',
+      textKey: 'station',
+      choices: [
+        holding('"showWhen"'),
+        { id: 'late', textKey: 'late', to: 'station', effects: [holding('"advanceTo"')] },
+        {
+          id: 'pay',
+          textKey: 'pay',
+          to: 'station',
+          effects: [{ type: 'setStat', stat: 'coins', value: 7 }],
+        },
+      ],
+    };
+    const story = {
+      formatVersion: 1,
+      id: 'station',
+      baseLanguage: 'en',
+      titleKey: 'title',
+      start: 'name',
+      audience: { minAge: 12 },
+      stats: { coins },
+      variables: { name: { fallbackKey: 'name.nobody' } },
+      calendar: {
+        slots: ['day', 'night'].map((id) => ({ id, nameKey: `time.${id}` })),
+        dayNames: ['day.one', 'day.two'],
+        startDate: '1912-10-12',
+      },
+      endings: { far: { titleKey: 'ending' } },
+      sections: {
+        name: { type: 'input', textKey: 'ask', variable: 'name', next: { to: 'station' } },
+        station,
+        train: { type: 'ending', textKey: 'train', ending: 'far' },
+      },
+    };
+    const texts = {
+      title: 'A station',
+      coins: 'Coins',
+      'name.nobody': 'stranger',
+      'time.day': 'day',
+      'time.night': 'night',
+      'day.one': 'The first day',
+      'day.two': 'The other day',
+      ending: 'Far away',
+      ask: 'What is your name?',
+      station: 'You have {stat:coins} coins left, {name}.',
+      'station.train': 'Take the train',
+      'station.noMoney': 'The train costs 8 coins.',
+      late: 'Sleep until the twelfth day',
+      pay: 'Spend some',
+      train: 'The train leaves.',
+    };
+
+    // Who has spent the money takes no train: the book of the example goes no further.
+    expect(errorsOf(story, texts).map(({ code }) => code)).toEqual(['soft-lock']);
+  });
+});
+
 describe('the book in chapters of the guide', () => {
   it('is sound, and comes to what the guide says', () => {
     const story = example(`${folder}/story.json`) as unknown as Parts;

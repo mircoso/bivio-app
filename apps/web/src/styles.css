@@ -558,6 +558,12 @@ button.way:active::before {
   outline-offset: 0.5rem;
 }
 
+/* The title of the chapter that begins, or the word of the one that ends, over the text. */
+.page .chapter {
+  margin-block-end: 1rem;
+  font-size: var(--head);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .page[data-turned='true'] {
     animation: arrive 180ms ease-out;
@@ -819,6 +825,11 @@ dialog::backdrop {
 
 .reader[data-layout='picture'] .page p {
   margin-block-end: 0.25rem;
+}
+
+.reader[data-layout='picture'] .page .chapter {
+  margin-block-end: 0.25rem;
+  font-size: inherit;
 }
 
 /* A screen tall enough for larger letters under the picture. */

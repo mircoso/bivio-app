@@ -16,4 +16,7 @@ export const OWN_WORDS: Readonly<Record<string, readonly string[]>> = {
   'ui.changes.noteRemoved': ['note'],
   'ui.map.open': [],
   'ui.map.title': [],
+  'ui.chapter.end': [],
+  'ui.chapter.goOn': [],
+  'ui.chapter.stop': [],
 };

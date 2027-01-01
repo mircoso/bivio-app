@@ -95,7 +95,9 @@ const MESSAGES: Record<CheckCode, (details: Details) => string> = {
   'unused-text-key': () => 'no part of the story uses this text',
   'blank-text': () => 'the text is empty',
   'key-set-mismatch': ({ presentIn }) => `missing here but present in: ${presentIn}`,
-  'undeclared-placeholder': ({ name }) => `"{${name}}" matches no declared variable`,
+  'undeclared-placeholder': ({ name }) => `"{${name}}" matches no declared variable, nor a stat`,
+  'placeholder-not-filled': ({ name, usedAt }) =>
+    `"{${name}}" would be shown as it is written: nothing is put in the text of ${usedAt}`,
   'variable-never-set': ({ name }) => `no section asks for the variable "${name}"`,
   'impossible-quantity': ({ item, atLeast, max }) =>
     `asks for ${atLeast} of "${item}", of which no more than ${max} can be carried`,

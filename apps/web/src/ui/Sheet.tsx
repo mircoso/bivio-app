@@ -60,7 +60,7 @@ export function Sheet({ id, open, story, state, text }: SheetProps) {
               <div key={name}>
                 <dt>{words(stat.nameKey)}</dt>
                 <dd>
-                  {stat.max === undefined
+                  {stat.max === undefined || stat.hideMax
                     ? state.stats[name]
                     : t('sheet.statValue', { value: state.stats[name], max: stat.max })}
                 </dd>

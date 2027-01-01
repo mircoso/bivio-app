@@ -29,7 +29,7 @@ import {
   type Page,
 } from './play';
 import type { Span } from './search';
-import { textFindings } from './texts';
+import { statsInTexts, textFindings } from './texts';
 import { themeFindings } from './themes';
 import { triggerFindings } from './triggers';
 import { conditionsOf } from './walk';
@@ -290,7 +290,12 @@ function textsNeverRead(
   return { findings, unknown, total: all.length };
 }
 
-function review(story: Story, walkthroughs: unknown, options: CheckOptions): Played {
+function review(
+  story: Story,
+  locales: BookSource['locales'],
+  walkthroughs: unknown,
+  options: CheckOptions,
+): Played {
   const { seed = 1 } = options;
   const maxStates = Math.min(options.maxStates ?? DEFAULT_MAX_STATES, MOST_STATES);
   const references = findReferenceIssues(story).map(({ code, path, details }) =>
@@ -304,7 +309,7 @@ function review(story: Story, walkthroughs: unknown, options: CheckOptions): Pla
     ...quantityFindings(story),
     ...stepFindings(story),
     ...triggerFindings(story),
-    ...declarationFindings(story),
+    ...declarationFindings(story, statsInTexts(locales)),
     ...themeFindings(story),
     ...mapFindings(story),
   ];
@@ -420,7 +425,7 @@ export function reviewStory(
       report: null,
     };
   }
-  const reviewed = review(parsed.data, walkthroughs, options);
+  const reviewed = review(parsed.data, locales, walkthroughs, options);
   const time = readingTime(parsed.data, locales, reviewed.read);
   return {
     findings: [

@@ -7,7 +7,7 @@ import { carriedIn } from '../chapters';
 import type { Condition, Story } from '../schema';
 import type { GameMemory, GameState } from '../state';
 import { liveness, type Live } from './liveness';
-import { slotOf, timeTriggersOf } from '../time';
+import { momentOf, timeTriggersOf } from '../time';
 import { timeline } from './timeline';
 import { effectsOf, rulesOf } from './walk';
 
@@ -48,12 +48,18 @@ const edges = ({
   atMost?: number | undefined;
 }) => [...(atLeast === undefined ? [] : [atLeast]), ...(atMost === undefined ? [] : [atMost + 1])];
 
-/** The thresholds on the calendar as conditions, so that the moments they tell apart are kept. */
+/**
+ * The moments the thresholds on the calendar wait for, and those the time is made to go on to, as
+ * conditions: whether each has come is kept, since what happens depends on it.
+ */
 function timeConditions(story: Story): Condition[] {
   const slots = story.calendar?.slots ?? [];
-  return timeTriggersOf(story).map((trigger): Condition => {
-    const { day } = trigger.atLeast;
-    const first = slotOf(story, trigger);
+  const moments = [
+    ...timeTriggersOf(story).map(({ atLeast }) => atLeast),
+    ...effectsOf(story).flatMap((effect) => (effect.type === 'advanceTo' ? [effect] : [])),
+  ];
+  return moments.map((moment): Condition => {
+    const { day, slot: first } = momentOf(story, moment);
     if (first === 0) {
       return { type: 'day', atLeast: day };
     }

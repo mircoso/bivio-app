@@ -51,6 +51,19 @@ describe('the file of a book', () => {
   });
 });
 
+describe('what a book needs of the app', () => {
+  const needing = (...needs: string[]) =>
+    bookFromPackage({ ...content(), story: { ...story, needs } }, 'sample');
+
+  it('is no part of the story when this app has it', () => {
+    expect(needing('stats-in-texts').story).toEqual(bookFromPackage(content(), 'sample').story);
+  });
+
+  it('refuses the book when it is something only a newer app has', () => {
+    expect(() => needing('stats-in-texts', 'songs')).toThrow(/needs/);
+  });
+});
+
 describe('the plan of a map', () => {
   const mapped = {
     ...story,

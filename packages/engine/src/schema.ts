@@ -2,8 +2,9 @@
  * Story format, version 1. `story.json` holds the structure and refers to every text by key;
  * `locales/<language>.json` holds the texts. Objects are strict so that typos are reported.
  *
- * In a locale text, `{name}` stands for what the reader answered for the story variable `name`;
- * braces around anything else are ordinary text. See `fillPlaceholders`.
+ * In a locale text, `{name}` stands for what the reader answered for the story variable `name`, and
+ * `{stat:name}` for the value of the stat `name`; braces around anything else are ordinary text.
+ * See `textValues`.
  */
 import { z } from 'zod';
 import { GENRES } from './genres';
@@ -91,6 +92,9 @@ const condition: z.ZodType<Condition> = z.lazy(() =>
  * at before any of its effects is applied, so what an effect changes is not seen by the `when` of
  * the others of the same list; those that hold are then applied in the declared order. The list of
  * `onEnter` is a later one: it sees what the way taken has changed.
+ *
+ * `advanceTo` lets the time pass until a moment, the first slot of the day unless one is named. Time
+ * never goes back: when that moment has come already, nothing happens.
  */
 const when = condition.optional();
 const effect = z.discriminatedUnion('type', [
@@ -102,6 +106,12 @@ const effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('removeKeyword'), keyword: id, when }),
   z.strictObject({ type: z.literal('discoverSecret'), secret: id, when }),
   z.strictObject({ type: z.literal('advanceTime'), slots: positive.max(1000).default(1), when }),
+  z.strictObject({
+    type: z.literal('advanceTo'),
+    day: positive.max(10_000),
+    slot: id.optional(),
+    when,
+  }),
 ]);
 
 const effects = z.array(effect).default([]);
@@ -113,6 +123,9 @@ const choice = z.strictObject({
   id,
   textKey,
   to: id,
+  /** While it is false the choice is not there: not seen, and not to be taken. */
+  showWhen: condition.optional(),
+  /** While it is false a choice that is there is closed. */
   when: condition.optional(),
   /** What the reader sees while `when` is false: a locked choice, or nothing. */
   ifLocked: z.enum(['show', 'hide']).default('show'),
@@ -226,12 +239,15 @@ const stat = z
     initial: integer,
     min: integer.default(0),
     max: integer.optional(),
+    /** The sheet gives the value alone, not out of how many: for a maximum that means nothing. */
+    hideMax: z.boolean().optional(),
     /** Not to be shown to the reader; conditions and effects use it like any other stat. */
     hidden: z.boolean().default(false),
     /** In the order they are served: the rules are on `trigger`. */
     triggers: z.array(trigger).default([]),
   })
   .refine((value) => value.max === undefined || value.max >= value.min, 'max is below min')
+  .refine((value) => !value.hideMax || value.max !== undefined, 'hideMax without a max')
   .refine(
     (value) => value.initial >= value.min && value.initial <= (value.max ?? value.initial),
     'initial is out of bounds',
@@ -255,9 +271,19 @@ const timeTrigger = z.strictObject({
 });
 export type TimeTrigger = z.output<typeof timeTrigger>;
 
-/** Days split into a fixed number of slots; time only moves through `advanceTime`. */
+/** Days split into a fixed number of slots; time only moves through `advanceTime` and `advanceTo`. */
 const calendar = z.strictObject({
   slots: z.array(z.strictObject({ id, nameKey: textKey })).min(1),
+  /**
+   * What the days are called, from the first on, in place of their number. After the last name
+   * comes the first again, as in a week.
+   */
+  dayNames: z.array(textKey).min(1).optional(),
+  /**
+   * The date of the first day, such as `1912-10-12`. Days are then shown by their date, without the
+   * year; the names of `dayNames`, where given, take the place of those of the week.
+   */
+  startDate: z.iso.date().optional(),
   triggers: z.array(timeTrigger).default([]),
 });
 
@@ -470,8 +496,19 @@ export const storySchema = z.strictObject({
    * others stay out of sight, and a locked choice never names any of them.
    */
   keywordNames: z.record(id, textKey).default({}),
-  /** Text the reader chooses, such as the name of the protagonist. */
-  variables: z.record(id, z.strictObject({ maxLength: positive.max(200).default(40) })).default({}),
+  /**
+   * Text the reader chooses, such as the name of the protagonist. With a `fallbackKey` they may
+   * leave it empty, and the texts say those words instead for as long as there is no answer.
+   */
+  variables: z
+    .record(
+      id,
+      z.strictObject({
+        maxLength: positive.max(200).default(40),
+        fallbackKey: textKey.optional(),
+      }),
+    )
+    .default({}),
   /**
    * Headings for the choices of a page, shown in this order. Choices in no group come before them,
    * and a group with no choice to show is left out.

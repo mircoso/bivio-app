@@ -461,3 +461,60 @@ export function randomStoryWithNumbers(seed: number, inChapters: boolean): Json 
   }
   return story;
 }
+
+/**
+ * Any of the stories above with what came after it: choices hidden for a reason of their own, and
+ * time that goes on to a given moment in place of some of the slots it let pass.
+ */
+export function withLaterAdditions(story: Json, seed: number): Json {
+  const random = source(seed ^ 0x1a7e);
+  const names = Object.keys(story.sections as Json);
+  const stats = Object.keys(story.stats as Json);
+  const moment = () => ({
+    day: 1 + random.next(4),
+    ...(random.chance(60) && { slot: random.pick(['am', 'pm']) }),
+  });
+  const shown = (): Json => {
+    const one = random.pick<Json>([
+      { type: 'timeSlot', slot: random.pick(['am', 'pm']) },
+      { type: 'day', atLeast: 1 + random.next(4) },
+      { type: 'day', atMost: 1 + random.next(3) },
+      { type: 'firstVisit' },
+      { type: 'keyword', keyword: random.pick(['k', 'w']) },
+      { type: 'item', item: random.pick(['lamp', 'key']) },
+      { type: 'visited', section: random.pick(names) },
+      { type: 'stat', stat: random.pick(stats), atLeast: random.next(4) },
+    ]);
+    return random.chance(30) ? { type: 'not', condition: one } : one;
+  };
+  const effects = (list: unknown): Json[] =>
+    ((list as Json[] | undefined) ?? []).map((effect) =>
+      effect.type === 'advanceTime' && random.chance(60)
+        ? {
+            type: 'advanceTo',
+            ...moment(),
+            ...(effect.when !== undefined && { when: effect.when }),
+          }
+        : effect,
+    );
+
+  for (const section of Object.values(story.sections as Record<string, Json>)) {
+    section.onEnter = effects(section.onEnter);
+    const choices = (section.choices as Json[] | undefined) ?? [];
+    const ways = ['success', 'failure', 'victory', 'defeat', 'flee'].map((way) => section[way]);
+    for (const way of [...choices, ...ways]) {
+      if (way) {
+        (way as Json).effects = effects((way as Json).effects);
+      }
+    }
+    choices.forEach((choice, i) => {
+      if (random.chance(i > 0 ? 40 : 10)) {
+        choice.showWhen = shown();
+      }
+      if (choice.showWhen && random.chance(50)) {
+        choice.lockedTextKey = 't';
+      }
+    });
+  }
+  return story;
+}

@@ -160,8 +160,8 @@ them by key, and every language gives the text of each key.
 | `stats`                      | Numbers the rules read and change (see below)                            |
 | `items`                      | What can be carried: `nameKey`, and `max` for the most                   |
 | `keywords`, `keywordNames`   | Flags; only those with a text in `keywordNames` are shown to the reader  |
-| `variables`                  | Text the reader types, such as a name: `maxLength`                       |
-| `calendar`                   | `slots` of a day and `triggers`; time moves only with `advanceTime`      |
+| `variables`                  | Text the reader types, such as a name: `maxLength`, `fallbackKey`        |
+| `calendar`                   | `slots` of a day, names and date of the days, `triggers` (see below)     |
 | `combat`                     | The rules of every fight: the stats used, the dice, the damage           |
 | `moods`, `themes`            | Atmospheres, and their colours                                           |
 | `groups`                     | Headings for the choices of a page (see below)                           |
@@ -234,6 +234,8 @@ as the app says it. One language with such a key asks it of all of them.
 | `ui.changes.gained`, `.lost`           | one thing got or lost              | `{name}` |
 | `ui.changes.noteAdded`, `.noteRemoved` | a note added or struck             | `{note}` |
 | `ui.map.open`, `ui.map.title`          | the map                            |          |
+| `ui.chapter.end`                       | the words where a chapter ends     |          |
+| `ui.chapter.goOn`, `.stop`             | the two ways on from there         |          |
 
 An app installed before these fields existed keeps reading the book: the published file keeps them
 apart from the story.
@@ -272,19 +274,34 @@ paragraphs, each shown while its condition holds. It may also have `titleKey` (t
 place on the map; without one the map shows a number), `mood`, `image` and `onEnter` (effects
 applied on arriving).
 
-| `type`    | What the reader does   | Fields                                                       |
-| --------- | ---------------------- | ------------------------------------------------------------ |
-| `choices` | Picks a way            | `choices`: `id`, `textKey`, `to`, `when`, `effects`, `group` |
-| `check`   | Rolls the dice         | `check`, `success`, `failure`                                |
-| `combat`  | Fights round by round  | `enemy`, `victory`, `defeat`, optionally `flee`              |
-| `input`   | Types an answer        | `variable`, `next`                                           |
-| `ending`  | Nothing: the game ends | `ending`                                                     |
+| `type`    | What the reader does   | Fields                                                                   |
+| --------- | ---------------------- | ------------------------------------------------------------------------ |
+| `choices` | Picks a way            | `choices`: `id`, `textKey`, `to`, `showWhen`, `when`, `effects`, `group` |
+| `check`   | Rolls the dice         | `check`, `success`, `failure`                                            |
+| `combat`  | Fights round by round  | `enemy`, `victory`, `defeat`, optionally `flee`                          |
+| `input`   | Types an answer        | `variable`, `next`                                                       |
+| `ending`  | Nothing: the game ends | `ending`                                                                 |
 
 `success`, `failure`, `victory`, `defeat`, `flee` and `next` are `{ "to": "section", "effects": [] }`.
 
 A choice whose `when` does not hold is shown locked, with its `lockedTextKey` if it has one, unless
 it says `"ifLocked": "hide"`. Make sure every section keeps at least one choice open: `story-check`
 reports a place where all can be locked.
+
+A choice can also have a `showWhen`: while that does not hold it is not there at all, whatever `when`
+says. So one way can be hidden for a reason and closed for another: the train is there from Friday
+on, and then costs 8 coins.
+
+```json
+{
+  "id": "train",
+  "textKey": "station.train",
+  "to": "train",
+  "showWhen": { "type": "day", "atLeast": 5 },
+  "when": { "type": "stat", "stat": "coins", "atLeast": 8 },
+  "lockedTextKey": "station.noMoney"
+}
+```
 
 A check is either `{ "rule": "roll-under", "dice", "stat", "modifier" }` (success when dice plus
 modifier do not exceed the stat) or `{ "rule": "roll-over", "dice", "difficulty", "stat" }`
@@ -298,7 +315,8 @@ one or carried), `firstVisit`, `day`, `timeSlot`, and across games `firstVisitEv
 `endingReached`, `lastEnding`, `endingsReached` (`atLeast`) and `secretDiscovered`.
 
 Effects: `changeStat` (`by`), `setStat` (`value`), `addItem` / `removeItem` (`quantity`),
-`addKeyword` / `removeKeyword`, `discoverSecret`, `advanceTime` (`slots`).
+`addKeyword` / `removeKeyword`, `discoverSecret`, `advanceTime` (`slots`), `advanceTo` (`day`,
+`slot`).
 
 Any effect may have a `when`, and is then applied only if it holds:
 
@@ -311,7 +329,24 @@ The `when` of a whole list of effects (of a choice, of an outcome, of `onEnter`)
 others in the same list. So two effects with opposite conditions never both apply. The list of
 `onEnter` comes later and does see what the way taken has changed.
 
-In a text, `{name}` is replaced by what the reader answered for the variable `name`.
+### Names and numbers in the texts
+
+In a text, `{name}` is replaced by what the reader answered for the variable `name`, and
+`{stat:coins}` by the value of the stat `coins` at that moment: "You have {stat:coins} coins left."
+The number is written as the sheet writes it. A hidden stat can be told too: it is for the book to say.
+
+- They are filled in the pages, in the ways and the reasons they are closed for, in the headings of
+  the groups, in the titles of places and chapters, and in the descriptions of scenes and of the map.
+  Anywhere else (the title of the book, the names of stats, items, endings, days, and the words of the
+  app said in the book's own way, such as `ui.chapter.end`, beyond the gaps they have) the text is
+  shown as it is written: there `placeholder-not-filled` is an error.
+- `undeclared-placeholder` (error): no variable or stat has that name, or the braces are written
+  otherwise, as in `{stat: coins}`.
+- With a `fallbackKey` the reader may leave the answer empty, and the texts say those words instead:
+  `"variables": { "name": { "fallbackKey": "name.nobody" } }`. Choose words that read well wherever the
+  name stands. In a walkthrough, `"answer:"` gives no answer.
+- An app installed before `{stat:…}` existed cannot write the number. As with a field it does not know,
+  it asks to be updated before opening the book: the build sees to it.
 
 ### The first visit of a place
 
@@ -352,7 +387,9 @@ page (all its choices hidden) is left out there.
 
 ### Stats and thresholds
 
-A stat has `nameKey`, `initial`, `min` (0), optionally `max`, `hidden` and `triggers`. A trigger
+A stat has `nameKey`, `initial`, `min` (0), optionally `max`, `hideMax`, `hidden` and `triggers`. The
+sheet says "7 of 10"; with `"hideMax": true` it says "7", for a maximum that is there only for the
+checker, as that of money. A trigger
 sends the reader to a section while the stat is in a range:
 
 ```json
@@ -428,9 +465,27 @@ with a choice leading to `guard` and the new texts.
 | `combat.damageToPlayer`             | Health the reader loses when the enemy's total is higher                 |
 | `enemy.nameKey`, `attack`, `health` | The enemy of one combat section: name, what it adds, what it starts with |
 | `calendar.slots`                    | The parts of a day in order, each with `id` and `nameKey`                |
+| `calendar.dayNames`                 | Optional: text keys, what the days are called from the first on          |
+| `calendar.startDate`                | Optional: the date of day 1, as `1912-10-12`                             |
 
 Days start at 1. `advanceTime` moves on by one slot, or by `slots`; past the last one a new day
 begins. The conditions `day` (`atLeast`, `atMost`) and `timeSlot` (`slot`) read the time.
+
+`advanceTo` goes on to a given moment, however long it takes, and to the first slot of the day if it
+names none:
+
+```json
+{ "type": "advanceTo", "day": 12, "slot": "night" }
+```
+
+It never goes back: where that moment has already come, nothing happens. The thresholds on the
+calendar it goes past are served one at a time in the order written, as after any other advance.
+
+Without more, the app says "Day 3". With `startDate` it says the date in the language of the book,
+without the year: "Monday 14 October". With `dayNames` it says the names, and begins again from the first
+after the last one, so seven names make a week. With both, the name takes the place of the day of the
+week. The conditions go on counting the days from 1. A locked way that asks for a day by a name that
+comes back gives its number too.
 
 ### Thresholds on the calendar
 
@@ -567,6 +622,19 @@ nothing changes: a book is then one piece.
 - `carries` is what comes **into** the chapter, whichever one the reader comes from. All of it is
   optional; the first chapter carries nothing.
 - A chapter may have endings of its own.
+
+### What the reader sees
+
+- The title of the chapter stands over the text of its `start`, the first chapter included, until the
+  reader goes on from there.
+- Where a chapter ends and the book goes on there is a pause: that the chapter is over, that the game
+  is saved, and two ways, going on or stopping for today. Dice and changes of the last step are said
+  there; what the next chapter does not carry goes without a word, so let the text tell of it. In the
+  picture layout the pause keeps the last picture, with two short lines. The words can be
+  [the book's own](#the-books-own-words-for-the-app).
+- Who stops, or closes the app, finds the first page of the new chapter when they come back.
+- The page of the book and the saves say which chapter a game is in: a title is read before the
+  chapter is, so do not give anything away in it.
 
 ### What crosses a boundary
 
@@ -754,8 +822,8 @@ Besides the ways that chapters forbid:
 
 - `not-carried` (error): a condition, a check, a fight, a threshold or a `{name}` in a text asks about
   something an earlier chapter changed, that has not crossed, and that nothing in the chapter can have
-  set by then. It would always be as when a game starts. A text is also the description of a picture
-  and the heading of a group. The same goes for `visited` with a section of another chapter that is not
+  set by then. It would always be as when a game starts. A `{stat:name}` counts too. A text is also the
+  description of a picture, the heading of a group and the title of the chapter. The same goes for `visited` with a section of another chapter that is not
   carried.
 - `may-not-be-carried` (warning): something in the chapter sets it, but not on every way there.
   Also: an item taken away that cannot be there, and what the map goes on saying of a chapter once
@@ -1061,7 +1129,9 @@ limit does not.
 Where stats have many values together, each state is gone through again and again, and takes more
 room. So there are two more limits: on **the work**, a few minutes for a million states and in
 proportion for more, and on **the memory** of the values and of the ways between the states, 2 GB
-besides the states themselves. An exploration that goes past one of them stops there and is
+besides the states themselves. They hold for **each chapter**, each time it is gone through again, and
+once more for the texts never read: many heavy chapters can take many times those minutes. An
+exploration that goes past one of them stops there and is
 `INCOMPLETE` like any other; the warning says whether it was for the time or for the memory, and
 names the stats. Give them a smaller `max`, or cut the book into chapters. With books made to ask
 for the most, the command took up to 4 GB in all with the limit of 1,000,000 states, and up to 5 GB

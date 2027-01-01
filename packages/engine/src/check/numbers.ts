@@ -16,7 +16,7 @@ import type { Condition, Effect, Story } from '../schema';
 import type { GameState } from '../state';
 import type { StatQuestions, TextCondition } from './abstraction';
 import { highest, lowest } from './dice';
-import { effectsOf } from './walk';
+import { conditionsOfChoice, effectsOf } from './walk';
 
 /**
  * The most combinations of values there may be: each state takes a bit for each of them. The stats
@@ -217,7 +217,7 @@ export function numbers(
         .filter((text) => text.section === name)
         .flatMap(({ condition }) => questionsIn(condition));
       if (section.type === 'choices') {
-        asked.push(...section.choices.flatMap(({ when }) => questionsIn(when)));
+        asked.push(...section.choices.flatMap(conditionsOfChoice).flatMap(questionsIn));
       } else if (section.type === 'check') {
         const { check } = section;
         const stat = check.stat === undefined ? undefined : places.get(check.stat);

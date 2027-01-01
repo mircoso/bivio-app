@@ -4,6 +4,7 @@
  */
 import {
   chartOf,
+  textValues,
   type ChartArea,
   type ChartPoint,
   type ChartWay,
@@ -41,16 +42,17 @@ export function chartData(book: Book, state: GameState, text: BookText): ChartDa
     return null;
   }
   const { src, altKey, width, height } = chart.image;
+  const values = textValues(book.story, state, text);
   return {
-    image: { address: book.images.get(src), alt: text(altKey, state.variables), width, height },
+    image: { address: book.images.get(src), alt: text(altKey, values), width, height },
     places: chart.points.map(({ nameKey, ...point }) => ({
-      name: text(nameKey, state.variables),
+      name: text(nameKey, values),
       ...point,
     })),
     routes: chart.ways.map(({ ends: [from, to], ...way }) => ({ from, to, ...way })),
     ...(chart.areas && {
       areas: chart.areas.map(({ nameKey, ...area }) => ({
-        ...(nameKey !== undefined && { name: text(nameKey, state.variables) }),
+        ...(nameKey !== undefined && { name: text(nameKey, values) }),
         ...area,
       })),
     }),

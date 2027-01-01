@@ -160,7 +160,11 @@ export function Library(props: LibraryProps) {
   const firstFilter = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
-    document.title = t('app.name');
+    // The page may already say more after the name (`build/seo.ts`): search engines read it here.
+    const name = t('app.name');
+    if (!document.title.startsWith(name)) {
+      document.title = name;
+    }
   });
 
   const entries = onPage(books, page).map((book) => (

@@ -11,10 +11,11 @@ export interface PictureProps {
   picture: Declared | undefined;
   kind: keyof typeof SIZES;
   text: BookText;
-  variables?: Readonly<Record<string, string>>;
+  /** What its words are filled with. */
+  values?: Readonly<Record<string, string>>;
 }
 
-export function Picture({ book, picture, kind, text, variables }: PictureProps) {
+export function Picture({ book, picture, kind, text, values }: PictureProps) {
   const { marks } = useBookWords(text);
   const address = picture && book.images.get(picture.src);
   if (!picture || address === undefined) {
@@ -27,7 +28,7 @@ export function Picture({ book, picture, kind, text, variables }: PictureProps) 
       key={address}
       className={`picture ${kind}`}
       src={address}
-      alt={text(picture.altKey, variables)}
+      alt={text(picture.altKey, values)}
       {...marks}
       width={width}
       height={height}

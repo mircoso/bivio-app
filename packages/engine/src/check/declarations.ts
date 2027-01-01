@@ -1,11 +1,14 @@
-/** What the story declares and never uses. */
+/** What the story declares and never uses: `shown` are the stats its texts say the value of. */
 import type { Story } from '../schema';
 import { finding, type CheckFinding } from './findings';
 import { conditionsOf, effectsOf } from './walk';
 
-export function declarationFindings(story: Story): CheckFinding[] {
+export function declarationFindings(
+  story: Story,
+  shown: ReadonlySet<string> = new Set(),
+): CheckFinding[] {
   const sections = Object.values(story.sections);
-  const stats = new Set<string>();
+  const stats = new Set<string>(shown);
   const items = new Set<string>();
   const keywords = new Set<string>();
   const endings = new Set<string>();

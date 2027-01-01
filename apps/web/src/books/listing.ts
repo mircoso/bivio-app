@@ -43,8 +43,8 @@ export interface Catalogue {
 }
 
 export interface BookText {
-  /** The text of a key, with the answers of the reader in place of their placeholders. */
-  (key: string, variables?: Readonly<Record<string, string>>): string;
+  /** The text of a key, with what the game gives in place of its placeholders: `textValues`. */
+  (key: string, values?: Readonly<Record<string, string>>): string;
   /** The language the texts are really in. */
   language: string;
 }
@@ -57,7 +57,7 @@ export function bookText(
   const chosen = matchLanguage(language, book.languages) ?? book.story.baseLanguage;
   const texts = book.locales.get(chosen) ?? {};
   const base = book.locales.get(book.story.baseLanguage) ?? {};
-  const text = (key: string, variables: Readonly<Record<string, string>> = {}) =>
-    fillPlaceholders(texts[key] ?? base[key] ?? '', variables);
+  const text = (key: string, values: Readonly<Record<string, string>> = {}) =>
+    fillPlaceholders(texts[key] ?? base[key] ?? '', values);
   return Object.assign(text, { language: chosen });
 }

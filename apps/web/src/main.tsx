@@ -150,6 +150,9 @@ if (import.meta.env.VITE_BUILD_ID) {
   document.documentElement.dataset.build = import.meta.env.VITE_BUILD_ID;
 }
 
+// The page of a book in one language (`build/seo.ts`) starts in it, unless the reader has chosen.
+const { pageLang } = document.documentElement.dataset;
+
 createRoot(container).render(
   <StrictMode>
     <App
@@ -157,7 +160,7 @@ createRoot(container).render(
       shelf={shelf}
       openStore={openStore}
       newSeed={newSeed}
-      preferredLanguages={navigator.languages}
+      preferredLanguages={pageLang ? [pageLang, ...navigator.languages] : navigator.languages}
       updates={updates}
       install={install}
       donation={donation}

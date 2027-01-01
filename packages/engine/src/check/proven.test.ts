@@ -283,6 +283,46 @@ describe('a text that no game can show', () => {
     expect(given).not.toContain('walkthrough-failed');
   });
 
+  // The same of a secret, and of a page an earlier game has seen: who wrote the walkthrough says so.
+  it('takes no secret nor page given to a walkthrough for one that games find', () => {
+    const read = (when: Json) => ({
+      textKey: undefined,
+      body: [{ textKey: 't' }, { textKey: 't', when }],
+    });
+    const secret = { type: 'secretDiscovered', secret: 'map' };
+    const learn = { type: 'discoverSecret', secret: 'map' };
+    const walked = (raw: Json, walk: Json) => {
+      const walkthroughs = { walkthroughs: [{ name: 'w', reach: { ending: 'victory' }, ...walk }] };
+      return reviewStory({ story: raw, locales: { it: {} }, walkthroughs }).findings.map(
+        ({ code }) => code,
+      );
+    };
+    const expectUnread = (raw: Json, walk: Json) => {
+      const codes = walked(raw, walk);
+      expect(codes).toContain('text-never-read');
+      expect(codes).not.toContain('walkthrough-failed');
+    };
+
+    // The secret is found with the ending: none has the one without the other.
+    const alone = { type: 'all', of: [secret, not({ type: 'endingReached', ending: 'victory' })] };
+    const found = rawStory({
+      start: choices([choice('end', 'won')], read(alone)),
+      won: ending('victory', { onEnter: [learn] }),
+    });
+    expectUnread(found, { actions: ['end'], secrets: ['map'] });
+
+    // The room is entered only without the secret, and gives it: none comes to it a second time.
+    const once = rawStory({
+      start: choices([choice('in', 'room', { when: not(secret) }), choice('end', 'won')]),
+      room: choices([choice('end', 'won')], {
+        ...read(not({ type: 'firstVisitEver' })),
+        onEnter: [learn],
+      }),
+      won,
+    });
+    expectUnread(once, { actions: ['in', 'end'], visited: ['room'] });
+  });
+
   it('is told on the page of an ending too', () => {
     const raw = hall();
     const page = { type: 'ending', ending: 'victory', body: [{ textKey: 't' }, { textKey: 't' }] };

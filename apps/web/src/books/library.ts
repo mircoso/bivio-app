@@ -28,7 +28,7 @@ export interface LibraryData {
 
 /** The content of the file of a book, as written: it is checked when the book is read. */
 export interface BookPackage {
-  /** Without what `about` and `plan` hold. */
+  /** Without what `about` and `plan` hold, and with what the book needs: see `needs.ts`. */
   story: unknown;
   about?: unknown;
   /** What was taken from the map of the story: see `plan.ts`. */

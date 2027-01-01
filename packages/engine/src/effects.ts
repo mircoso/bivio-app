@@ -3,6 +3,7 @@ import { holds } from './conditions';
 import { lookup, quantityOf } from './lookup';
 import type { Effect, Story } from './schema';
 import type { GameState, Passage } from './state';
+import { hasCome, momentOf } from './time';
 
 export function addOnce(list: string[], name: string): void {
   if (!list.includes(name)) {
@@ -74,6 +75,11 @@ export function applyEffects(story: Story, draft: GameState, effects: Effect[]):
         break;
       case 'advanceTime':
         advanceTime(story, draft, effect.slots);
+        break;
+      case 'advanceTo':
+        if (draft.calendar && !hasCome(story, draft.calendar, effect)) {
+          draft.calendar = momentOf(story, effect);
+        }
         break;
     }
   }

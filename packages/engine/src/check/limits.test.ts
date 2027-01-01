@@ -109,6 +109,107 @@ describe('a book whose numbers take more than its states', () => {
     expect(certain(short)).toEqual([]);
   });
 
+  describe('counts as memory', () => {
+    const names = Array.from({ length: 6 }, (_, i) => `k${i}`);
+    const has = (keyword: string) => ({ type: 'keyword', keyword });
+    const more = (stat: string) => ({ effects: [{ type: 'changeStat', stat, by: 1 }] });
+    const full = (stat: string) => ({ type: 'stat', stat, atLeast: 40 });
+    const two = {
+      coins: { nameKey: 't', initial: 0, max: 40 },
+      debts: { nameKey: 't', initial: 0, max: 40 },
+    };
+    const richOut = choice('out', 'won', {
+      when: { type: 'all', of: [full('coins'), full('debts')] },
+    });
+    /** Each thing is picked up once, in any order: 64 states of one place. */
+    const picks = names.map((name) =>
+      choice(name, 'start', {
+        when: { type: 'not', condition: has(name) },
+        effects: [{ type: 'addKeyword', keyword: name }],
+      }),
+    );
+    const won = ending('victory');
+    const within = (raw: Record<string, unknown>, bytes: number) =>
+      explore(parseStory(raw), 1000, new Set(), { limits: { bytes } });
+    const expectCut = (raw: Record<string, unknown>, little: number, enough: number) => {
+      expect(within(raw, enough).complete).toBe(true);
+      const short = within(raw, little);
+      expect(cut(short)[0]?.stopped).toBe('memory');
+      expect(certain(short)).toEqual([]);
+      return short;
+    };
+
+    it('the ways between the states', () => {
+      // 65 states of four bytes each, and more than two thousand ways out of them.
+      const doors = Array.from({ length: 30 }, (_, i) => choice(`door-${i}`, 'won'));
+      const raw = rawStory({ start: choices([...picks, ...doors]), won }, { keywords: names });
+      expectCut(raw, 20_000, 60_000);
+    });
+
+    it('the values that wait to go on', () => {
+      // From the first place one may always leave, so going back keeps nothing of its values.
+      const raw = rawStory(
+        {
+          start: choices([
+            ...picks,
+            choice('earn', 'start', more('coins')),
+            choice('owe', 'start', more('debts')),
+            choice('end', 'won'),
+            choice('on', 'pit'),
+          ]),
+          pit: choices([richOut, choice('end', 'won')]),
+          won,
+        },
+        { stats: two, keywords: names },
+      );
+      expectCut(raw, 27_000, 60_000);
+    });
+
+    /** A hundred places in a row, and out of the last only with the most of both. */
+    const row = () => {
+      const places = Array.from({ length: 100 }, (_, i) => `p${i}`);
+      return rawStory(
+        {
+          start: choices([
+            choice('earn', 'start', more('coins')),
+            choice('owe', 'start', more('debts')),
+            choice('on', 'p0'),
+          ]),
+          ...Object.fromEntries(
+            places.map((place, i) => {
+              const next = places[i + 1];
+              return [
+                place,
+                choices(next ? [choice('on', next)] : [richOut, choice('stay', place)]),
+              ];
+            }),
+          ),
+          won,
+        },
+        { stats: two },
+      );
+    };
+
+    it('the values that can end, going back from the endings', () => {
+      const short = expectCut(row(), 40_000, 60_000);
+      // All the states had been looked at.
+      expect(short.counted).toBe(within(row(), 60_000).counted);
+    });
+
+    it('no more than two gigabytes, whatever the states allowed', () => {
+      expect(limitsFor(1).bytes).toBe(2 ** 31);
+      expect(limitsFor(8_000_000).bytes).toBe(2 ** 31);
+    });
+
+    it('apart from the work, which going back begins again', () => {
+      // Going on takes about 600,000 and going back 340,000: each fits, the two together do not.
+      const at = (work: number) =>
+        explore(parseStory(row()), 1000, new Set(), { limits: { work } }).complete;
+      expect(at(750_000)).toBe(true);
+      expect(at(450_000)).toBe(false);
+    });
+  });
+
   it('counts the ways into a chapter by the memory they take too', () => {
     const names = Array.from({ length: 6 }, (_, i) => `k${i}`);
     const has = (keyword: string) => ({ type: 'keyword', keyword });

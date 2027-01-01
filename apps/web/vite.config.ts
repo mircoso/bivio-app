@@ -6,6 +6,8 @@ import { appIcons } from './build/icons.ts';
 import { bookFolders, KEPT_OFFLINE, libraryPlugin } from './build/library.ts';
 import { buildManifest, readInterfaceTexts } from './build/manifest.ts';
 import { adsOffPlugin } from './build/ads.ts';
+import { seoPlugin } from './build/seo.ts';
+import { hostingOf } from './scripts/hosting.ts';
 import { appHead, notFoundPage, updatingPage } from './build/pages.ts';
 import { APART } from './src/books/shared.ts';
 import { ADS } from './src/support/ads.ts';
@@ -53,6 +55,8 @@ export default defineConfig(({ mode }) => {
       appHead(manifest.name ?? ''),
       notFoundPage(texts),
       updatingPage(),
+      // Only the published books: never the drafts, nor those of the tests.
+      seoPlugin(invented ? [] : [here('../../stories')], hostingOf(here('.')).vars?.OFFICIAL_HOST),
       VitePWA({
         manifest,
         // A new version waits until the reader asks for it: see `src/pwa/updates.ts`.

@@ -4,47 +4,63 @@ import { toIssues } from '../parse';
 import { OWN_WORDS } from '../own-words';
 import { splitSounds } from '../sounds';
 import { localeSchema, type Locale, type Story } from '../schema';
-import { placeholderNames } from '../text';
+import { placeholderNames, STAT_PREFIX } from '../text';
 import { finding, type CheckFinding } from './findings';
 
 /** Nothing a reader could see: white space and invisible format characters only. */
 const BLANK = /^[\s\p{Cf}]*$/u;
 
-/** Every text key of the story, with the first place that uses it. */
-export function keysOf(story: Story): Map<string, string> {
-  const keys = new Map<string, string>();
-  const use = (key: string | undefined, path: string) => {
-    if (key !== undefined && !keys.has(key)) {
-      keys.set(key, path);
+/** Text in braces meant to be a number of the game, however it is written. */
+const MEANT_AS_STAT = /\{(\s*stat\s*:[^{}]*)\}/gi;
+
+/** A place of the story that uses a text. */
+interface Use {
+  key: string;
+  path: string;
+  /** Whether the app puts the answers and the numbers of the game in it: see `textValues`. */
+  filled: boolean;
+}
+
+function usesOf(story: Story): Use[] {
+  const uses: Use[] = [];
+  const add = (filled: boolean) => (key: string | undefined, path: string) => {
+    if (key !== undefined) {
+      uses.push({ key, path, filled });
     }
   };
+  const use = add(true);
+  const name = add(false);
 
-  use(story.titleKey, 'titleKey');
-  use(story.descriptionKey, 'descriptionKey');
-  use(story.cover?.altKey, 'cover.altKey');
+  name(story.titleKey, 'titleKey');
+  name(story.descriptionKey, 'descriptionKey');
+  name(story.cover?.altKey, 'cover.altKey');
   use(story.map?.image.altKey, 'map.image.altKey');
   story.map?.points.forEach((point, i) => use(point.nameKey, `map.points.${i}.nameKey`));
   story.map?.areas?.forEach((area, i) => use(area.nameKey, `map.areas.${i}.nameKey`));
-  for (const [name, key] of Object.entries(story.keywordNames)) {
-    use(key, `keywordNames.${name}`);
+  for (const [keyword, key] of Object.entries(story.keywordNames)) {
+    name(key, `keywordNames.${keyword}`);
   }
-  for (const [name, stat] of Object.entries(story.stats)) {
-    use(stat.nameKey, `stats.${name}.nameKey`);
+  for (const [stat, { nameKey }] of Object.entries(story.stats)) {
+    name(nameKey, `stats.${stat}.nameKey`);
   }
-  for (const [name, item] of Object.entries(story.items)) {
-    use(item.nameKey, `items.${name}.nameKey`);
+  for (const [item, { nameKey }] of Object.entries(story.items)) {
+    name(nameKey, `items.${item}.nameKey`);
   }
-  for (const [name, ending] of Object.entries(story.endings)) {
-    use(ending.titleKey, `endings.${name}.titleKey`);
+  for (const [variable, { fallbackKey }] of Object.entries(story.variables)) {
+    name(fallbackKey, `variables.${variable}.fallbackKey`);
   }
-  for (const [name, secret] of Object.entries(story.secrets)) {
-    use(secret.titleKey, `secrets.${name}.titleKey`);
+  for (const [ending, { titleKey }] of Object.entries(story.endings)) {
+    name(titleKey, `endings.${ending}.titleKey`);
   }
-  story.calendar?.slots.forEach((slot, i) => use(slot.nameKey, `calendar.slots.${i}.nameKey`));
+  for (const [secret, { titleKey }] of Object.entries(story.secrets)) {
+    name(titleKey, `secrets.${secret}.titleKey`);
+  }
+  story.calendar?.slots.forEach((slot, i) => name(slot.nameKey, `calendar.slots.${i}.nameKey`));
+  story.calendar?.dayNames?.forEach((key, i) => name(key, `calendar.dayNames.${i}`));
   story.chapters.forEach((chapter, i) => use(chapter.titleKey, `chapters.${i}.titleKey`));
   story.groups.forEach((group, i) => use(group.titleKey, `groups.${i}.titleKey`));
-  for (const [name, section] of Object.entries(story.sections)) {
-    const at = `sections.${name}`;
+  for (const [id, section] of Object.entries(story.sections)) {
+    const at = `sections.${id}`;
     use(section.titleKey, `${at}.titleKey`);
     use(section.textKey, `${at}.textKey`);
     use(section.image?.altKey, `${at}.image.altKey`);
@@ -55,10 +71,44 @@ export function keysOf(story: Story): Map<string, string> {
         use(choice.lockedTextKey, `${at}.choices.${i}.lockedTextKey`);
       });
     } else if (section.type === 'combat') {
-      use(section.enemy.nameKey, `${at}.enemy.nameKey`);
+      name(section.enemy.nameKey, `${at}.enemy.nameKey`);
     }
   }
-  return keys;
+  return uses;
+}
+
+/** Every text key among some uses, with the first place that uses it. */
+function firstUses(uses: readonly Use[]): Map<string, string> {
+  const first = new Map<string, string>();
+  for (const { key, path } of uses) {
+    if (!first.has(key)) {
+      first.set(key, path);
+    }
+  }
+  return first;
+}
+
+/** Every text key of the story, with the first place that uses it. */
+export const keysOf = (story: Story): Map<string, string> => firstUses(usesOf(story));
+
+/** The stats whose value some text says. */
+export const statsInTexts = (documents: Readonly<Record<string, unknown>>): Set<string> =>
+  new Set(
+    Object.values(documents).flatMap((document) => {
+      const read = localeSchema.safeParse(document);
+      return Object.values(read.success ? read.data : {}).flatMap((text) =>
+        placeholderNames(text).flatMap((name) =>
+          name.startsWith(STAT_PREFIX) ? [name.slice(STAT_PREFIX.length)] : [],
+        ),
+      );
+    }),
+  );
+
+/** What is in braces in a text and looks as if the game should put something in its place. */
+function namesIn(text: string): string[] {
+  const names = placeholderNames(text);
+  const meant = [...text.matchAll(MEANT_AS_STAT)].map((match) => match[1] as string);
+  return [...new Set([...names, ...meant])];
 }
 
 /** A sound declared and made by no text of the book is a slip: a letter or a case. */
@@ -102,7 +152,14 @@ export function textFindings(
     findings.push(...soundFindings(story, locales));
   }
 
-  const needed = story && keysOf(story);
+  const uses = story && usesOf(story);
+  const needed = uses && firstUses(uses);
+  const unfilled = firstUses((uses ?? []).filter(({ filled }) => !filled));
+  const known = (name: string) =>
+    story !== null &&
+    (name.startsWith(STAT_PREFIX)
+      ? Object.hasOwn(story.stats, name.slice(STAT_PREFIX.length))
+      : Object.hasOwn(story.variables, name));
   const everyKey = [...new Set(locales.flatMap(([, texts]) => Object.keys(texts)))].sort();
   for (const [language, texts] of locales) {
     for (const key of everyKey) {
@@ -130,9 +187,16 @@ export function textFindings(
       if (!needed.has(key) && !own) {
         findings.push(finding('unused-text-key', key, {}, language));
       }
-      for (const name of placeholderNames(text)) {
-        if (!Object.hasOwn(story.variables, name) && !own?.includes(name)) {
+      // The words of the app have gaps of their own, and nothing else is put in them.
+      const usedAt = own ? key : unfilled.get(key);
+      for (const name of namesIn(text)) {
+        if (own?.includes(name)) {
+          continue;
+        }
+        if (!known(name)) {
           findings.push(finding('undeclared-placeholder', key, { name }, language));
+        } else if (usedAt !== undefined) {
+          findings.push(finding('placeholder-not-filled', key, { name, usedAt }, language));
         }
       }
     }

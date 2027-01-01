@@ -1,4 +1,5 @@
 /** The saves of a book: make one, take one up again, rename it or remove it. */
+import { chapterOf, textValues } from '@bivio/engine';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
@@ -64,14 +65,17 @@ export function SavesPanel(props: SavesPanelProps) {
     const visited = [
       ...new Set([...snapshot.memory.visited, ...saved.memory.visited, ...saved.visited]),
     ];
-    return placeOf(
+    const values = textValues(book.story, saved, text);
+    const chapter = chapterOf(book.story, saved.sectionId);
+    const called = placeOf(
       book,
       saved.sectionId,
       visited,
       text,
       (number) => t('map.place', { number }),
-      saved.variables,
+      values,
     );
+    return chapter ? `${text(chapter.titleKey, values)} · ${called}` : called;
   };
 
   const save = async (written: string, replace?: SlotView) => {

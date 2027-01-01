@@ -2,14 +2,14 @@
   "walkthroughs": [
     {
       "name": "in debt, all the way home",
-      "actions": ["answer:Ada", "borrow", "borrow", "lantern", "board", "climb", "ticket"],
+      "actions": ["answer:Ada", "borrow", "borrow", "lantern", "wait", "board", "climb", "ticket"],
       "reach": {
         "ending": "home"
       }
     },
     {
       "name": "with nothing, to the nets",
-      "actions": ["answer:Ada", "board", "work"],
+      "actions": ["answer:", "wait", "board", "work"],
       "reach": {
         "ending": "work"
       }

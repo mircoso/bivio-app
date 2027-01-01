@@ -117,6 +117,24 @@ describe('a question', () => {
     expect(onYes).toHaveBeenCalledOnce();
   });
 
+  // A voice command or a switch may click with no press before it: the time of an older press, which
+  // is over, is not the time of this one.
+  it.each([
+    ['refused', 'click'],
+    ['that became a scroll', 'pointerCancel'],
+  ] as const)('forgets a press %s once it is over', (_what, over) => {
+    const { onYes, yes } = asked();
+    const now = () => performance.now();
+    fireEvent(yes, at(now(), createEvent.pointerDown(yes, { pointerType: 'touch' })));
+    fireEvent(yes, at(now(), createEvent[over](yes, { detail: 1 })));
+    expect(onYes).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    fireEvent(yes, at(now(), createEvent.click(yes, { detail: 1 })));
+
+    expect(onYes).toHaveBeenCalledOnce();
+  });
+
   it('takes a key at once', () => {
     const { onYes, yes } = asked();
 

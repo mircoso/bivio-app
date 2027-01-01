@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bookText, type Catalogue, type Listing, type Opened } from '../books/listing';
+import { bookPageTitle } from '../books/page-title';
 import { NO_COUNTER } from '../counter/deferred';
 import { uiLanguages } from '../i18n';
 import type { SaveStore } from '../saves/store';
@@ -321,9 +322,12 @@ function BookScreen({
   /** The reader has pressed the button that goes once the book is there. */
   const asked = useRef(false);
 
+  // The page of a book says what it is, as search engines read it (`build/seo.ts`); while the
+  // book is read, its name is enough.
+  const about = rest.view === 'about';
   useEffect(() => {
-    document.title = title;
-  }, [title]);
+    document.title = about ? bookPageTitle(title, text.language) : title;
+  }, [about, title, text.language]);
 
   // Once for each time the reader comes to the book, when it is there to be read.
   const everyone = useCounter();

@@ -1,5 +1,5 @@
 /** Walks over the parts of a story, keeping the path of each. */
-import type { Condition, Effect, Section, Story } from '../schema';
+import type { Choice, Condition, Effect, Section, Story } from '../schema';
 
 /** A way out of a section, with the effects applied on the way. */
 export interface Exit {
@@ -33,6 +33,13 @@ export function exitsOf(name: string, section: Section): Exit[] {
   }
 }
 
+/** What makes a choice be seen and be open: both must hold. */
+const CHOICE_FIELDS = ['showWhen', 'when'] as const;
+
+/** The conditions a choice depends on. */
+export const conditionsOfChoice = (choice: Choice): Condition[] =>
+  CHOICE_FIELDS.flatMap((field) => choice[field] ?? []);
+
 /** A condition as written in a story, with where it is. */
 export interface Placed {
   condition: Condition;
@@ -47,9 +54,10 @@ export function rulesOf(name: string, section: Section): Placed[] {
   const choices =
     section.type === 'choices'
       ? section.choices.flatMap((choice, i) =>
-          choice.when
-            ? [{ condition: choice.when, path: `sections.${name}.choices.${i}.when` }]
-            : [],
+          CHOICE_FIELDS.flatMap((field) => {
+            const condition = choice[field];
+            return condition ? [{ condition, path: `sections.${name}.choices.${i}.${field}` }] : [];
+          }),
         )
       : [];
   const lists = [
@@ -98,10 +106,6 @@ export function conditionsOf(story: Story): Placed[] {
   });
   return found;
 }
-
-/** Whether anything in the story lets time pass. */
-export const movesTime = (story: Story): boolean =>
-  effectsOf(story).some((effect) => effect.type === 'advanceTime');
 
 export function effectsOf(story: Story): Effect[] {
   return Object.entries(story.sections).flatMap(([name, section]) => [

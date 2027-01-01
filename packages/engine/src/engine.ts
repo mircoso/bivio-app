@@ -95,8 +95,10 @@ export function createEngineWith(
 
   const chapters = chaptersOf(story);
 
+  const isShown = (state: GameState, { showWhen }: Choice) =>
+    !showWhen || holds(story, state, showWhen);
   const isOpen = (state: GameState, choice: Choice) =>
-    !choice.when || holds(story, state, choice.when);
+    isShown(state, choice) && (!choice.when || holds(story, state, choice.when));
 
   /**
    * The target of the next threshold to serve: the rules are on `trigger` and `timeTrigger` in the
@@ -292,15 +294,22 @@ export function createEngineWith(
     if (section.type !== 'input') {
       notAllowed({ type: 'answer', value });
     }
-    const { maxLength } = lookup(story.variables, section.variable);
+    const { maxLength, fallbackKey } = lookup(story.variables, section.variable);
+    const unanswered = fallbackKey !== undefined && value.trim() === '';
     const text = readAnswer(value, maxLength);
-    if (text === null) {
+    if (text === null && !unanswered) {
       throw new EngineError(
         'invalid-answer',
         `An answer has 1 to ${maxLength} characters and no control characters`,
       );
     }
-    draft.variables[section.variable] = text;
+    if (text === null) {
+      draft.variables = Object.fromEntries(
+        Object.entries(draft.variables).filter(([name]) => name !== section.variable),
+      );
+    } else {
+      draft.variables[section.variable] = text;
+    }
     apply(story, draft, section.next.effects);
     enter(draft, section.next.to, { by: 'next' });
   };
@@ -394,7 +403,7 @@ export function createEngineWith(
       if (isOpen(state, choice)) {
         return [{ id, textKey, available: true, ...grouped }];
       }
-      if (ifLocked === 'hide') {
+      if (ifLocked === 'hide' || !isShown(state, choice)) {
         return [];
       }
       return [
@@ -436,8 +445,9 @@ export function createEngineWith(
       case 'check':
         return [{ type: 'roll' }];
       case 'input': {
-        const { maxLength } = lookup(story.variables, section.variable);
-        return [{ type: 'answer', variable: section.variable, maxLength }];
+        const { maxLength, fallbackKey } = lookup(story.variables, section.variable);
+        const optional = fallbackKey !== undefined && { optional: true as const };
+        return [{ type: 'answer', variable: section.variable, maxLength, ...optional }];
       }
       case 'combat':
         return section.flee ? [{ type: 'attack' }, { type: 'flee' }] : [{ type: 'attack' }];

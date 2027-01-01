@@ -20,6 +20,7 @@ import {
   type SaveErrorCode,
 } from '@bivio/engine';
 import type { Book } from '../books/catalogue';
+import { chapterEntered } from './chapter';
 import { parseSlot, sameName, serializeSlot, slotName } from '../saves/slots';
 import { emptyBook, type SavedBook, type SaveStore } from '../saves/store';
 
@@ -54,6 +55,13 @@ export interface Snapshot {
   memory: GameMemory;
   /** The last action of this visit; null after opening the book. */
   step: { before: GameState; after: GameState } | null;
+  /**
+   * The last action has ended a chapter, and the reader has not gone on yet. It belongs to this
+   * visit: the game itself, as it is kept, is already at the beginning of the next.
+   */
+  paused: boolean;
+  /** The game as `step` left it is on the device: not while it is still being written. */
+  stepKept: boolean;
   problem: Problem | null;
   /** Why the last action was not taken. */
   refused: EngineErrorCode | null;
@@ -102,6 +110,8 @@ export class GameController {
       state: null,
       memory: emptyMemory(book.id),
       step: null,
+      paused: false,
+      stepKept: false,
       problem: null,
       refused: null,
       notSaved: false,
@@ -156,6 +166,7 @@ export class GameController {
       slots: this.listed(saved.slots),
       outdated: false,
       step: null,
+      paused: false,
       refused: null,
       ...this.load(saved),
     });
@@ -252,6 +263,13 @@ export class GameController {
     }
   }
 
+  /** From the pause at the end of a chapter to the first page of the next. */
+  goOn(): void {
+    if (this.current.paused) {
+      this.update({ paused: false, step: null });
+    }
+  }
+
   /** Gives up a memory that cannot be read, so that the book can be played again. */
   async forgetMemory(): Promise<void> {
     await this.write((stored) =>
@@ -321,6 +339,7 @@ export class GameController {
           memory: state.memory,
           savedAt,
           step: null,
+          paused: false,
           problem: null,
           refused: null,
           notSaved: false,
@@ -446,6 +465,7 @@ export class GameController {
         this.update({
           memory,
           step: null,
+          paused: false,
           ...(state && { state }),
           ...(started && { ...started, notSaved: false }),
         });
@@ -505,7 +525,11 @@ export class GameController {
   private keep(state: GameState, step: Snapshot['step']): void {
     const memory = rememberRun(this.current.memory, state);
     this.moves += 1;
-    this.update({ state, memory, step, problem: null, refused: null });
+    const paused =
+      step !== null &&
+      state.status === 'playing' &&
+      chapterEntered(this.book.story, step.before, step.after) !== null;
+    this.update({ state, memory, step, paused, stepKept: false, problem: null, refused: null });
     void this.save(state);
   }
 
@@ -541,7 +565,8 @@ export class GameController {
         }
         if (!outdated) {
           this.storedGame = game;
-          this.update({ savedAt });
+          // Another step may have been taken since, and be still to write.
+          this.update({ savedAt, stepKept: this.writingGames.size === 0 });
         }
         // A later write still to come knows more than this one.
         const memory = this.writingGames.size === 0 ? joined : null;

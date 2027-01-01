@@ -20,7 +20,7 @@ import { Game } from './Game';
 import { Introduction } from './Introduction';
 import { AdSlot } from './AdSlot';
 import { RestartQuestion, type Restart } from './RestartQuestion';
-import { navigate, readLink, type BookView } from './route';
+import { bookLink, navigate, readLink, type BookView } from './route';
 import { SavesPanel } from './SavesPanel';
 
 export interface ReadingRoomProps {
@@ -146,6 +146,10 @@ export function ReadingRoom({
       return;
     }
     shown.current = view;
+    if (view !== 'read') {
+      // Whoever comes back finds the page after the pause, also where nothing can be kept.
+      controller.goOn();
+    }
     if (view === 'about') {
       acted.current = false;
       heading.current?.focus();
@@ -303,6 +307,8 @@ export function ReadingRoom({
           }}
           restart={restart}
           onSaves={openSaves}
+          onGoOn={() => controller.goOn()}
+          onStop={() => navigate(bookLink(book.id))}
         />
       )}
       {reading &&

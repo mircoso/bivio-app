@@ -10,6 +10,8 @@ export function requirementText(
   condition: Condition,
   i18n: I18n,
   text: (key: string) => string,
+  /** What the book calls a day; null when it only counts them. */
+  dayName: (day: number) => string | null = () => null,
 ): string {
   const words = (key: string, values: Record<string, string | number> = {}) =>
     i18n.t(`locked.${key}`, values) as string;
@@ -18,16 +20,17 @@ export function requirementText(
     title: text(entry?.titleKey ?? ''),
   });
   const bounds = (
-    key: 'stat' | 'day',
+    key: 'stat' | 'day' | 'dayNamed',
     { atLeast, atMost }: { atLeast?: number | undefined; atMost?: number | undefined },
     values: Record<string, string> = {},
+    shown: (value: number) => number | string = (value) => value,
   ) => {
     if (atLeast !== undefined && atMost !== undefined) {
-      return words(`${key}Between`, { ...values, min: atLeast, max: atMost });
+      return words(`${key}Between`, { ...values, min: shown(atLeast), max: shown(atMost) });
     }
     return atLeast !== undefined
-      ? words(`${key}AtLeast`, { ...values, value: atLeast })
-      : words(`${key}AtMost`, { ...values, value: atMost ?? 0 });
+      ? words(`${key}AtLeast`, { ...values, value: shown(atLeast) })
+      : words(`${key}AtMost`, { ...values, value: shown(atMost ?? 0) });
   };
 
   const read = (part: Condition): string => {
@@ -72,7 +75,9 @@ export function requirementText(
       case 'secretDiscovered':
         return words('secret', titled(story.secrets[part.secret]));
       case 'day':
-        return bounds('day', part);
+        return dayName(1) === null
+          ? bounds('day', part)
+          : bounds('dayNamed', part, {}, (day) => dayName(day) ?? day);
       case 'timeSlot': {
         const slot = story.calendar?.slots.find(({ id }) => id === part.slot);
         return words('time', { slot: named(slot) });

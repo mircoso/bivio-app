@@ -77,7 +77,7 @@ export const gameStateSchema = z.strictObject({
   /** Carried items and how many of each; absent means none. */
   inventory: z.record(name, z.int().min(1)),
   keywords: z.array(name),
-  /** What the reader has answered, by story variable. */
+  /** What the reader has answered, by story variable; one left without an answer is missing. */
   variables: z.record(name, z.string()),
   /** `slot` is an index into the calendar slots of the story. */
   calendar: z.strictObject({ day: z.int().min(1), slot: z.int().min(0) }).nullable(),
@@ -114,6 +114,10 @@ export type Action =
   | { type: 'answer'; value: string }
   | { type: 'continue' };
 
-/** What can be done now. An answer is described rather than listed: any fitting text will do. */
+/**
+ * What can be done now. An answer is described rather than listed: any fitting text will do, and
+ * none at all when it is `optional`.
+ */
 export type AvailableAction =
-  Exclude<Action, { type: 'answer' }> | { type: 'answer'; variable: string; maxLength: number };
+  | Exclude<Action, { type: 'answer' }>
+  | { type: 'answer'; variable: string; maxLength: number; optional?: true };

@@ -219,7 +219,8 @@ describe('the demo book', () => {
       day: true,
       timeSlot: true,
     };
-    const effects: Record<Effect['type'], true> = {
+    // Nor does it go on to a given moment, which has tests of its own too.
+    const effects: Record<Exclude<Effect['type'], 'advanceTo'>, true> = {
       changeStat: true,
       setStat: true,
       addItem: true,

@@ -3,9 +3,12 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { makeLibrary as build } from '../build/library';
-import { loadCatalogue } from '../src/books/catalogue';
+import { loadCatalogue, readBook } from '../src/books/catalogue';
+import type { BookPackage } from '../src/books/library';
+import { bookFromPackage } from '../src/books/package';
 import { english, italian, story } from '../src/testing/book';
 
 const folders: string[] = [];
@@ -137,6 +140,38 @@ describe('the library of a build', () => {
 
   it('writes no plan for a map without them', () => {
     expect(packageOf(makeLibrary([sample()]))).not.toHaveProperty('plan');
+  });
+
+  describe('with a number of the game in a text', () => {
+    const told = (text: string) => {
+      const changes = { 'sample/locales/en.json': { ...english, ...alts, 'start.text': text } };
+      return packageOf(makeLibrary([sample(changes)])) as BookPackage;
+    };
+
+    it('asks for an app that can write it, whatever the language it is in', () => {
+      const written = told('You have {stat:coins} coins.');
+
+      expect(written.story).toEqual({ ...illustrated, needs: ['stats-in-texts'] });
+      expect(bookFromPackage(written, 'sample').story).not.toHaveProperty('needs');
+      // An app installed before reads the story as it is, and refuses a key it does not know.
+      const before = new Map(Object.entries(written.locales));
+      expect(() => readBook('sample', written.story, before, {})).toThrow(/needs/);
+    });
+
+    it('is not asked of a book that says none: its file is as it always was', () => {
+      expect(told('You have {name} coins.').story).toEqual(illustrated);
+    });
+
+    it('is asked of the books of this repository only where they say one', () => {
+      const library = makeLibrary([fileURLToPath(new URL('../../../stories', import.meta.url))]);
+
+      expect(library.data.books.length).toBeGreaterThan(0);
+      for (const { id } of library.data.books) {
+        const written = packageOf(library, id);
+        const says = JSON.stringify(written.locales).includes('{stat:');
+        expect(Object.hasOwn(written.story as object, 'needs'), id).toBe(says);
+      }
+    });
   });
 
   it('gives for each book only what the library shows', () => {

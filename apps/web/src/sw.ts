@@ -84,6 +84,8 @@ registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
     denylist: [
       new RegExp(`^${new URL(scope).pathname}(api/|(moderation|moderazione)(\\.html)?/?(\\?|$))`),
+      // What is for search engines, asked for by a person.
+      /\/(robots\.txt|sitemap\.xml)$/,
     ],
   }),
 );

@@ -75,6 +75,16 @@ Phone first: one column, start-aligned, with 1.25rem of margin.
 From 60rem the sheet sits beside the text instead of opening above it. Every size and position uses
 logical properties, so a right-to-left language mirrors the path without new rules.
 
+### Between two chapters
+
+The end of a chapter is a page like the others, with the fork: what has just happened, a heading that
+says which chapter has ended, a line that says the game is kept, and two ways of the same weight, going
+on and stopping for today. Neither is pressed on the reader. The bar stays, the tools go: there is
+nothing to look up between two chapters. Nothing is said of the next one; its title stands over its
+first page, in the size of a heading. The page comes up where the reader has just pressed, so for a
+moment it hears no pointer, as the questions do. In a picture book the last picture and its colours
+stay, with two short lines and two keys.
+
 ## Map and saves
 
 Both open over the page from a button beside the sheet, fill a phone's screen and take a side of a

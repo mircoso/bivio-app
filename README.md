@@ -552,6 +552,16 @@ by default, and speed and offline reading come from what the service worker keep
 fetches past the browser's cache when it first keeps a file, so another hosting that did remember
 such an answer would not stop it.
 
+## Search engines
+
+The build writes what search engines read, as static files (`apps/web/build/seo.ts`): the title and
+description of the home page, one page for each book of `stories/` and language (`/libro-<id>`,
+`/libro-<id>-<language>`), `sitemap.xml` and `robots.txt`. Opened, the page of a book is the app at
+that book. Books that wait, or published from the moderation page alone, have none.
+
+The address of the site is `OFFICIAL_HOST` in `apps/web/wrangler.jsonc`: without it the pages name no
+address and there is no sitemap. The addresses on `workers.dev` answer with `X-Robots-Tag: noindex`.
+
 ## Pictures
 
 A book may have a cover and one picture for each section, each with a text for those who cannot see

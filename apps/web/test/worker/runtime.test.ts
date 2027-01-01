@@ -4,6 +4,7 @@
  * Wrangler's test server. The app itself is stood in for by a folder of a few files.
  */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +25,7 @@ beforeAll(async () => {
   const files = join(folder, 'dist');
   await mkdir(join(files, 'new-books'), { recursive: true });
   await writeFile(join(files, 'index.html'), '<!doctype html><title>the app</title>');
+  await writeFile(join(files, 'libro-a-book.html'), '<!doctype html><title>a book</title>');
   await writeFile(join(files, '404.html'), '<!doctype html><title>no page</title>');
   await writeFile(join(files, 'sw.js'), '// the worker of the page');
   await writeFile(
@@ -44,6 +46,15 @@ afterAll(async () => {
 }, 60_000);
 
 const ask = (path: string, init?: RequestInit) => fetch(`${origin}${path}`, init);
+
+/** `X-Robots-Tag` of an address asked for under a host: `fetch` does not let one be chosen. */
+const robotsHeader = (host: string, path: string) =>
+  new Promise<string | string[] | undefined>((resolve, reject) => {
+    get(`${origin}${path}`, { headers: { host } }, (response) => {
+      response.resume();
+      resolve(response.headers['x-robots-tag']);
+    }).on('error', reject);
+  });
 
 function send(body: unknown, headers: Record<string, string> = {}, book = BOOK) {
   return ask(`/api/books/${book}/opinions`, {
@@ -82,6 +93,16 @@ describe('the files, behind the worker', () => {
     expect(page.headers.get('cache-control')).toBe('no-cache');
     expect((await ask('/sw.js')).headers.get('cache-control')).toBe('no-cache');
   });
+
+  // Over a real connection, which passes the server of the files as a visit does: asked of the worker
+  // itself, it would add the header on its own and the rule of `_headers` would go untried.
+  it.each(['/', '/libro-a-book', '/new-books/a-file'])(
+    'are not to be indexed at an address on workers.dev: %s',
+    async (path) => {
+      expect(await robotsHeader('bivio.someone.workers.dev', path)).toBe('noindex');
+      expect(await robotsHeader('bivio.mircoso.com', path)).toBeUndefined();
+    },
+  );
 
   it.each<[string, Record<string, string>]>([
     ['asked for by a script', { 'sec-fetch-mode': 'cors' }],

@@ -3,8 +3,9 @@ import type { Story } from '@bivio/engine';
 import { useTranslation } from 'react-i18next';
 import type { BookText } from '../books/catalogue';
 import type { Snapshot } from '../game/controller';
+import { dayWords } from '../game/day';
 import { describeStep, type Change, type RollReport } from '../game/report';
-import { useBookWords } from './words';
+import { useBookWords, type Name, type Say } from './words';
 
 const faces = (dice: number[]) => dice.join(' + ');
 
@@ -70,9 +71,11 @@ function Roll({ roll, text }: { roll: RollReport; text: BookText }) {
   );
 }
 
-function useSentence(): (change: Change, word: (key: string) => string) => string {
+function useSentence(
+  dayName: (day: number) => string | null,
+): (change: Change, word: Name, say: Say) => string {
   const { t } = useTranslation();
-  return (change, word) => {
+  return (change, word, say) => {
     switch (change.kind) {
       case 'item': {
         const name = word(change.nameKey);
@@ -86,8 +89,13 @@ function useSentence(): (change: Change, word: (key: string) => string) => strin
         return t(change.added ? 'changes.noteAdded' : 'changes.noteRemoved', {
           note: word(change.textKey),
         });
-      case 'time':
-        return t('changes.time', { day: change.day, slot: word(change.slotKey) });
+      case 'time': {
+        const day = dayName(change.day);
+        const slot = word(change.slotKey);
+        return day === null
+          ? t('changes.time', { day: change.day, slot })
+          : t('changes.timeNamed', { day: say(day), slot });
+      }
       case 'secret':
         return t('changes.secret', { title: word(change.titleKey) });
       case 'stayed':
@@ -105,7 +113,7 @@ export function StepReport({
   step: NonNullable<Snapshot['step']>;
   text: BookText;
 }) {
-  const describe = useSentence();
+  const describe = useSentence((day) => dayWords(story, day, text));
   const { marks, sentence } = useBookWords(text);
   /** The book's own sentence for a change, when it has one. */
   const own = (change: Change, name: (key: string) => string) => {
@@ -134,7 +142,7 @@ export function StepReport({
                 {sentence((name) => own(change, name))}
               </li>
             ) : (
-              <li key={i}>{sentence((name) => describe(change, name))}</li>
+              <li key={i}>{sentence((name, say) => describe(change, name, say))}</li>
             ),
           )}
         </ul>

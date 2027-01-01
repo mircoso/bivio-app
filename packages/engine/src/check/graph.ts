@@ -2,9 +2,9 @@
 import { chaptersOf } from '../chapters';
 import { within } from '../conditions';
 import type { Effect, Story } from '../schema';
-import { isDue, timeTriggersOf } from '../time';
+import { isDue, momentOf, timeTriggersOf } from '../time';
 import { finding, type CheckFinding } from './findings';
-import { exitsOf, movesTime } from './walk';
+import { effectsOf, exitsOf } from './walk';
 
 /** The stats whose value may have just changed in each section: as it is entered, or in a fight. */
 function statsChanged(story: Story): ReadonlyMap<string, ReadonlySet<string>> {
@@ -54,7 +54,7 @@ function waitingSections(story: Story): ReadonlySet<string> {
  */
 function timedSections(story: Story): ReadonlySet<string> {
   const passes = (effects: readonly Effect[]) =>
-    effects.some((effect) => effect.type === 'advanceTime');
+    effects.some(({ type }) => type === 'advanceTime' || type === 'advanceTo');
   return new Set(
     Object.entries(story.sections).flatMap(([name, section]) => [
       ...(passes(section.onEnter) ? [name] : []),
@@ -63,16 +63,27 @@ function timedSections(story: Story): ReadonlySet<string> {
   );
 }
 
-/** The thresholds on the calendar whose moment may come at all, and whether it has at the start. */
+/**
+ * The thresholds on the calendar whose moment may come at all, and whether it has at the start. Time
+ * that only goes on to given moments comes to no later one.
+ */
 export function reachableTimeTriggers(story: Story) {
-  const moves = movesTime(story);
+  const first = { day: 1, slot: 0 };
+  const effects = effectsOf(story);
+  const flows = effects.some(({ type }) => type === 'advanceTime');
+  const moments = effects.flatMap((effect) =>
+    effect.type === 'advanceTo' ? [momentOf(story, effect)] : [],
+  );
   return timeTriggersOf(story)
-    .map((trigger, index) => ({
+    .map((trigger, index) => ({ trigger, index }))
+    .filter(
+      ({ trigger }) => flows || [first, ...moments].some((moment) => isDue(story, moment, trigger)),
+    )
+    .map(({ trigger, index }) => ({
       index,
       to: trigger.to,
-      holdsAtStart: isDue(story, { day: 1, slot: 0 }, trigger),
-    }))
-    .filter((trigger) => moves || trigger.holdsAtStart);
+      holdsAtStart: isDue(story, first, trigger),
+    }));
 }
 
 export function graphFindings(story: Story): CheckFinding[] {

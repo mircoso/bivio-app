@@ -724,17 +724,28 @@ describe('the averages, kept a little', () => {
     stored({ stars: 4 });
     const real = env.DB;
     let held = 0;
+    let arrived: () => void = () => undefined;
+    const reading = new Promise<void>((resolve) => {
+      arrived = resolve;
+    });
     env.DB = {
       prepare: (sql) => {
         const statement = real.prepare(sql);
         if (held === 0 && sql.includes('GROUP BY book_id')) {
           held += 1;
-          return { ...statement, all: () => new Promise<never>(() => undefined) };
+          const all = () => {
+            arrived();
+            return new Promise<never>(() => undefined);
+          };
+          return { ...statement, all };
         }
         return statement;
       },
     };
     void get('/api/ratings');
+    // Each request has work of its own to do before it reads: the second could get there first, and
+    // be the one that is never answered.
+    await reading;
 
     expect((await averages())[BOOK]).toEqual({ average: 4, count: 1 });
     expect(held).toBe(1);

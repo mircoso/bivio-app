@@ -3,22 +3,13 @@
  * asks about starting the book again. With `other` there are two ways to say yes, one under the
  * other: `yes` is then the one that stands out.
  *
- * A question comes up where the reader has just pressed, so the presses that follow the one that
- * opened it would answer it unread. A browser counts them in the click (`detail`), but not every
- * browser counts taps, it starts again after three, and two clicks of a mouse that has moved are
- * each the first. So a pointer is heard only after a quiet moment, which starts again with every
- * press that is refused. A press is judged by when it began, as the input says: not by when the
- * button was let go, nor by when a busy page got to it. Keys are not held back: the focus is on the safe answer, when the
- * question comes up and after a refused press.
+ * A question comes up where the reader has just pressed: it is deaf to a pointer for a moment (see
+ * `quiet.ts`). Keys are heard at once: the focus is on the safe answer, when the question comes up
+ * and after a refused press.
  */
-import { useId, useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-
-/**
- * How long a question stays deaf to a pointer after it appears, or after a press it has refused:
- * the second press of a double tap comes within this. A mouse is aimed, and waits less.
- */
-const QUIET_MS = { mouse: 300, touch: 500 };
+import { useQuietMoment } from './quiet';
 
 export interface ConfirmProps {
   title?: string;
@@ -36,49 +27,30 @@ export function Confirm(props: ConfirmProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const safe = useRef<HTMLButtonElement>(null);
-  const quietSince = useRef(0);
-  const quietFor = useRef(QUIET_MS.mouse);
-  /** When the pointer now pressing went down. */
-  const pressedAt = useRef<number | null>(null);
-
-  /** A key gives a click with no count: only a pointer is refused. */
-  const tooSoon = ({ detail, timeStamp }: MouseEvent) =>
-    detail > 1 ||
-    (detail === 1 && (pressedAt.current ?? timeStamp) - quietSince.current < quietFor.current);
+  const quiet = useQuietMoment();
 
   // A layout effect, so that the dialog is closed while it is still in the page: closing it,
   // rather than only removing it, gives the focus back to where it was.
   useLayoutEffect(() => {
     const element = dialog.current;
-    quietSince.current = performance.now();
+    quiet.begin();
     element?.showModal();
     safe.current?.focus();
     return () => element?.close();
-  }, []);
+  }, [quiet]);
 
   return (
     <dialog
       ref={dialog}
       className="panel question"
       aria-labelledby={titleId}
-      onPointerDownCapture={(event) => {
-        quietFor.current = event.pointerType === 'mouse' ? QUIET_MS.mouse : QUIET_MS.touch;
-        pressedAt.current = event.timeStamp;
-      }}
-      // A button takes the focus as it is pressed, also when no click follows.
-      onMouseDownCapture={(event) => {
-        if (tooSoon(event)) {
-          event.preventDefault();
-        }
-      }}
+      onPointerDownCapture={quiet.pointerDown}
+      onPointerCancelCapture={quiet.pointerCancel}
+      onMouseDownCapture={quiet.mouseDown}
       onClickCapture={(event) => {
-        if (tooSoon(event)) {
-          event.preventDefault();
-          event.stopPropagation();
-          quietSince.current = performance.now();
+        if (quiet.click(event)) {
           safe.current?.focus();
         }
-        pressedAt.current = null;
       }}
       onCancel={(event) => {
         event.preventDefault();

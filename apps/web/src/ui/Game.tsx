@@ -1,12 +1,15 @@
 /** A game in progress: the page, what just happened, what can be done and the character sheet. */
-import { splitSounds, type Action, type GameState } from '@bivio/engine';
+import { splitSounds, textValues, type Action, type GameState } from '@bivio/engine';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
 import type { Snapshot } from '../game/controller';
+import { chapterOpenedAt } from '../game/chapter';
 import { chartData } from '../game/chart';
+import { dayWords } from '../game/day';
 import { mapOf } from '../game/map';
 import { Actions } from './Actions';
+import { ChapterEnd, ChapterEndWays } from './ChapterEnd';
 import { ChartPanel } from './ChartPanel';
 import { MapPanel } from './MapPanel';
 import { Panel } from './Panel';
@@ -32,6 +35,9 @@ export interface GameProps {
   onAction: (from: GameState, action: Action) => void;
   restart: Restart;
   onSaves: () => void;
+  /** From the pause at the end of a chapter: on with the next, or out of the book. */
+  onGoOn: () => void;
+  onStop: () => void;
 }
 
 /**
@@ -64,9 +70,10 @@ function useTurn(state: GameState): number {
 
 /**
  * After an action the focus goes to the new page, unless the reader is still where they were and
- * the control they used is still there, as when fighting round after round.
+ * the control they used is still there, as when fighting round after round. So it is from the pause
+ * at the end of a chapter to the page that follows.
  */
-function useFocusOnPage(state: GameState, acted: RefObject<boolean>) {
+function useFocusOnPage(state: GameState, paused: boolean, acted: RefObject<boolean>) {
   const page = useRef<HTMLElement>(null);
   const section = useRef<string | null>(null);
   useEffect(() => {
@@ -77,12 +84,12 @@ function useFocusOnPage(state: GameState, acted: RefObject<boolean>) {
       window.scrollTo(0, 0);
       page.current?.focus({ preventScroll: true });
     }
-  }, [state, acted]);
+  }, [state, paused, acted]);
   return page;
 }
 
 export function Game(props: GameProps) {
-  const { book, text, snapshot, state, acted, onAction, restart, onSaves } = props;
+  const { book, text, snapshot, state, acted, onAction, restart, onSaves, onGoOn, onStop } = props;
   const [mapOpen, setMapOpen] = useState(false);
   const [toggleMap] = useState(() => () => setMapOpen((open) => !open));
   const { story, engine } = book;
@@ -90,23 +97,29 @@ export function Game(props: GameProps) {
   const inPictures = story.layout === 'picture';
   const hasSheet = sheetUsed(story);
   const hasMap = !inPictures || story.map !== undefined;
-  useMapShortcut(toggleMap, hasMap);
+  /** The last page of the chapter that has just ended; null when the next one is being read. */
+  const ended = snapshot.paused && snapshot.step ? snapshot.step.before : null;
+  const values = textValues(story, state, text);
+  useMapShortcut(toggleMap, hasMap && !ended);
   const { t } = useTranslation();
-  const { marks, sentence } = useBookWords(text);
+  const { marks, words, sentence } = useBookWords(text);
   const own = useOwnWords(text);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const sheetId = useId();
   const turn = useTurn(state);
-  const page = useFocusOnPage(state, acted);
-  const section = story.sections[state.sectionId];
+  const page = useFocusOnPage(state, ended !== null, acted);
+  // The pause is still of the chapter that ends: its picture and its colours stay.
+  const section = story.sections[(ended ?? state).sectionId];
   useMoodTheme(section?.mood, section?.mood ? story.themes[section.mood] : undefined);
   const slot = state.calendar && story.calendar?.slots[state.calendar.slot];
+  const dayName = state.calendar && dayWords(story, state.calendar.day, text);
+  const opening = chapterOpenedAt(story, state);
   // A book with a map of its own shows that; the others a drawing of the pages gone through.
   const chart = mapOpen ? chartData(book, state, text) : null;
   const paragraphs = engine
     .text(state)
-    .flatMap((key) => text(key, state.variables).split('\n'))
+    .flatMap((key) => text(key, values).split('\n'))
     .filter(Boolean);
 
   const scene = (
@@ -115,15 +128,17 @@ export function Game(props: GameProps) {
       picture={section?.image}
       kind="scene"
       text={text}
-      variables={state.variables}
+      values={ended ? textValues(story, ended, text) : values}
     />
   );
   const tools = (
     <div className="tools">
       {state.calendar && slot && (
         <p className="clock">
-          {sentence((name) =>
-            t('reader.time', { day: state.calendar?.day, slot: name(slot.nameKey) }),
+          {sentence((name, say) =>
+            dayName === null
+              ? t('reader.time', { day: state.calendar?.day, slot: name(slot.nameKey) })
+              : t('reader.timeNamed', { day: say(dayName), slot: name(slot.nameKey) }),
           )}
         </p>
       )}
@@ -187,9 +202,19 @@ export function Game(props: GameProps) {
     <Sheet id={sheetId} open={sheetOpen} story={story} state={state} text={text} />
   );
 
+  const pause = ended && {
+    story,
+    text,
+    before: ended,
+    kept: snapshot.notSaved ? null : snapshot.stepKept,
+    page,
+    onGoOn,
+    onStop,
+  };
+
   return (
     <div className="game">
-      {!inPictures && tools}
+      {!inPictures && !pause && tools}
 
       {mapOpen &&
         (chart ? (
@@ -207,48 +232,58 @@ export function Game(props: GameProps) {
           />
         ))}
 
-      {!inPictures && sheet}
+      {!inPictures && !pause && sheet}
 
       <div className="story">
         {inPictures && scene}
         {/* For a child the page comes first: what has changed is said after it. */}
         {!inPictures && report}
-        {!inPictures && scene}
-        <article
-          key={turn}
-          ref={page}
-          className="page"
-          tabIndex={-1}
-          {...marks}
-          data-mood={section?.mood}
-          data-turned={turn > 0}
-        >
-          {paragraphs.map((paragraph, index) => (
-            <p key={index}>
-              {splitSounds(paragraph, story.sounds).map((piece, at) =>
-                piece.size ? (
-                  <span key={at} className="sound" data-size={piece.size}>
-                    {piece.text}
-                  </span>
-                ) : (
-                  piece.text
-                ),
-              )}
-            </p>
-          ))}
-        </article>
+        {!inPictures && !pause && scene}
+        {pause ? (
+          <ChapterEnd {...pause} />
+        ) : (
+          <article
+            key={turn}
+            ref={page}
+            className="page"
+            tabIndex={-1}
+            {...marks}
+            data-mood={section?.mood}
+            data-turned={turn > 0}
+          >
+            {opening && <h2 className="chapter">{words(opening.titleKey, values)}</h2>}
+            {paragraphs.map((paragraph, index) => (
+              <p key={index}>
+                {splitSounds(paragraph, story.sounds).map((piece, at) =>
+                  piece.size ? (
+                    <span key={at} className="sound" data-size={piece.size}>
+                      {piece.text}
+                    </span>
+                  ) : (
+                    piece.text
+                  ),
+                )}
+              </p>
+            ))}
+          </article>
+        )}
         {inPictures && report}
-        <Actions
-          book={book}
-          text={text}
-          state={state}
-          refused={snapshot.refused}
-          onAction={(action) => onAction(state, action)}
-          restart={restart}
-        />
+        {pause ? (
+          <ChapterEndWays {...pause} />
+        ) : (
+          <Actions
+            book={book}
+            text={text}
+            state={state}
+            refused={snapshot.refused}
+            onAction={(action) => onAction(state, action)}
+            restart={restart}
+          />
+        )}
+        {pause && (!inPictures || snapshot.notSaved) && <SaveStatus snapshot={snapshot} />}
       </div>
 
-      {inPictures && tools}
+      {inPictures && !pause && tools}
       {inPictures && sheetOpen && (
         <Panel
           title={own(OWN.sheetTitle, t('sheet.title'))}

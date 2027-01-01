@@ -30,7 +30,17 @@
     "waitingNotice": "Waiting: only you see it. It is read over the network, as no copy of it stays here; your game does.",
     "waitingOpinions": "Opinions open once the book is public.",
     "time": "Day {{day}}, {{slot}}",
+    "timeNamed": "{{day}}, {{slot}}",
     "mayNotSave": "Your progress is not being saved on this device. It will be lost when you close the page."
+  },
+  "chapter": {
+    "end": "End of the chapter “{{title}}”",
+    "kept": "Your game is saved: pick it up from here whenever you like.",
+    "over": "The chapter is over.",
+    "more": "The story goes on.",
+    "goOn": "Keep going",
+    "stop": "That’s enough for today",
+    "current": "Chapter in progress: “{{title}}”"
   },
   "book": {
     "unavailable": "This book is not on this device yet. Opening it the first time needs a connection.",
@@ -59,6 +69,7 @@
   },
   "input": {
     "label": "Your answer",
+    "optional": "You can leave it empty if you prefer.",
     "submit": "Confirm",
     "invalid": "Write between 1 and {{count}} characters."
   },
@@ -95,6 +106,7 @@
     "noteAdded": "Noted: {{note}}",
     "noteRemoved": "No longer true: {{note}}",
     "time": "It is now day {{day}}, {{slot}}",
+    "timeNamed": "Now: {{day}}, {{slot}}",
     "secret": "Secret found: {{title}}",
     "stayed": "You are still here."
   },
@@ -137,6 +149,10 @@
     "dayAtLeast": "day {{value}} or later",
     "dayAtMost": "day {{value}} or earlier",
     "dayBetween": "a day from {{min}} to {{max}}",
+    "dayNamedAtLeast": "{{value}} or later",
+    "dayNamedAtMost": "{{value}} or earlier",
+    "dayNamedBetween": "between {{min}} and {{max}}",
+    "dayNumbered": "{{name}} (day {{day}})",
     "time": "the hour to be: {{slot}}"
   },
   "outdated": {

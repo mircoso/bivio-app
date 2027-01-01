@@ -10,3 +10,6 @@
   Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
+# The addresses on workers.dev are the same site a second time: search engines leave them out.
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex

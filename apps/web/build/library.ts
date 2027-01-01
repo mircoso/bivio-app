@@ -17,6 +17,7 @@ import type { BookCard, BookPackage, LibraryData } from '../src/books/library.ts
 import { APART, DIFFERENCES, FORMAT, INDEX } from '../src/books/shared.ts';
 import type { BookIndex, Differences, Unreadable } from '../src/books/shared.ts';
 import { forChildren } from '../src/books/audience.ts';
+import { withNeeds } from '../src/books/needs.ts';
 import { takePlan } from '../src/books/plan.ts';
 
 /** The types of picture a book may have, as `story-check` accepts them. */
@@ -143,16 +144,14 @@ function published(
       ),
     ),
   );
+  const locales = Object.fromEntries(
+    book.languages.map((language) => [language, read.locales[`${folder}locales/${language}.json`]]),
+  );
   const content: BookPackage = {
-    story,
+    story: withNeeds(story, locales),
     ...(Object.keys(inFile).length > 0 && { about: inFile }),
     ...(plan && { plan }),
-    locales: Object.fromEntries(
-      book.languages.map((language) => [
-        language,
-        read.locales[`${folder}locales/${language}.json`],
-      ]),
-    ),
+    locales,
     pictures,
   };
   const text = JSON.stringify(content);
@@ -254,7 +253,7 @@ const NO_DIFFERENCES = JSON.stringify({
  * The reader of books, brought through Vite: the file of the configuration cannot import the engine,
  * whose sources only Vite reads.
  */
-async function bookReader(): Promise<typeof loadCatalogue> {
+export async function bookReader(): Promise<typeof loadCatalogue> {
   const path = fileURLToPath(new URL('../src/books/catalogue.ts', import.meta.url));
   const { module } = await runnerImport<typeof import('../src/books/catalogue.ts')>(path);
   return module.loadCatalogue;

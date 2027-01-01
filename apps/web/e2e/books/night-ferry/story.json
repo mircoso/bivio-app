@@ -28,7 +28,22 @@
     }
   },
   "variables": {
-    "name": {}
+    "name": {
+      "fallbackKey": "name.nobody"
+    }
+  },
+  "calendar": {
+    "startDate": "1912-10-12",
+    "slots": [
+      {
+        "id": "morning",
+        "nameKey": "slot.morning"
+      },
+      {
+        "id": "evening",
+        "nameKey": "slot.evening"
+      }
+    ]
   },
   "endings": {
     "home": {
@@ -56,6 +71,7 @@
           }
         ],
         "items": ["ticket"],
+        "calendar": true,
         "variables": ["name"]
       }
     }
@@ -125,7 +141,26 @@
           "id": "board",
           "textKey": "pier.board",
           "to": "landing",
-          "effects": []
+          "showWhen": {
+            "type": "timeSlot",
+            "slot": "evening"
+          }
+        },
+        {
+          "id": "wait",
+          "textKey": "pier.wait",
+          "to": "pier",
+          "showWhen": {
+            "type": "timeSlot",
+            "slot": "morning"
+          },
+          "effects": [
+            {
+              "type": "advanceTo",
+              "day": 3,
+              "slot": "evening"
+            }
+          ]
         }
       ]
     },

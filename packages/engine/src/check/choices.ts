@@ -6,6 +6,7 @@
 import { within } from '../conditions';
 import type { Condition, Story } from '../schema';
 import { finding, type CheckFinding } from './findings';
+import { conditionsOfChoice } from './walk';
 
 const MAX_ASSIGNMENTS = 65_536;
 
@@ -160,7 +161,10 @@ export function choiceFindings(story: Story): CheckFinding[] {
     if (section.type !== 'choices') {
       return [];
     }
-    const conditions = section.choices.flatMap((choice) => (choice.when ? [choice.when] : []));
+    const conditions = section.choices.flatMap((choice): Condition[] => {
+      const both = conditionsOfChoice(choice);
+      return both.length > 0 ? [{ type: 'all', of: both }] : [];
+    });
     if (conditions.length < section.choices.length) {
       return [];
     }

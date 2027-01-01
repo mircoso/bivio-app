@@ -1,7 +1,8 @@
 /**
- * Which moments of the calendar the rules of a story can tell apart. Time only moves forward one
- * slot at a time, so two moments are the same when, now and after any number of slots, every
- * condition about time gives the same answer in both.
+ * Which moments of the calendar the rules of a story can tell apart. Time only moves forward, by
+ * slots or up to a given moment, and whether that moment has come is one of the conditions here. So
+ * two moments are the same when, now and after any number of slots, every condition about time
+ * gives the same answer in both.
  */
 import { within } from '../conditions';
 import type { Condition, Story } from '../schema';
@@ -76,27 +77,45 @@ export function timeline(story: Story, conditions: Condition[]): (calendar: Cale
     day: Math.floor(i / slots) + 1,
     slot: i % slots,
   }));
-  const next = moments.map((_, i) => (i + 1 < moments.length ? i + 1 : (days - 1) * slots));
-
-  // Partition refinement: split apart the moments that answer differently, then those that lead
-  // to moments already apart, until nothing changes.
-  const number = (keys: string[]) => {
-    const found = [...new Set(keys)];
-    return keys.map((key) => found.indexOf(key));
-  };
-  let classes = number(
-    moments.map((moment) => parts.map((part) => Number(holdsAt(story, part, moment))).join('')),
+  const answers = moments.map((moment) =>
+    parts.map((part) => Number(holdsAt(story, part, moment))).join(''),
   );
+
+  // The last day comes round again. Partition refinement: split apart its slots that answer
+  // differently, then those that lead to slots already apart, until nothing changes.
+  const last = (days - 1) * slots;
+  const number = (keys: string[]) => {
+    const found = new Map([...new Set(keys)].map((key, i) => [key, i]));
+    return keys.map((key) => found.get(key) as number);
+  };
+  let round = number(answers.slice(last));
   for (;;) {
-    const split = number(classes.map((own, i) => `${own} ${classes[next[i] as number]}`));
-    if (new Set(split).size === new Set(classes).size) {
+    const split = number(round.map((own, i) => `${own} ${round[(i + 1) % slots]}`));
+    if (new Set(split).size === new Set(round).size) {
       break;
     }
-    classes = split;
+    round = split;
   }
 
-  return ({ day, slot }) => {
-    const index = (Math.min(day, days) - 1) * slots + slot;
-    return moments[classes.indexOf(classes[index] as number)] as Calendar;
-  };
+  // Before it each moment leads to one already looked at: going backwards, two are the same when
+  // they answer the same and lead to the same.
+  const classes = [...Array.from({ length: last }, () => 0), ...round];
+  const known = new Map<string, number>();
+  const keyOf = (i: number, next: number) => `${answers[i]} ${classes[next]}`;
+  round.forEach((own, i) => known.set(keyOf(last + i, last + ((i + 1) % slots)), own));
+  for (let i = last - 1; i >= 0; i -= 1) {
+    const key = keyOf(i, i + 1);
+    const own = known.get(key) ?? known.size;
+    known.set(key, own);
+    classes[i] = own;
+  }
+
+  const earliest = new Map<number, Calendar>();
+  classes.forEach((own, i) => {
+    if (!earliest.has(own)) {
+      earliest.set(own, moments[i] as Calendar);
+    }
+  });
+  return ({ day, slot }) =>
+    earliest.get(classes[(Math.min(day, days) - 1) * slots + slot] as number) as Calendar;
 }

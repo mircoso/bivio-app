@@ -17,7 +17,7 @@
 import { carriedIn, chaptersOf, remembers, startLowered } from '../chapters';
 import { lookup } from '../lookup';
 import { localeSchema, type Chapter, type Condition, type Effect, type Story } from '../schema';
-import { placeholderNames } from '../text';
+import { placeholderNames, STAT_PREFIX } from '../text';
 import { finding, type CheckFinding } from './findings';
 import { exitsOf, partsOf, rulesOf, type Placed } from './walk';
 
@@ -50,6 +50,7 @@ function changeOf(effect: Effect): { thing: string; gives: boolean; sets: boolea
     case 'removeKeyword':
       return { thing: `keyword ${effect.keyword}`, gives: false, sets: true };
     case 'advanceTime':
+    case 'advanceTo':
       return { thing: TIME, gives: true, sets: true };
     case 'discoverSecret':
       return null;
@@ -207,7 +208,8 @@ export function carriedFindings(
     const parsed = localeSchema.safeParse(document);
     return parsed.success ? [parsed.data] : [];
   });
-  const answersIn = (key: string | undefined): string[] =>
+  /** The answers and the stats the texts of a key say. */
+  const saidIn = (key: string | undefined): string[] =>
     key === undefined
       ? []
       : [
@@ -216,15 +218,28 @@ export function carriedFindings(
               placeholderNames(Object.hasOwn(all, key) ? (all[key] ?? '') : ''),
             ),
           ),
-        ]
-          .filter((name) => Object.hasOwn(story.variables, name))
-          .map((name) => `variable ${name}`);
+        ].flatMap((name) => {
+          const stat = name.startsWith(STAT_PREFIX) ? name.slice(STAT_PREFIX.length) : null;
+          if (stat !== null) {
+            return Object.hasOwn(story.stats, stat) ? [`stat ${stat}`] : [];
+          }
+          return Object.hasOwn(story.variables, name) ? [`variable ${name}`] : [];
+        });
 
   /** Whether a thing changed by then may have been left behind in some chapter after a section. */
   const lostAfter = (section: string, thing: string): string | undefined =>
     [...arriving.keys()].find(
       (name) => chapters.indexOf(name) > chapters.indexOf(section) && inside(name).left.has(thing),
     );
+
+  // The title of a chapter is said as it begins, and then on the page of the book and in the saves.
+  story.chapters.forEach(({ start, titleKey }, i) => {
+    if (arriving.has(start)) {
+      saidIn(titleKey).forEach((thing) =>
+        ask(inside(start), thing, `chapters.${i}.titleKey`, start),
+      );
+    }
+  });
 
   const headings = new Map(story.groups.map(({ id, titleKey }) => [id, titleKey]));
 
@@ -280,10 +295,10 @@ export function carriedFindings(
         : []),
     ];
     for (const [key, path] of shown) {
-      answersIn(key).forEach((thing) => ask(now, thing, `${at}.${path}`, name));
+      saidIn(key).forEach((thing) => ask(now, thing, `${at}.${path}`, name));
     }
     // The map goes on naming the places of the chapters before.
-    for (const thing of answersIn(section.titleKey)) {
+    for (const thing of saidIn(section.titleKey)) {
       const later = lostAfter(name, thing);
       if (later !== undefined) {
         tell('may-not-be-carried', `${at}.titleKey`, thing, later);
@@ -306,7 +321,7 @@ export function carriedFindings(
       ]
     : [];
   for (const [key, path] of mapTexts) {
-    for (const thing of answersIn(key)) {
+    for (const thing of saidIn(key)) {
       const where = [...arriving.keys()].find((name) => inside(name).left.has(thing));
       if (where !== undefined) {
         tell('may-not-be-carried', path, thing, where);

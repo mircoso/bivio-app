@@ -30,7 +30,17 @@
     "waitingNotice": "In attesa: lo vedi solo tu. Si legge con la rete, perché qui non ne resta copia; la tua partita sì.",
     "waitingOpinions": "Le opinioni si aprono quando il libro è pubblico.",
     "time": "Giorno {{day}}, {{slot}}",
+    "timeNamed": "{{day}}, {{slot}}",
     "mayNotSave": "I progressi non vengono salvati su questo dispositivo: chiudendo la pagina andranno persi."
+  },
+  "chapter": {
+    "end": "Fine del capitolo «{{title}}»",
+    "kept": "La partita è salvata: quando vuoi, riprendi da qui.",
+    "over": "Il capitolo è finito.",
+    "more": "La storia continua.",
+    "goOn": "Continua",
+    "stop": "Per oggi basta",
+    "current": "Capitolo in corso: «{{title}}»"
   },
   "book": {
     "unavailable": "Questo libro non è ancora su questo dispositivo. Per aprirlo la prima volta serve la rete.",
@@ -59,6 +69,7 @@
   },
   "input": {
     "label": "La tua risposta",
+    "optional": "Se preferisci, puoi lasciarla vuota.",
     "submit": "Conferma",
     "invalid": "Scrivi da 1 a {{count}} caratteri."
   },
@@ -95,6 +106,7 @@
     "noteAdded": "Annotato: {{note}}",
     "noteRemoved": "Non vale più: {{note}}",
     "time": "Ora è il giorno {{day}}, {{slot}}",
+    "timeNamed": "Ora: {{day}}, {{slot}}",
     "secret": "Segreto scoperto: {{title}}",
     "stayed": "Sei ancora qui."
   },
@@ -137,6 +149,10 @@
     "dayAtLeast": "dal giorno {{value}} in poi",
     "dayAtMost": "non oltre il giorno {{value}}",
     "dayBetween": "un giorno tra il {{min}} e il {{max}}",
+    "dayNamedAtLeast": "a partire da {{value}}",
+    "dayNamedAtMost": "non oltre {{value}}",
+    "dayNamedBetween": "tra {{min}} e {{max}}",
+    "dayNumbered": "{{name}} (giorno {{day}})",
     "time": "che sia l’ora giusta: {{slot}}"
   },
   "outdated": {

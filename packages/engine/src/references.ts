@@ -151,6 +151,13 @@ export function findReferenceIssues(story: Story): ReferenceProblem[] {
         case 'advanceTime':
           needCalendar(at);
           return;
+        case 'advanceTo':
+          if (!story.calendar) {
+            needCalendar(at);
+          } else if (effect.slot !== undefined) {
+            need('time slot', effect.slot, [...at, 'slot']);
+          }
+          return;
       }
     });
   };
@@ -182,6 +189,9 @@ export function findReferenceIssues(story: Story): ReferenceProblem[] {
         section.choices.forEach((choice, i) => {
           const at = [...path, 'choices', i];
           need('section', choice.to, [...at, 'to']);
+          if (choice.showWhen) {
+            checkCondition(choice.showWhen, [...at, 'showWhen']);
+          }
           if (choice.when) {
             checkCondition(choice.when, [...at, 'when']);
           }

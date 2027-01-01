@@ -2,7 +2,7 @@
  * Where the reader has been, as a drawing and a list can show it. Everything here comes from the
  * places of their own games: nothing of the rest of the book is in it, not even its ids.
  */
-import type { GameState } from '@bivio/engine';
+import { textValues, type GameState } from '@bivio/engine';
 import type { Book, BookText } from '../books/catalogue';
 
 /** A neutral name for a place the story gives none. */
@@ -44,19 +44,19 @@ export function placeOf(
   visited: readonly string[],
   text: BookText,
   numbered: Numbered,
-  variables: Readonly<Record<string, string>> = {},
+  values: Readonly<Record<string, string>> = {},
 ): string {
   const key = book.story.sections[sectionId]?.titleKey;
   if (key !== undefined) {
-    return text(key, variables);
+    return text(key, values);
   }
   const at = visited.indexOf(sectionId);
   return numbered((at < 0 ? visited.length : at) + 1);
 }
 
 /**
- * The ways out of a place that the reader has seen there: a choice the story hides while it is
- * closed counts only once it has been offered, as it is on the page they are reading.
+ * The ways out of a place that the reader has seen there: a choice the story does not always show
+ * counts only once it has been offered, as it is on the page they are reading.
  */
 function seenExits(book: Book, state: GameState, sectionId: string): string[] {
   const section = book.story.sections[sectionId];
@@ -65,7 +65,7 @@ function seenExits(book: Book, state: GameState, sectionId: string): string[] {
       const offered =
         sectionId === state.sectionId ? book.engine.choices(state).map((choice) => choice.id) : [];
       const always = section.choices
-        .filter((choice) => !choice.when || choice.ifLocked === 'show')
+        .filter((choice) => !choice.showWhen && (!choice.when || choice.ifLocked === 'show'))
         .map((choice) => choice.id);
       return unique([...always, ...offered]);
     }
@@ -121,13 +121,14 @@ export function mapOf(book: Book, state: GameState, text: BookText, numbered: Nu
   const ways = new Map(all.map(([from, , to]) => [`${from} ${to}`, [from, to] as const]));
 
   const depth = depths(ids, [...ways.values()]);
+  const values = textValues(book.story, state, text);
   const lanes = new Map<number, number>();
   const nodes = ids.map((id, index): MapNode => {
     const at = depth[index] as number;
     const lane = lanes.get(at) ?? 0;
     lanes.set(at, lane + 1);
     return {
-      label: placeOf(book, id, visited, text, numbered, state.variables),
+      label: placeOf(book, id, visited, text, numbered, values),
       titled: book.story.sections[id]?.titleKey !== undefined,
       current: id === state.sectionId,
       thisRun: thisRun.has(id),

@@ -1,5 +1,5 @@
 /** The page of a book, between the library and the reading: what it is, and the ways into it. */
-import type { GameState } from '@bivio/engine';
+import { chapterOf, textValues, type GameState } from '@bivio/engine';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,11 +31,12 @@ export function Introduction(props: IntroductionProps) {
   /** In a picture book what undoes a reading is two steps away, here as on its pages. */
   const inPictures = book.story.layout === 'picture';
   const { t } = useTranslation();
-  const { marks } = useBookWords(text);
+  const { marks, sentence } = useBookWords(text);
   const writtenIn = useWrittenIn(book);
   const [confirming, setConfirming] = useState(false);
   const { cover, descriptionKey } = book.story;
   const playing = state?.status === 'playing';
+  const chapter = playing ? chapterOf(book.story, state.sectionId) : null;
   const ended = state?.status === 'ended';
   // After an ending the next reading would keep what was found without a word. In a picture book
   // the child is asked nothing.
@@ -47,6 +48,15 @@ export function Introduction(props: IntroductionProps) {
       {descriptionKey !== undefined && <p {...marks}>{text(descriptionKey)}</p>}
       <BookFacts about={book.story} />
       <p className="aside">{writtenIn}</p>
+      {playing && chapter && (
+        <p>
+          {sentence((name) =>
+            t('chapter.current', {
+              title: name(chapter.titleKey, textValues(book.story, state, text)),
+            }),
+          )}
+        </p>
+      )}
       {playing ? (
         <div className="row">
           <button type="button" onClick={onResume}>

@@ -61,6 +61,10 @@ export function remembers(story: Story, visited: string, at: string): boolean {
   );
 }
 
+/** The chapter a section belongs to; null in a book without chapters. */
+export const chapterOf = (story: Story, section: string): Chapter | null =>
+  story.chapters.find(({ id }) => id === story.sections[section]?.chapter) ?? null;
+
 type Carried = Chapter['carries']['stats'][number] | Chapter['carries']['items'][number];
 
 const nameOf = (carried: Carried): string =>

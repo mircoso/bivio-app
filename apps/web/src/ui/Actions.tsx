@@ -1,8 +1,15 @@
 /** What the reader can do on a page: one branch of the path for each way there is. */
-import type { Action, ChoiceView, EngineErrorCode, GameState } from '@bivio/engine';
+import {
+  textValues,
+  type Action,
+  type ChoiceView,
+  type EngineErrorCode,
+  type GameState,
+} from '@bivio/engine';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
+import { dayWords, isNameShared } from '../game/day';
 import { requirementText } from '../game/requirement';
 import { RestartQuestion, type Restart } from './RestartQuestion';
 import { libraryAddress } from './shelfFilter';
@@ -31,18 +38,26 @@ function Branch({ label, onPress }: { label: ReactNode; onPress: () => void }) {
 function Way({ choice, book, text, state, onAction }: ActionsProps & { choice: ChoiceView }) {
   const { t, i18n } = useTranslation();
   const { words, sentence } = useBookWords(text);
-  const label = words(choice.textKey, state.variables);
+  const { story } = book;
+  const values = textValues(story, state, text);
+  const label = words(choice.textKey, values);
   if (choice.available) {
     return <Branch label={label} onPress={() => onAction({ type: 'choose', choice: choice.id })} />;
   }
   let reason: ReactNode = t('locked.generic');
   const { requirement } = choice;
   if (choice.lockedTextKey !== undefined) {
-    reason = words(choice.lockedTextKey, state.variables);
+    reason = words(choice.lockedTextKey, values);
   } else if (requirement) {
-    reason = sentence((name) =>
-      t('locked.need', { needs: requirementText(book.story, requirement, i18n, name) }),
-    );
+    reason = sentence((name, say) => {
+      const dayName = (day: number) => {
+        const called = dayWords(story, day, text);
+        return called !== null && isNameShared(story, day, state.calendar?.day ?? 1)
+          ? t('locked.dayNumbered', { name: say(called), day })
+          : called && say(called);
+      };
+      return t('locked.need', { needs: requirementText(story, requirement, i18n, name, dayName) });
+    });
   }
   return (
     <li className="closed">
@@ -61,6 +76,7 @@ function Choices(props: ActionsProps) {
   const { words } = useBookWords(text);
   const id = useId();
   const views = book.engine.choices(state);
+  const values = textValues(book.story, state, text);
   // Keyed by page too, so that a button is never reused for another page's choice.
   const ways = (list: ChoiceView[]) =>
     list.map((choice) => (
@@ -76,7 +92,7 @@ function Choices(props: ActionsProps) {
       {groups.map((group) => (
         <div key={group.id}>
           <h2 className="group" id={`${id}-${group.id}`}>
-            {words(group.titleKey, state.variables)}
+            {words(group.titleKey, values)}
           </h2>
           <ul className="fork" aria-labelledby={`${id}-${group.id}`}>
             {ways(group.views)}
@@ -95,6 +111,8 @@ function AnswerForm({ book, state, refused, onAction }: ActionsProps) {
   const variable = section?.type === 'input' ? book.story.variables[section.variable] : undefined;
   const maxLength = variable?.maxLength ?? 0;
   const invalid = refused === 'invalid-answer';
+  const optional = variable?.fallbackKey !== undefined;
+  const described = [optional && `${id}-optional`, invalid && `${id}-error`].filter(Boolean);
   return (
     <form
       className="answer"
@@ -104,13 +122,18 @@ function AnswerForm({ book, state, refused, onAction }: ActionsProps) {
       }}
     >
       <label htmlFor={id}>{t('input.label')}</label>
+      {optional && (
+        <p id={`${id}-optional`} className="aside">
+          {t('input.optional')}
+        </p>
+      )}
       <input
         id={id}
         value={value}
         maxLength={maxLength}
         autoComplete="off"
         aria-invalid={invalid}
-        aria-describedby={invalid ? `${id}-error` : undefined}
+        aria-describedby={described.length > 0 ? described.join(' ') : undefined}
         onChange={(event) => setValue(event.target.value)}
       />
       {invalid && (

@@ -26,6 +26,8 @@ function rules(text: string): Record<string, string[]> {
   return found;
 }
 
+const OF_WORKERS_DEV = 'https://:worker.:account.workers.dev/*';
+
 describe('the configuration of the hosting', () => {
   const config = () =>
     ts.parseConfigFileTextToJson('wrangler.jsonc', read('wrangler.jsonc')).config as Hosting;
@@ -75,12 +77,14 @@ describe('the configuration of the hosting', () => {
   // The rules of a path reach its "not found" answers too: under `assets/` a long-lived one would
   // have a browser remember that a file is missing.
   it('lets nothing be kept without asking again, so neither a "not found"', () => {
-    const headers = rules(read('public/_headers'));
+    const { [OF_WORKERS_DEV]: ofHost, ...paths } = rules(read('public/_headers'));
 
-    for (const [path, set] of Object.entries(headers)) {
+    for (const [path, set] of Object.entries(paths)) {
       expect(set, path).toEqual(['Cache-Control: no-cache']);
     }
-    expect(Object.keys(headers).filter((path) => path.includes('*'))).toEqual([]);
+    expect(Object.keys(paths).filter((path) => path.includes('*'))).toEqual([]);
+    // Every path of the other addresses, but nothing of how long it is kept.
+    expect(ofHost).toEqual(['X-Robots-Tag: noindex']);
   });
 });
 

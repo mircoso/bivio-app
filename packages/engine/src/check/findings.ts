@@ -27,6 +27,7 @@ const LEVELS = {
   'blank-text': 'error',
   'key-set-mismatch': 'error',
   'undeclared-placeholder': 'error',
+  'placeholder-not-filled': 'error',
   'variable-never-set': 'error',
   'impossible-interval': 'error',
   'impossible-quantity': 'error',

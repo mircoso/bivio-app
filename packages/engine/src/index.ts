@@ -1,5 +1,6 @@
 /** Public API of the game engine. Everything else in this package is internal. */
 export { readAbout, type About } from './about';
+export { carriedIn, chapterOf } from './chapters';
 export { createEngine, type ChoiceView, type Engine, type NewGameOptions } from './engine';
 export {
   EngineError,
@@ -33,6 +34,7 @@ export { isEndedSave } from './save-status';
 export {
   STORY_FORMAT_VERSION,
   type Audience,
+  type Chapter,
   type Check,
   type Choice,
   type ChoiceGroup,
@@ -50,4 +52,4 @@ export {
   type Theme,
 } from './schema';
 export type { Action, AvailableAction, GameMemory, GameState, LastRoll, Passage } from './state';
-export { fillPlaceholders } from './text';
+export { fillPlaceholders, textValues } from './text';
