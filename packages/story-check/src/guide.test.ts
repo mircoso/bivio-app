@@ -116,15 +116,17 @@ describe('the book in chapters of the guide', () => {
     });
 
     expect(findings).toEqual([]);
-    expect(guide).toContain(`explored ${report?.states} states in 2 chapters`);
+    expect(guide).toContain(
+      `explored ${report?.states} states in 2 chapters, of at most 1000000 in each (${report?.counted} with`,
+    );
     const [ashore, tower] = report?.chapters ?? [];
     expect(guide).toContain(
-      `chapter "ashore": started in ${ashore?.entries} state, ${ashore?.states} states`,
+      `chapter "ashore": started in ${ashore?.entries} state, ${ashore?.states} states (${ashore?.counted} with`,
     );
     expect(guide).toContain(
-      `chapter "tower": entered in ${tower?.entries} states, ${tower?.states} states`,
+      `chapter "tower": entered in ${tower?.entries} state, ${tower?.states} states (${tower?.counted} with`,
     );
-    expect(tower?.multiplied).toEqual([{ things: [{ kind: 'stat', name: 'oil' }], times: 2 }]);
+    expect(tower).toMatchObject({ multiplied: [], apart: ['oil'] });
   });
 });
 

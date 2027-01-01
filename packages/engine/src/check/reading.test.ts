@@ -1,6 +1,6 @@
 /** The reading time a book declares against what its walkthroughs read. */
 import { describe, expect, it } from 'vitest';
-import { choice, choices, ending } from '../testing/story';
+import { choice, choices, combatRules, ending } from '../testing/story';
 import { reviewStory } from './index';
 
 type Json = Record<string, unknown>;
@@ -76,5 +76,69 @@ describe('the reading time', () => {
     ]);
     expect(about({ readingMinutes: 13 })).toHaveLength(1);
     expect(about({})).toEqual([]);
+  });
+});
+
+describe('how long the games played at random are', () => {
+  const lengths = (raw: Json, its: Json, games = 200) =>
+    reviewStory({ story: raw, locales: { it: its } }, { randomGames: games }).report?.lengths;
+
+  it('is the words of the pages and of the ways in, and what is read again', () => {
+    const raw = story({});
+    const sections = raw.sections as Record<string, Json>;
+    (sections.start?.choices as Json[]).push({ id: 'again', textKey: 'choice.go', to: 'start' });
+    const found = lengths(raw, texts);
+
+    // Once 599 words and 601; each time more on the first page, 599 more.
+    expect(found?.games).toBe(200);
+    expect(found?.words.least).toBe(1201);
+    expect(((found?.words.most ?? 0) - 1201) % 600).toBe(0);
+    expect(found?.again.share.least).toBe(0);
+    expect(found?.again.share.most).toBeGreaterThan(30);
+    expect(found?.again.texts.map(({ key }) => key)).toEqual(['start.text']);
+    expect(found?.chapters).toBeNull();
+  });
+
+  it('counts the page of a fight once, however long the fight', () => {
+    const raw = book({
+      stats: {
+        skill: { nameKey: 't', initial: 7 },
+        health: { nameKey: 't', initial: 90, max: 90 },
+      },
+      combat: combatRules,
+      sections: {
+        start: {
+          type: 'combat',
+          textKey: 'start.text',
+          enemy: { nameKey: 't', attack: 7, health: 20 },
+          victory: { to: 'end' },
+          defeat: { to: 'end' },
+        },
+        end: ending('victory', { textKey: 'end.text' }),
+      },
+    });
+
+    const found = lengths(raw, { ...texts, t: 't' }, 20);
+    expect(found?.words).toEqual({ least: 1199, middle: 1199, most: 1199 });
+    expect(found?.again.share.most).toBe(0);
+  });
+
+  it('is told of each chapter from the games that go through it', () => {
+    const raw = book({
+      chapters: [
+        { id: 'one', titleKey: 't', start: 'start' },
+        { id: 'two', titleKey: 't', start: 'end' },
+      ],
+      sections: {
+        start: choices([choice('go', 'end')], { textKey: 'start.text', chapter: 'one' }),
+        end: ending('victory', { textKey: 'end.text', chapter: 'two' }),
+      },
+    });
+    const same = (words: number) => ({ least: words, middle: words, most: words });
+
+    expect(lengths(raw, texts, 10)?.chapters).toMatchObject([
+      { id: 'one', games: 10, words: same(599), minutes: 3 },
+      { id: 'two', games: 10, words: same(601), minutes: 3 },
+    ]);
   });
 });

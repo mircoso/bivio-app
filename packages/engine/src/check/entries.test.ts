@@ -69,6 +69,13 @@ describe('what multiplies the entries of a chapter', () => {
 
     expect(causes(carries, cellar([]))).toEqual(['coins ×8', 'cellar ×1.6']);
     expect(causes(carries, cellar(['clue']))).toEqual(['coins ×8', 'clue+cellar ×1.6']);
+
+    // As many traces as it leaves: no two of them may hide behind the third.
+    const more = { ...carries, keywords: ['clue', 'scratch', 'cold'] };
+    expect(causes(more, cellar(more.keywords))).toEqual([
+      'coins ×8',
+      'clue+scratch+cold+cellar ×1.6',
+    ]);
   });
 
   it('names many things that go in pairs, however many the entries', () => {
@@ -149,6 +156,17 @@ describe('what multiplies the entries of a chapter', () => {
       return { stats: { coins: a, spent: b, fame: (a + b) % 7, days: (a + 2 * b) % 7 } };
     });
     expect(causes({ stats }, entries)).toEqual(['coins+spent+fame+days ×49']);
+
+    // So it is when now and then one of them is out of place, which makes each worth a little.
+    const stray = range(961).flatMap((n) => {
+      const [a, b] = [n % 31, Math.floor(n / 31)];
+      const at = { coins: a, spent: b, fame: (a + b) % 31, days: (a + 2 * b) % 31 };
+      return [
+        { stats: at },
+        ...(n % 30 === 0 ? [{ stats: { ...at, days: (at.days + 1) % 31 } }] : []),
+      ];
+    });
+    expect(causes({ stats }, stray)).toEqual(['coins+spent+fame+days ×994']);
 
     // Something that has nothing to do with them stays apart.
     const twice = entries.flatMap((entry) => [entry, { ...entry, keywords: ['warned'] }]);

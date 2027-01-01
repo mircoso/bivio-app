@@ -77,10 +77,15 @@ export function createEngine(story: Story): Engine {
 }
 
 /**
- * The engine with the dice given from outside: the checker uses it to try every outcome. Not part
+ * The engine with the dice given from outside: the checker uses it to try every outcome, and to see
+ * the effects as they are applied: one list on leaving a section, one on entering the next. Not part
  * of the public API, since a game must depend only on its seed.
  */
-export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): Engine {
+export function createEngineWith(
+  story: Story,
+  rollDiceWith: typeof rollDice,
+  apply: typeof applyEffects = applyEffects,
+): Engine {
   const sectionOf = (state: GameState): Section => lookup(story.sections, state.sectionId);
 
   // Only then is what was new kept in the state: saves of other books stay as they were.
@@ -177,7 +182,7 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
     addOnce(draft.visited, sectionId);
     addOnce(draft.memory.visited, sectionId);
     const section = sectionOf(draft);
-    applyEffects(story, draft, section.onEnter);
+    apply(story, draft, section.onEnter);
     if (arrival.redirected && section.type === 'ending') {
       draft.pendingSectionId = null;
       draft.redirects = [];
@@ -211,7 +216,7 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
     if (!isOpen(draft, choice)) {
       throw new EngineError('choice-locked', `Choice "${id}" is not available`);
     }
-    applyEffects(story, draft, choice.effects);
+    apply(story, draft, choice.effects);
     enter(draft, choice.to, { by: choice.id });
   };
 
@@ -236,7 +241,7 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
     const result = resolveCheck(draft, section.check, values);
     draft.lastRoll = { kind: 'check', dice: values, ...result };
     const way = result.success ? 'success' : 'failure';
-    applyEffects(story, draft, section[way].effects);
+    apply(story, draft, section[way].effects);
     enter(draft, section[way].to, { by: way });
   };
 
@@ -269,11 +274,11 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
     }
 
     if (enemyHealth <= 0) {
-      applyEffects(story, draft, section.victory.effects);
+      apply(story, draft, section.victory.effects);
       enter(draft, section.victory.to, { by: 'victory' });
     } else if (lookup(draft.stats, rules.healthStat) <= lookup(story.stats, rules.healthStat).min) {
       // The combat names its own defeat section: it wins over the health thresholds.
-      applyEffects(story, draft, section.defeat.effects);
+      apply(story, draft, section.defeat.effects);
       enter(draft, section.defeat.to, { by: 'defeat', ignoredStat: rules.healthStat });
     } else {
       // A threshold that holds after this round takes the reader away from the fight.
@@ -296,7 +301,7 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
       );
     }
     draft.variables[section.variable] = text;
-    applyEffects(story, draft, section.next.effects);
+    apply(story, draft, section.next.effects);
     enter(draft, section.next.to, { by: 'next' });
   };
 
@@ -334,7 +339,7 @@ export function createEngineWith(story: Story, rollDiceWith: typeof rollDice): E
         if (action.type === 'attack') {
           fightRound(draft, section);
         } else if (section.flee) {
-          applyEffects(story, draft, section.flee.effects);
+          apply(story, draft, section.flee.effects);
           enter(draft, section.flee.to, { by: 'flee' });
         } else {
           notAllowed(action);

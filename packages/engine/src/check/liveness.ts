@@ -10,6 +10,7 @@
 import { carriedIn, chaptersOf, remembers, type Chapters } from '../chapters';
 import type { Chapter, Condition, Section, Story } from '../schema';
 import { timeTriggersOf } from '../time';
+import type { TextCondition } from './abstraction';
 import { exitsOf, rulesOf } from './walk';
 
 export interface Live {
@@ -119,13 +120,19 @@ function readIn(story: Story, chapters: Chapters, name: string, section: Section
   return live;
 }
 
-/** What can matter from each section on. */
-export function liveness(story: Story): ReadonlyMap<string, Live> {
+/** What can matter from each section on, to the rules and to the given conditions of texts. */
+export function liveness(
+  story: Story,
+  texts: readonly TextCondition[] = [],
+): ReadonlyMap<string, Live> {
   const chapters = chaptersOf(story);
   const sections = Object.entries(story.sections);
   const live = new Map(
     sections.map(([name, section]) => [name, readIn(story, chapters, name, section)]),
   );
+  for (const { section, condition } of texts) {
+    ask(story, live.get(section) as Live, section, condition);
+  }
   // A threshold may take the reader to its target from anywhere it works.
   const redirects = [
     ...Object.values(story.stats).flatMap(({ triggers }) => triggers),

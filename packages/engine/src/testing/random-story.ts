@@ -359,3 +359,92 @@ function growWithoutEnd(story: Json): void {
     }
   }
 }
+
+/**
+ * A random story, cut into chapters or not, with three stats more that take no part in its fights
+ * and have no thresholds: one with a limit, one that may be below zero, one that only grows. They
+ * are changed, asked about, tested with dice and carried.
+ */
+export function randomStoryWithNumbers(seed: number, inChapters: boolean): Json {
+  const random = source(seed ^ 0x7a11);
+  const story = inChapters
+    ? randomStoryInChapters(seed)
+    : randomStoryWithAdditions(seed, 5 + random.next(5));
+  const names = ['c', 'd', 'g'];
+  const most = [3 + random.next(3), 2, 4];
+  Object.assign(story.stats as Json, {
+    c: { nameKey: 't', initial: random.next(3), max: most[0] },
+    d: { nameKey: 't', initial: 0, min: -2, max: most[1] },
+    g: { nameKey: 't', initial: random.next(2) },
+  });
+
+  const asked = (): Json => {
+    const at = random.next(3);
+    const value = random.next((most[at] as number) + 1) - (at === 1 ? 1 : 0);
+    const bound = random.chance(50) ? { atLeast: value } : { atMost: value };
+    return { type: 'stat', stat: names[at], ...bound };
+  };
+  /** Some of what was asked, and a number too: together, one of the two, or the number alone. */
+  const mixed = (when: unknown): Json => {
+    const one = random.chance(25) ? { type: 'not', condition: asked() } : asked();
+    return when === undefined || random.chance(20)
+      ? one
+      : {
+          type: random.pick(['all', 'any']),
+          of: random.pick([
+            [when, one],
+            [one, when],
+          ]),
+        };
+  };
+  const change = (): Json => {
+    const stat = random.pick(names);
+    const by = stat === 'g' || random.chance(50) ? 1 + random.next(2) : -1 - random.next(2);
+    const effect = random.chance(20)
+      ? { type: 'setStat', stat, value: random.next(4) - (stat === 'd' ? 2 : 0) }
+      : { type: 'changeStat', stat, by };
+    return random.chance(35) ? { ...effect, when: mixed(undefined) } : effect;
+  };
+  const effects = (list: unknown): Json[] => {
+    const all = ((list as Json[] | undefined) ?? []).map((effect) =>
+      random.chance(20) ? { ...effect, when: mixed(effect.when) } : effect,
+    );
+    const more = Array.from({ length: random.pick([0, 0, 1, 1, 2]) }, change);
+    return random.chance(50) ? [...all, ...more] : [...more, ...all];
+  };
+
+  for (const section of Object.values(story.sections as Record<string, Json>)) {
+    section.onEnter = effects(section.onEnter);
+    if (section.type === 'check' && random.chance(70)) {
+      const dice = { count: 1, sides: 4 };
+      const stat = random.pick(names);
+      section.check = random.chance(50)
+        ? { rule: 'roll-under', dice, stat, modifier: random.next(3) - 1 }
+        : { rule: 'roll-over', dice, stat, difficulty: 2 + random.next(5) };
+    }
+    const ways = ['success', 'failure', 'victory', 'defeat', 'flee'].map((way) => section[way]);
+    for (const way of [...((section.choices as Json[] | undefined) ?? []), ...ways]) {
+      if (way) {
+        (way as Json).effects = effects((way as Json).effects);
+      }
+    }
+    for (const choice of (section.choices as Json[] | undefined) ?? []) {
+      if (random.chance(35)) {
+        choice.when = mixed(choice.when);
+        if (random.chance(30)) {
+          choice.lockedTextKey = 't';
+        }
+      }
+    }
+  }
+  for (const { carries } of (story.chapters as { carries?: { stats: unknown[] } }[]) ?? []) {
+    for (const stat of names) {
+      const form = random.next(3);
+      if (carries && form > 0) {
+        const steps = Array.from({ length: 1 + random.next(2) }, () => random.next(4));
+        carries.stats.push(form === 1 ? stat : { stat, steps });
+      }
+    }
+  }
+  return story;
+}

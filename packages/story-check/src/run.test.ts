@@ -50,6 +50,7 @@ describe('story-check', () => {
       code: 0,
       output: [
         'one: explored 1 state of at most 1000000: all of them',
+        'one: length: 1 word in 300 games played at random, about 1 minute',
         'one: 0 errors, 0 warnings',
       ].join('\n'),
     });
@@ -161,7 +162,7 @@ describe('story-check', () => {
     book('one');
     book('two');
 
-    expect(check('one', 'two').output.split('\n')).toHaveLength(4);
+    expect(check('one', 'two').output.split('\n')).toHaveLength(6);
   });
 
   it.each([
@@ -314,6 +315,48 @@ describe('story-check on how much it has seen', () => {
 
     expect(code).toBe(1);
     expect(output).toContain('error unreadable-file walkthroughs.json');
+  });
+
+  it('says how long the games are, and what they read again', () => {
+    const again = { id: 'again', textKey: 'go.text', to: 'start' };
+    const { start, end } = road.sections;
+    const sections = { start: { ...start, choices: [...start.choices, again] }, end };
+    book('one', { ...road, sections }, roadTexts);
+
+    // Three words the first time on the page, three each time more, and one at the end.
+    expect(check('--random-games', '200', 'one').output).toMatch(
+      /one: length: 4 to \d+ words in 200 games played at random, [47] in the middle, about 1 minute; read again in the same game: \d+% in the middle, \d+% at most, above all "start.text" \(in \d+% of the games\)/,
+    );
+    expect(check('--random-games', '0', 'one').output).not.toContain('length:');
+  });
+
+  it('warns of a text no game shows, and counts those it cannot tell of', () => {
+    const { start, end } = road.sections;
+    const never = { type: 'endingsReached', atLeast: 2 };
+    const body = [{ textKey: 'start.text' }, { textKey: 'go.text', when: never }];
+    const { textKey, ...rest } = start;
+    expect(textKey).toBeDefined();
+    book('one', { ...road, sections: { start: { ...rest, body }, end } }, roadTexts);
+
+    expect(check('one').output).toContain(
+      'warning text-never-read story.json sections.start.body.1: no game shows this text',
+    );
+    const { output } = check('--max-states', '1', 'one');
+    expect(output).not.toContain('text-never-read');
+    expect(output).toContain(
+      'one: texts shown only at times: 1 of 1 were read in no game, and whether any game can ' +
+        'show them is not known',
+    );
+  });
+
+  it('says in plain words how many states it has room for', () => {
+    book('one', road, roadTexts);
+
+    const { code, output } = check('--max-states', '8000001', 'one');
+
+    expect(code).toBe(2);
+    expect(output).toMatch(/^--max-states can be at most 8000000: the search has no room for more/);
+    expect(check('--max-states', '8000000', 'one').code).toBe(0);
   });
 
   it('plays the games asked for, from the seed asked for', () => {
@@ -685,15 +728,25 @@ describe('story-check on a book in chapters', () => {
       ...sections,
     },
   });
+  /** The same with a threshold on each stat, never met, which keeps its values in the states. */
+  const inStates = <T extends { stats: Record<string, object> }>(of: T): T => ({
+    ...of,
+    stats: Object.fromEntries(
+      Object.entries(of.stats).map(([name, stat]) => [
+        name,
+        { ...stat, triggers: [{ atLeast: 99, to: 'end' }] },
+      ]),
+    ),
+  });
   const walk = (actions: string[]) => ({
     walkthroughs: [{ name: 'a', actions, reach: { ending: 'victory' } }],
   });
 
   it('says what each chapter came to, and what multiplies the ways into it', () => {
-    book('one', chaptered('debt'), roadTexts);
-    book('two', chaptered({ stat: 'debt', steps: [1] }), roadTexts);
+    book('one', inStates(chaptered('debt')), roadTexts);
+    book('two', inStates(chaptered({ stat: 'debt', steps: [1] })), roadTexts);
 
-    expect(check('one').output.split('\n')).toEqual([
+    expect(check('--random-games', '0', 'one').output.split('\n')).toEqual([
       'one: explored 21 states in 2 chapters, of at most 1000000 in each: all of them',
       'one: chapter "dusk": started in 1 state, 10 states: all of them',
       'one: chapter "dawn": entered in 10 states, 11 states: all of them; ' +
@@ -706,8 +759,26 @@ describe('story-check on a book in chapters', () => {
     );
   });
 
-  it('says which chapter was not explored whole, and what of each was played', () => {
+  it('says which stats a chapter carries without more states for it', () => {
     book('one', chaptered('debt'), roadTexts);
+
+    const { output } = check('--random-games', '1', '--stats', 'one');
+
+    for (const line of [
+      'one: explored 3 states in 2 chapters, of at most 1000000 in each (21 with every value of ' +
+        'the stats): all of them',
+      'one: chapter "dusk": started in 1 state, 1 state (10 with every value of the stats): all ' +
+        'of them; about ',
+      'one: chapter "dawn": entered in 1 state, 2 states (11 with every value of the stats): all ' +
+        'of them; carried without adding states: debt; about 4 words, 1 minute',
+      'one: stats on "start": debt 0 to 9',
+    ]) {
+      expect(output).toContain(line);
+    }
+  });
+
+  it('says which chapter was not explored whole, and what of each was played', () => {
+    book('one', inStates(chaptered('debt')), roadTexts);
     write('one/walkthroughs.json', walk(['go', 'off']));
 
     const { code, output } = check('--max-states', '10', '--random-games', '0', 'one');
@@ -736,7 +807,7 @@ describe('story-check on a book in chapters', () => {
     // Three choices of four are played in the first chapter, one of two in the other: more than
     // half of the book, but not of the chapter.
     const ways = [way('owe', 'start', owe), way('a', 'gate'), way('b', 'gate'), way('c', 'gate')];
-    book('one', chaptered('debt', { start: page('dusk', ways) }), roadTexts);
+    book('one', inStates(chaptered('debt', { start: page('dusk', ways) })), roadTexts);
     const games = ['a', 'b', 'c'].map((by) => ({
       name: by,
       actions: [by, 'off'],
@@ -763,10 +834,9 @@ describe('story-check on a book in chapters', () => {
   });
 
   it('says that there are more ways into a chapter than it had room for', () => {
-    book('one', chaptered('debt'), roadTexts);
     const many = way('go', 'gate', { effects: [{ type: 'changeStat', stat: 'debt', by: 2 }] });
     const few = [way('no', 'gate'), way('one', 'gate', owe), many];
-    book('two', chaptered('debt', { start: page('dusk', few) }), roadTexts);
+    book('two', inStates(chaptered('debt', { start: page('dusk', few) })), roadTexts);
 
     const { output } = check('--max-states', '2', '--random-games', '0', 'two');
 
@@ -794,7 +864,7 @@ describe('story-check on a book in chapters', () => {
     (story.sections.gate as { choices: object[] }).choices.push(
       way('owing', 'end', { when: { type: 'stat', stat: 'debt', atLeast: 1 } }),
     );
-    book('one', story, roadTexts);
+    book('one', inStates(story), roadTexts);
 
     expect(check('one').output).toContain(
       'chapter "dawn": entered in 10 states, 11 states: all of them; ' +

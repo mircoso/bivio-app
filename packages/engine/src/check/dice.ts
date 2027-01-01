@@ -1,7 +1,8 @@
 /** The engine with its dice given from outside, to get the outcome that is wanted. */
+import { applyEffects } from '../effects';
 import { createEngineWith, type Engine } from '../engine';
 import { rollDice } from '../rng';
-import type { Dice, Story } from '../schema';
+import type { Dice, Effect, Story } from '../schema';
 import type { Action, GameState } from '../state';
 
 /** Faces of `count` dice adding up to `total`. */
@@ -26,12 +27,23 @@ export interface RiggedEngine {
   reduce(state: GameState, action: Action, throws?: number[][]): GameState;
 }
 
-export function riggedEngine(story: Story): RiggedEngine {
+/** Told of the effects about to be applied to a state, those whose condition fails included. */
+export type Watch = (draft: GameState, effects: readonly Effect[]) => void;
+
+export function riggedEngine(story: Story, watch?: Watch): RiggedEngine {
   let queue: number[][] = [];
-  const engine = createEngineWith(story, (state, dice) => {
-    const values = queue.shift();
-    return values ? { state, values } : rollDice(state, dice);
-  });
+  const engine = createEngineWith(
+    story,
+    (state, dice) => {
+      const values = queue.shift();
+      return values ? { state, values } : rollDice(state, dice);
+    },
+    watch &&
+      ((of, draft, effects) => {
+        watch(draft, effects);
+        applyEffects(of, draft, effects);
+      }),
+  );
   return {
     engine,
     reduce: (state, action, throws = []) => {

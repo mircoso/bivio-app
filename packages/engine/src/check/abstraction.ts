@@ -16,6 +16,7 @@ import { effectsOf, rulesOf } from './walk';
  * of text fragments change what is read, never what can be done.
  */
 interface Asked {
+  /** The values from which an answer about a stat changes. */
   stats: Map<string, number[]>;
   items: Map<string, number>;
   keywords: Set<string>;
@@ -30,6 +31,12 @@ interface Asked {
   endings: number;
   /** The conditions of the choices and of the effects, whole. */
   conditions: Condition[];
+}
+
+/** A condition on a text, with the section whose page has it. */
+export interface TextCondition {
+  section: string;
+  condition: Condition;
 }
 
 /** The first value from which a range can no longer change its answer. */
@@ -67,7 +74,7 @@ function timeConditions(story: Story): Condition[] {
   });
 }
 
-function read(story: Story): Asked {
+function read(story: Story, texts: readonly TextCondition[]): Asked {
   const asked: Asked = {
     stats: new Map(),
     items: new Map(),
@@ -138,6 +145,11 @@ function read(story: Story): Asked {
     }
   }
 
+  for (const { section, condition } of texts) {
+    asked.conditions.push(condition);
+    visit(condition, section);
+  }
+
   for (const [name, { triggers }] of Object.entries(story.stats)) {
     triggers.forEach((trigger) => stat(name, edges(trigger)));
   }
@@ -191,19 +203,50 @@ function ceilings(story: Story, asked: Asked): Map<string, number> {
   );
 }
 
+/** What is asked about each stat that any rule asks about. */
+export interface StatQuestions {
+  /** The value above which more makes no difference, for a stat that only grows. */
+  ceiling?: number;
+}
+
+export function askedStats(
+  story: Story,
+  texts: readonly TextCondition[] = [],
+): ReadonlyMap<string, StatQuestions> {
+  const asked = read(story, texts);
+  const ceiling = ceilings(story, asked);
+  return new Map(
+    [...asked.stats.keys()].map((name) => {
+      const top = ceiling.get(name);
+      return [name, top === undefined ? {} : { ceiling: top }];
+    }),
+  );
+}
+
 export interface Abstraction {
   state(state: GameState): GameState;
   memory(memory: GameMemory): GameMemory;
+  /** Whether the value of a stat can still matter from where a state is. */
+  keeps(state: GameState, stat: string): boolean;
 }
 
-/**
- * With `forgetting`, also what nothing ahead of the section can ask about is left out: see
- * `liveness`.
- */
-export function abstraction(story: Story, forgetting = true): Abstraction {
-  const live = forgetting ? liveness(story) : null;
-  const asked = read(story);
+export interface AbstractionOptions {
+  /** Also leave out what nothing ahead of the section can ask about: see `liveness`. */
+  forgetting?: boolean;
+  /** Stats followed by themselves: see `numbers`. In the states they stay as a game starts. */
+  apart?: ReadonlySet<string>;
+  /** Conditions of texts whose answers must be kept too. */
+  texts?: readonly TextCondition[];
+}
+
+export function abstraction(
+  story: Story,
+  { forgetting = true, apart = new Set(), texts = [] }: AbstractionOptions = {},
+): Abstraction {
+  const live = forgetting ? liveness(story, texts) : null;
+  const asked = read(story, texts);
   const ceiling = ceilings(story, asked);
+  const told = new Set(texts.map(({ section }) => section));
   const removed = new Set(
     effectsOf(story).flatMap((effect) => (effect.type === 'removeItem' ? [effect.item] : [])),
   );
@@ -251,10 +294,17 @@ export function abstraction(story: Story, forgetting = true): Abstraction {
     untraced: [],
   });
 
-  /** After the ending only what the next game starts with is left to tell states apart. */
+  /**
+   * After the ending only what the next game starts with is left to tell states apart, unless its
+   * page has a text to answer for.
+   */
+  const over = ({ status, sectionId }: GameState) => status === 'ended' && !told.has(sectionId);
+  const keeps = (from: GameState, stat: string) =>
+    !over(from) && asked.stats.has(stat) && (live?.get(from.sectionId)?.stats.has(stat) ?? true);
+
   const state = (from: GameState): GameState => {
     const ahead: Live | undefined = live?.get(from.sectionId);
-    const matters = (kind: 'stats' | 'items' | 'keywords' | 'visited', name: string) =>
+    const matters = (kind: 'items' | 'keywords' | 'visited', name: string) =>
       !ahead || ahead[kind].has(name);
     return {
       ...from,
@@ -276,7 +326,7 @@ export function abstraction(story: Story, forgetting = true): Abstraction {
           const value = from.stats[name] ?? definition.initial;
           return [
             name,
-            asked.stats.has(name) && matters('stats', name)
+            !apart.has(name) && keeps(from, name)
               ? Math.min(value, ceiling.get(name) ?? value)
               : definition.initial,
           ];
@@ -296,7 +346,7 @@ export function abstraction(story: Story, forgetting = true): Abstraction {
         from.calendar && (ahead && !ahead.time ? { day: 1, slot: 0 } : moment(from.calendar)),
       ...(from.servedTriggers && { servedTriggers: [...from.servedTriggers].sort() }),
       memory: memory(from.memory),
-      ...(from.status === 'ended' && {
+      ...(over(from) && {
         visited: [],
         stats: {},
         inventory: {},
@@ -308,5 +358,5 @@ export function abstraction(story: Story, forgetting = true): Abstraction {
     };
   };
 
-  return { state, memory };
+  return { state, memory, keeps };
 }

@@ -2,12 +2,14 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import {
+  MOST_STATES,
   audienceFindings,
   duplicateKeyFindings,
   reviewStory,
   type CheckFinding,
   type CheckOptions,
   type Coverage,
+  type Lengths,
   type Multiplier,
   type PictureSize,
   type Review,
@@ -19,7 +21,8 @@ import { pictureSize } from './pictures';
 const USAGE = `Usage: npm run story-check -- <story folder>... [options]
 A folder without story.json is read as a folder of stories, each in its own subfolder.
   --max-states N    how many states the exploration may look at before it stops: for a book in
-                    chapters, in each of them
+                    chapters, in each of them (1000000; no more than ${MOST_STATES})
+  --stats           say what each stat can be worth on every page where it still matters
   --random-games N  play N games at random (1000 when the exploration stops, else none)
   --seed N          which games are played at random (1)
   --strict          fail when the exploration of a book, or of a chapter, is incomplete
@@ -39,13 +42,15 @@ interface Command {
   options: CheckOptions;
   /** A book not explored whole fails the command, unless enough of it was played. */
   strict: boolean;
+  /** Say what the stats can be worth, page by page. */
+  stats: boolean;
   /** The share of a book, in percent, that playing it must go through to be enough. */
   minCoverage?: number;
 }
 
-/** The folders and the options of a command line, or null when it cannot be understood. */
-function read(args: readonly string[]): Command | null {
-  const command: Command = { folders: [], options: {}, strict: false };
+/** The folders and the options of a command line, or why it cannot be understood. */
+function read(args: readonly string[]): Command | string {
+  const command: Command = { folders: [], options: {}, strict: false, stats: false };
   for (let i = 0; i < args.length; i += 1) {
     const argument = args[i] as string;
     if (!argument.startsWith('--')) {
@@ -56,26 +61,37 @@ function read(args: readonly string[]): Command | null {
       command.strict = true;
       continue;
     }
+    if (argument === '--stats') {
+      command.stats = true;
+      continue;
+    }
     const value = Number(args[(i += 1)] ?? Number.NaN);
     if (!Number.isSafeInteger(value)) {
-      return null;
+      return USAGE;
     }
     if (argument === '--min-coverage') {
       // Not 0: that would accept a book of which nothing has been played.
       if (value < 1 || value > 100) {
-        return null;
+        return USAGE;
       }
       command.minCoverage = value;
       continue;
     }
     const option = Object.hasOwn(OPTIONS, argument) ? OPTIONS[argument] : undefined;
     if (!option || value < option.least) {
-      return null;
+      return USAGE;
+    }
+    if (option.name === 'maxStates' && value > MOST_STATES) {
+      return (
+        `--max-states can be at most ${MOST_STATES}: the search has no room for more states. ` +
+        'Cut the book into chapters, each of which has as many, or make fewer of them: ' +
+        'see "Keeping the number of states small" in docs/authoring.md'
+      );
     }
     command.options[option.name] = value;
   }
   const understood = command.minCoverage === undefined || command.strict;
-  return understood && command.folders.length > 0 ? command : null;
+  return understood && command.folders.length > 0 ? command : USAGE;
 }
 
 /** Whether playing went through at least the asked share of every part of the book. */
@@ -141,10 +157,45 @@ function multipliedBy(multiplied: readonly Multiplier[]): string[] {
   ];
 }
 
+/** How many states there are, and how many they would be with the stats in them, if more. */
+const statesOf = ({ states, counted }: { states: number; counted: number }, room = '') =>
+  `${count(states, 'state')}${room}` +
+  (counted > states ? ` (${counted} with every value of the stats)` : '');
+
+/** How long the games played at random are, and how much of it is read again. */
+function lengthOf({ games, words, minutes, again }: Lengths): string {
+  const { share, texts } = again;
+  const named = texts.map(
+    ({ key, games: times }) => `"${key}" (in ${Math.round((100 * times) / games)}% of the games)`,
+  );
+  return (
+    `length: ${words.least < words.most ? `${words.least} to ` : ''}${count(words.most, 'word')} in ` +
+    `${count(games, 'game')} played at random, ` +
+    (words.least < words.most ? `${words.middle} in the middle, ` : '') +
+    `about ${count(minutes, 'minute')}` +
+    (share.most > 0
+      ? `; read again in the same game: ${share.middle}% in the middle, ${share.most}% at most, ` +
+        `above all ${named.join(', ')}`
+      : '')
+  );
+}
+
+/** What the stats can be worth, a line for each page where some still matter. */
+function worthOf({ report }: Review): string[] {
+  return Object.entries(report?.stats ?? {}).map(([section, stats]) => {
+    const spans = Object.entries(stats).map(
+      ([name, { least, most, orMore }]) =>
+        `${name} ${least === most ? least : `${least} to ${most}`}${orMore ? ' or more' : ''}`,
+    );
+    return `stats on "${section}": ${spans.join(', ')}`;
+  });
+}
+
 /** What each chapter came to: how many states lead into it, and what makes them many. */
-function chaptersOf({ chapters }: NonNullable<Review['report']>): string[] {
+function chaptersOf({ chapters, lengths }: NonNullable<Review['report']>): string[] {
   return (chapters ?? []).map((chapter, i) => {
-    const { id, states, entries, allEntries, seen, complete, multiplied, coverage } = chapter;
+    const { id, entries, allEntries, seen, complete, multiplied, apart, coverage } = chapter;
+    const length = lengths?.chapters?.find((one) => one.id === id);
     const known = complete
       ? 'all of them'
       : seen
@@ -153,8 +204,10 @@ function chaptersOf({ chapters }: NonNullable<Review['report']>): string[] {
     return [
       `chapter "${id}": ${i === 0 ? 'started' : 'entered'} in ` +
         `${allEntries ? '' : 'at least '}${count(entries, 'state')}, ` +
-        `${count(states, 'state')}: ${known}`,
+        `${statesOf(chapter)}: ${known}`,
       ...multipliedBy(multiplied),
+      ...(apart.length > 0 ? [`carried without adding states: ${apart.join(', ')}`] : []),
+      ...(length ? [`about ${length.words.middle} words, ${count(length.minutes, 'minute')}`] : []),
       ...(!complete && coverage ? [sharesOf(coverage)] : []),
     ].join('; ');
   });
@@ -165,12 +218,13 @@ function workOf({ report }: Review): string[] {
   if (!report) {
     return [];
   }
-  const { states, maxStates, complete, walkthroughs, random, coverage, reading, chapters } = report;
+  const { maxStates, complete, walkthroughs, random, coverage, reading, chapters } = report;
+  const { lengths, texts } = report;
   const room = chapters
     ? ` in ${count(chapters.length, 'chapter')}, of at most ${maxStates} in each`
     : ` of at most ${maxStates}`;
   const lines = [
-    `explored ${count(states, 'state')}${room}: ${complete ? 'all of them' : 'INCOMPLETE'}`,
+    `explored ${statesOf(report, room)}: ${complete ? 'all of them' : 'INCOMPLETE'}`,
     ...chaptersOf(report),
   ];
   if (walkthroughs) {
@@ -180,6 +234,15 @@ function workOf({ report }: Review): string[] {
     lines.push(
       `reading: about ${count(reading.minutes, 'minute')} on the walkthroughs, ` +
         `${reading.words} words at ${reading.wordsPerMinute} a minute`,
+    );
+  }
+  if (lengths) {
+    lines.push(lengthOf(lengths));
+  }
+  if (texts.unknown > 0) {
+    lines.push(
+      `texts shown only at times: ${texts.unknown} of ${texts.total} were read in no game, and ` +
+        'whether any game can show them is not known',
     );
   }
   if (random) {
@@ -238,7 +301,7 @@ function sizesOf(
   );
 }
 
-function checkBook(folder: string, options: CheckOptions): Report & { work: string[] } {
+function checkBook(folder: string, { options, stats }: Command): Report & { work: string[] } {
   const unreadable: string[] = [];
   const duplicates: CheckFinding[] = [];
   const readDocument = (file: string, language?: string): unknown => {
@@ -281,7 +344,7 @@ function checkBook(folder: string, options: CheckOptions): Report & { work: stri
   const errors = findings.filter((found) => found.level === 'error').length;
   return {
     lines: findings.map(describeFinding),
-    work: [...workOf(review), ...weightOf(images)],
+    work: [...workOf(review), ...(stats ? worthOf(review) : []), ...weightOf(images)],
     errors,
     warnings: findings.length - errors,
     incomplete: unexploredOf(review),
@@ -374,8 +437,8 @@ function lackOf(lacking: readonly Part[], minCoverage: number | undefined): stri
  */
 export function run(args: readonly string[], cwd: string, print: (line: string) => void): number {
   const command = read(args);
-  if (!command) {
-    print(USAGE);
+  if (typeof command === 'string') {
+    print(command);
     return 2;
   }
 
@@ -405,7 +468,7 @@ export function run(args: readonly string[], cwd: string, print: (line: string) 
         errors,
         warnings,
         incomplete = [],
-      } = checkBook(resolve(cwd, book), command.options);
+      } = checkBook(resolve(cwd, book), command);
       lines.forEach((line) => print(`  ${line}`));
       work.forEach((line) => print(`${book}: ${line}`));
       const unchecked = incomplete.length > 0 ? ', NOT ALL CHECKED' : '';

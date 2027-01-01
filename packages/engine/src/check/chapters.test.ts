@@ -67,15 +67,17 @@ const won = ending('victory');
 const end = choice('end', 'won');
 
 describe('a book too long to be explored in one piece', () => {
-  // Every chapter has a little more than 3200 states.
+  // Every chapter has a little more than 3200 states when the stats are in them, as they are here:
+  // followed by themselves they make no states, and what is said of these would not be seen.
   const CAP = 4000;
+  const inStates = { apart: false };
 
   it('is explored whole chapter by chapter, and in no other way', () => {
     const story = parseStory(longStory(6));
 
-    const pieces = explore(story, CAP, new Set());
-    const whole = explore(story, CAP, new Set(), { inOnePiece: true });
-    const uncut = explore(parseStory(longStory(6, false)), CAP, new Set());
+    const pieces = explore(story, CAP, new Set(), inStates);
+    const whole = explore(story, CAP, new Set(), { ...inStates, inOnePiece: true });
+    const uncut = explore(parseStory(longStory(6, false)), CAP, new Set(), inStates);
 
     expect(pieces).toMatchObject({ complete: true, findings: [] });
     expect(pieces.states).toBeGreaterThan(2 * CAP);
@@ -86,27 +88,27 @@ describe('a book too long to be explored in one piece', () => {
   });
 
   it('says how many ways lead into each chapter, and what multiplies them', () => {
-    const { report } = review(longStory(6), { maxStates: CAP });
+    const report = explore(parseStory(longStory(6)), CAP, new Set(), inStates);
 
-    expect(report?.complete).toBe(true);
+    expect(report.complete).toBe(true);
     // Five values of the friendship, and whether there is a debt.
-    expect(report?.chapters?.map(({ id, entries }) => [id, entries])).toEqual([
+    expect(report.chapters?.map(({ id, entries }) => [id, entries])).toEqual([
       ['one', 1],
       ['two', 10],
       ['three', 10],
     ]);
-    expect(report?.chapters?.[1]?.multiplied).toEqual([
+    expect(report.chapters?.[1]?.multiplied).toEqual([
       { things: [{ kind: 'stat', name: 'bond' }], times: 5 },
       { things: [{ kind: 'stat', name: 'debt' }], times: 2 },
     ]);
-    expect(report?.chapters?.[0]?.multiplied).toEqual([]);
+    expect(report.chapters?.[0]?.multiplied).toEqual([]);
   });
 
   /** What multiplies the entries of the second of two chapters, which asks for all it carries. */
   const multiplied = (first: Json[], carries: Json, asked: Json[], extra: Json) => {
     const dawn = choices([choice('ask', 'won', { when: { type: 'any', of: asked } }), end]);
-    const chapters = review(book([...first, go], { dawn }, carries, extra)).report?.chapters;
-    return chapters?.[1];
+    const story = parseStory(book([...first, go], { dawn }, carries, extra));
+    return explore(story, 1_000_000, new Set(), inStates).chapters?.[1];
   };
   const numbers = (names: string[], max: number) => ({
     stats: Object.fromEntries(names.map((name) => [name, { nameKey: 't', initial: 0, max }])),
@@ -205,12 +207,12 @@ describe('a book too long to be explored in one piece', () => {
   });
 
   it('says which chapter was too much, and vouches for none after it', () => {
-    const { findings, report } = review(longStory(6), { maxStates: 1000, randomGames: 20 });
+    const { findings, report } = review(longStory(6), { maxStates: 50, randomGames: 20 });
 
     expect(findings.filter(({ code }) => code === 'exploration-incomplete')).toEqual([
       expect.objectContaining({
         location: { path: 'chapters.0' },
-        details: { chapter: 'one', states: '1000' },
+        details: { chapter: 'one', states: '50' },
       }),
       expect.objectContaining({ location: { path: 'chapters.1' } }),
       expect.objectContaining({ location: { path: 'chapters.2' } }),
@@ -232,7 +234,7 @@ describe('a book too long to be explored in one piece', () => {
       },
     );
     const explored = (cap: number) => {
-      const { chapters, findings } = explore(parseStory(raw), cap, new Set());
+      const { chapters, findings } = explore(parseStory(raw), cap, new Set(), inStates);
       const codes = findings.map(({ code, location }) => `${code} ${location.path}`);
       return [chapters?.map(({ entries, seen }) => [entries, seen]), codes];
     };
@@ -255,7 +257,7 @@ describe('a book too long to be explored in one piece', () => {
       ['exploration-incomplete chapters.1', 'soft-lock sections.dawn'],
     ]);
     const cut = (cap: number) => {
-      const { chapters, findings } = explore(parseStory(raw), cap, new Set());
+      const { chapters, findings } = explore(parseStory(raw), cap, new Set(), inStates);
       const { details } = findings.find(({ code }) => code === 'exploration-incomplete') ?? {};
       return [chapters?.map(({ allEntries }) => allEntries), details];
     };
@@ -271,7 +273,7 @@ describe('a book too long to be explored in one piece', () => {
       { dawn: choices([choice('ask', 'dusk', { when: owes(7) }), end]), dusk: choices([end]) },
       { stats: ['money'] },
     );
-    const { chapters, findings } = explore(parseStory(raw), 3, new Set());
+    const { chapters, findings } = explore(parseStory(raw), 3, new Set(), inStates);
 
     expect(chapters?.[1]).toMatchObject({ entries: 3, allEntries: true, seen: false });
     expect(findings[0]?.details).toEqual({ chapter: 'two', states: '3', entries: '3' });
@@ -393,7 +395,8 @@ describe('what is found across chapters', () => {
       );
 
       expect(found(raw)).toEqual([]);
-      expect(review(raw).report?.chapters?.map(({ states }) => states)).toEqual([4, 3]);
+      // The stat is followed by itself: what is counted is the same either way.
+      expect(review(raw).report?.chapters?.map(({ counted }) => counted)).toEqual([4, 3]);
     },
   );
 

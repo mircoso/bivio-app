@@ -1,0 +1,319 @@
+/**
+ * What the links and the conditions alone make one fear, against what playing the whole book shows:
+ * once every state has been looked at, only what some game meets is reported.
+ */
+import { describe, expect, it } from 'vitest';
+import { parseStory } from '../parse';
+import { plainSearch } from '../testing/plain-search';
+import { randomStoryWithNumbers } from '../testing/random-story';
+import { calendar, choice, choices, combatRules, ending, rawStory } from '../testing/story';
+import { graphFindings } from './graph';
+import { reviewStory, type CheckOptions } from './index';
+
+type Json = Record<string, unknown>;
+
+/** The books here have no texts, and declare more than they use. */
+const ASIDE = ['missing-text-key', 'unused-text-key', 'unused-declaration', 'variable-never-set'];
+const found = (raw: Json, options: CheckOptions = {}) =>
+  reviewStory({ story: raw, locales: { it: {} } }, options)
+    .findings.filter(({ code }) => !ASIDE.includes(code))
+    .map(({ level, code, location }) => `${level} ${code} ${location.path}`);
+
+const won = ending('victory');
+const lost = ending('defeat');
+const wait = (slots: number) => ({ effects: [{ type: 'advanceTime', slots }] });
+const onDay = (day: number) => ({ when: { type: 'day', atLeast: day, atMost: day } });
+const has = (keyword: string) => ({ type: 'keyword', keyword });
+const not = (condition: Json) => ({ type: 'not', condition });
+const add = (keyword: string) => ({ type: 'addKeyword', keyword });
+const addStat = (stat: string, by: number) => ({ type: 'changeStat', stat, by });
+const CUT = { maxStates: 1, randomGames: 0 };
+
+describe('a page whose choices could all be locked', () => {
+  /** The page opens on the third day or on the seventh, and its choices are for those two. */
+  const days = (...chosen: number[]) =>
+    rawStory(
+      {
+        start: choices([choice('soon', 'page', wait(6)), choice('late', 'page', wait(18))]),
+        page: choices(chosen.map((day) => choice(`day-${day}`, 'won', onDay(day)))),
+        won,
+      },
+      { calendar },
+    );
+
+  it('is not reported when no game finds them so', () => {
+    expect(found(days(3, 7))).toEqual([]);
+  });
+
+  it('is still reported when a game does', () => {
+    expect(found(days(3))).toEqual([
+      'error no-open-choice sections.page',
+      'error soft-lock sections.page',
+    ]);
+  });
+
+  it('is reported when not every state was looked at', () => {
+    expect(found(days(3, 7), CUT)).toContain('error no-open-choice sections.page');
+  });
+
+  const names = Array.from({ length: 17 }, (_, i) => `k${i}`);
+  /** Too many conditions to try them all together: one choice is there without the last keyword. */
+  const many = (...first: string[]) =>
+    rawStory(
+      {
+        start: choices([
+          choice('go', 'page', { effects: names.slice(0, 2).map(add) }),
+          ...first.map((name) => choice(name, 'page', { effects: [add(name)] })),
+        ]),
+        page: choices([
+          choice('all', 'won', { when: { type: 'all', of: names.map(has) } }),
+          choice('less', 'won', { when: not(has('k16')) }),
+        ]),
+        won,
+      },
+      { keywords: names },
+    );
+
+  it('needs no more checking when no game finds them so', () => {
+    expect(found(many(), { randomGames: 0 })).toEqual([
+      'error choice-never-available sections.page.choices.0',
+    ]);
+    expect(found(many(), CUT)).toContain('warning open-choice-unverified sections.page');
+  });
+
+  it('is an error when there were too many conditions to try and a game does', () => {
+    expect(found(many('k16'))).toContain('error no-open-choice sections.page');
+    expect(found(many('k16'))).not.toContain('warning open-choice-unverified sections.page');
+  });
+});
+
+describe('a page from which no ending seems to be reached', () => {
+  const low = (to: string) => ({ atMost: 0, to });
+  const stats = (health: Json[], money: Json[]) => ({
+    stats: {
+      health: { nameKey: 't', initial: 2, max: 2, triggers: health },
+      money: { nameKey: 't', initial: 2, max: 2, triggers: money },
+    },
+  });
+
+  it('may be left by a threshold that comes due on arriving there', () => {
+    const story = rawStory(
+      {
+        start: choices([choice('fall', 'pit', { effects: [addStat('health', -2)] })]),
+        pit: choices([choice('wait', 'pit')]),
+        lost,
+      },
+      stats([low('lost')], []),
+    );
+    expect(graphFindings(parseStory(story))).toEqual([]);
+  });
+
+  it('may be left by a second threshold, when it is the target of one due with it', () => {
+    const effects = [addStat('health', -2), addStat('money', -2)];
+    const story = rawStory(
+      {
+        start: choices([choice('fall', 'on', { effects })]),
+        on: choices([choice('end', 'lost')]),
+        ward: choices([choice('rest', 'ward')], {
+          onEnter: [{ type: 'setStat', stat: 'health', value: 2 }],
+        }),
+        lost,
+      },
+      stats([low('ward')], [low('lost')]),
+    );
+    expect(graphFindings(parseStory(story))).toEqual([]);
+  });
+
+  it('may be left by the threshold that a lost fight has put off', () => {
+    const raw = rawStory(
+      {
+        start: {
+          type: 'combat',
+          textKey: 't',
+          enemy: { nameKey: 't', attack: 9, health: 9 },
+          victory: { to: 'won' },
+          defeat: { to: 'ditch' },
+        },
+        ditch: choices([choice('crawl', 'road')]),
+        road: choices([choice('crawl', 'road')]),
+        won,
+        lost,
+      },
+      {
+        combat: combatRules,
+        stats: {
+          health: { nameKey: 't', initial: 2, max: 2, triggers: [low('lost')] },
+          skill: { nameKey: 't', initial: 7 },
+        },
+      },
+    );
+    expect(graphFindings(parseStory(raw))).toEqual([]);
+  });
+
+  it('is never wrongly reported in random stories', () => {
+    let compared = 0;
+    for (let seed = 300_001; seed <= 312_000; seed += 1) {
+      const story = parseStory(randomStoryWithNumbers(seed, seed % 2 === 0));
+      const reported = graphFindings(story).flatMap(({ code, location }) =>
+        code === 'no-way-to-ending' ? [location.path.slice('sections.'.length)] : [],
+      );
+      const whole = reported.length > 0 ? plainSearch(story, 20_000) : null;
+      for (const name of reported) {
+        if (whole?.entered.has(name)) {
+          expect(whole.ends, `seed ${seed}`).not.toContain(name);
+          compared += 1;
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(50);
+  }, 600_000);
+
+  /** From the yard only the gate leads out, and it opens with what nobody can have there. */
+  const yard = (key: Json[]) =>
+    rawStory(
+      {
+        start: choices([choice('in', 'yard', { effects: key }), choice('out', 'won')]),
+        yard: choices([choice('wait', 'well')]),
+        well: choices([choice('back', 'yard')]),
+        won,
+      },
+      { keywords: ['warned'] },
+    );
+
+  it('is reported once, by what is surest', () => {
+    const errors = ['error no-way-to-ending sections.yard', 'error no-way-to-ending sections.well'];
+    expect(found(yard([]))).toEqual(errors);
+    expect(found(yard([]), CUT).filter((line) => line.startsWith('error'))).toEqual(errors);
+  });
+
+  it('is said never to be entered, when that is what playing shows', () => {
+    const raw = yard([]);
+    const { start } = raw.sections as { start: { choices: Json[] } };
+    Object.assign(start.choices[0] as Json, { when: has('warned') });
+    expect(found(raw)).toEqual([
+      'error choice-never-available sections.start.choices.0',
+      'error section-never-entered sections.yard',
+      'error section-never-entered sections.well',
+    ]);
+  });
+});
+
+describe('a text that no game can show', () => {
+  const body = (...when: (Json | undefined)[]) => ({
+    type: 'choices',
+    body: [{ textKey: 't' }, ...when.map((one) => ({ textKey: 't', ...(one && { when: one }) }))],
+  });
+  const loud = { type: 'stat', stat: 'money', atLeast: 9 };
+
+  /** The hall is entered with the warning, or richer, but never both. */
+  const hall = (...when: Json[]) =>
+    rawStory({
+      start: choices([
+        choice('warned', 'hall', { effects: [add('warned')] }),
+        choice('rich', 'hall', { effects: [addStat('money', 4)] }),
+      ]),
+      hall: { ...body(...when), choices: [choice('end', 'won')] },
+      won,
+    });
+
+  it('is told, by the place of the text', () => {
+    expect(found(hall({ type: 'all', of: [has('warned'), loud] }, has('warned'), loud))).toEqual([
+      'warning text-never-read sections.hall.body.1',
+    ]);
+  });
+
+  it('is told of one that needs a number no game comes to', () => {
+    expect(found(hall({ type: 'stat', stat: 'money', atLeast: 10 }))).toEqual([
+      'warning text-never-read sections.hall.body.1',
+    ]);
+  });
+
+  it('is told on the page of an ending too', () => {
+    const raw = hall();
+    const page = { type: 'ending', ending: 'victory', body: [{ textKey: 't' }, { textKey: 't' }] };
+    Object.assign(page.body[1] as Json, { when: { type: 'all', of: [has('warned'), loud] } });
+    Object.assign(raw.sections as Json, { won: page });
+    expect(found(raw)).toEqual(['warning text-never-read sections.won.body.1']);
+    Object.assign(page.body[1] as Json, { when: loud });
+    expect(found(raw)).toEqual([]);
+  });
+
+  it('is not told of one that games show, however seldom', () => {
+    // One game in about 16000 takes the long way: no random game does, so the states must tell.
+    const steps = Array.from({ length: 14 }, (_, i) => `s${i}`);
+    const raw = rawStory({
+      start: choices([choice('on', 's0')]),
+      ...Object.fromEntries(
+        steps.map((name, i) => [
+          name,
+          choices([
+            choice('on', steps[i + 1] ?? 'hall', i === 13 ? { effects: [add('warned')] } : {}),
+            choice('off', 'hall'),
+          ]),
+        ]),
+      ),
+      hall: { ...body(has('warned')), choices: [choice('end', 'won')] },
+      won,
+    });
+    expect(found(raw)).toEqual([]);
+  });
+
+  it('is told of a locked choice that is never locked', () => {
+    const raw = (atLeast: number) =>
+      rawStory({
+        start: choices([
+          choice('end', 'won'),
+          choice('buy', 'won', {
+            when: { type: 'stat', stat: 'money', atLeast },
+            lockedTextKey: 't',
+          }),
+        ]),
+        won,
+      });
+    expect(found(raw(5))).toEqual([
+      'warning text-never-read sections.start.choices.1.lockedTextKey',
+    ]);
+    expect(found(raw(6))).toEqual(['error choice-never-available sections.start.choices.1']);
+  });
+
+  it('is not told when not every state was looked at, but how many are not known is', () => {
+    const raw = hall({ type: 'all', of: [has('warned'), loud] }, has('warned'));
+    const review = (options: CheckOptions) =>
+      reviewStory({ story: raw, locales: { it: {} } }, options);
+    expect(found(raw, { maxStates: 2, randomGames: 20 })).toEqual([
+      'warning exploration-incomplete ',
+    ]);
+    expect(review({ maxStates: 2, randomGames: 20 }).report?.texts).toEqual({
+      unknown: 1,
+      total: 2,
+    });
+    expect(review({}).report?.texts).toEqual({ unknown: 0, total: 2 });
+  });
+
+  it('is not told when looking for it takes more states than are allowed', () => {
+    // Only the text asks about the warning, so without it there are half as many states.
+    const never = { type: 'all', of: [has('warned'), { type: 'day', atLeast: 9 }] };
+    const raw = rawStory(
+      {
+        start: choices([
+          choice('warned', 'on', { effects: [add('warned')] }),
+          choice('plain', 'on'),
+        ]),
+        on: choices([choice('on', 'hall')]),
+        hall: { ...body(never), choices: [choice('end', 'won')] },
+        won,
+      },
+      { calendar },
+    );
+    const at = (maxStates: number) =>
+      reviewStory({ story: raw, locales: { it: {} } }, { maxStates });
+    const told = ({ findings }: ReturnType<typeof at>) =>
+      findings.filter(({ code }) => code === 'text-never-read').length;
+    const few = at(4);
+    expect(few.report).toMatchObject({ complete: true, texts: { unknown: 1, total: 1 } });
+    expect(told(few)).toBe(0);
+    const enough = at(20);
+    expect(enough.report).toMatchObject({ states: 4, texts: { unknown: 0, total: 1 } });
+    expect(told(enough)).toBe(1);
+  });
+});

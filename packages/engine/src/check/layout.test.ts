@@ -71,12 +71,15 @@ describe('a book in the picture layout', () => {
     ];
     const story = book({ layout: 'picture' }, { image, textKey: undefined, body }, { image });
     const half = 'a'.repeat(Math.floor(BEGINNER_PAGE_CHARS / 2));
+    // The third part can never be read, which is told elsewhere.
+    const pages = (...of: Parameters<typeof check>) =>
+      check(...of).filter(([code]) => code !== 'text-never-read');
     const parts = (one: string) => ({
       it: texts('breve', { 'part.fixed': half, 'part.one': one, 'part.two': half }),
     });
 
-    expect(check(story, parts(half))).toEqual([]);
-    expect(check(story, parts(`${half}aa`))).toEqual([
+    expect(pages(story, parts(half))).toEqual([]);
+    expect(pages(story, parts(`${half}aa`))).toEqual([
       ['long-page', 'warning', 'sections.start', 'it'],
     ]);
   });

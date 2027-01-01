@@ -659,9 +659,9 @@ npm run story-check -- stories                    # every book in the folder, as
 ```
 
 Errors make the command fail; warnings do not. Options: `--max-states <n>` (the limit of the
-exploration, 1,000,000 by default), `--random-games <n>`, `--seed <n>`, `--strict` (fail when the
+exploration, 1,000,000 by default and 8,000,000 at most), `--random-games <n>`, `--seed <n>`, `--strict` (fail when the
 exploration is incomplete) and, with it, `--min-coverage <percent>` (unless that much of the book was
-played). The checks work in three ways.
+played); `--stats` says what each stat can be worth on every page. The checks work in three ways.
 
 **Reading the files** reports documents that do not follow the format, broken references, sections
 nothing links to or from which no link leads to an ending, choices that could all be locked at once,
@@ -677,9 +677,10 @@ and in the games that start with what earlier ones found, reports:
 - sections that are linked but never entered;
 - choices that are never open;
 - places from which no ending can be reached (soft locks), two thresholds sending the reader back
-  and forth included, with an example of how to get there.
+  and forth included, with an example of how to get there;
+- texts shown only under a condition, and texts of locked choices, that no game shows (a warning).
 
-What this guarantees, when the output says `all of them`: none of the three happens in any sequence
+What this guarantees, when the output says `all of them`: none of these happens in any sequence
 of actions and dice results, across any number of games. What it does not guarantee:
 
 - it says what is possible, not what is likely: a way out that needs very lucky dice counts;
@@ -694,12 +695,15 @@ proven are reported, and games are also played at random. The share of sections,
 these games went through is printed; having played a part does not prove it has no fault.
 
 To keep the states few, only what something ahead can still ask about is remembered: a keyword, an
-item or a number that no reachable rule reads is forgotten. The [author guide](docs/authoring.md)
+item or a number that no reachable rule reads is forgotten. Numbers with no threshold are followed by
+themselves, as the set of the values they can have in each state, and make no more of them. The [author guide](docs/authoring.md)
 says how to write a book that stays small enough to be explored.
 
 The checks are pure functions, exported as `@bivio/engine/check`; only the command reads files.
-The one about choices that can all be locked takes every condition as free to vary by itself, so it
-can report a situation that the story never produces: an unconditional choice settles it.
+Two of those made by reading, choices that can all be locked and sections no ending can be reached
+from, fear more than what can happen: when the exploration is complete it decides. Of a book not
+explored whole they may report a situation the story never produces; for the first, an unconditional
+choice settles it.
 
 ## Privacy
 

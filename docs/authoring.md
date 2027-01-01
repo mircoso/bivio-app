@@ -695,14 +695,20 @@ carry of it. Of the oil the tower only asks whether there is any, so that is all
 ### Reading the report
 
 ```
-explored 17 states in 2 chapters, of at most 1000000 in each: all of them
-chapter "ashore": started in 1 state, 11 states: all of them
-chapter "tower": entered in 2 states, 6 states: all of them; multiplied by the stat "oil" (×2)
+explored 7 states in 2 chapters, of at most 1000000 in each (17 with every value of the stats): all of them
+chapter "ashore": started in 1 state, 3 states (11 with every value of the stats): all of them; about 64 words, 1 minute
+chapter "tower": entered in 1 state, 4 states (6 with every value of the stats): all of them; carried without adding states: oil; about 31 words, 1 minute
 ```
+
+- **The states** are what the limit counts. A stat with no threshold of its own is
+  [followed by itself](#keeping-the-number-of-states-small): however many values it has, it makes no
+  more of them. In brackets is how many they would be telling those values apart: all were looked at.
 
 - **Entered in** how many different states: how many situations the chapter must be right for. For
   the first, one for each thing earlier games may have found that the book asks about.
-- **Multiplied by**, the most first: `×2` says that without that thing there would be half as many
+- **Carried without adding states**: the stats followed by themselves that come in with more than one
+  value. They cost next to nothing here, and their steps are for the story's sake only.
+- **Multiplied by**, the most first, as in `multiplied by the keyword "warned" (×2)`: `×2` says that without that thing there would be half as many
   entries. "What earlier games found" is what `endingReached`, `secretDiscovered` and the like tell
   apart: no chapter can leave it behind.
 - Things that change **together** are counted together, however many they are: if every debt also brings
@@ -711,10 +717,15 @@ chapter "tower": entered in 2 states, 6 states: all of them; multiplied by the s
   Things of which some always tell the others, as two amounts and their sum, are named together too.
 - "Next to nothing more by itself" is what the other things carried already tell, as whether there is a
   debt where its amount is carried: leaving it out alone spares next to nothing.
+- Where the names are many, each at about `×1.1`, and yet the entries are thousands, those things are
+  probably linked in a way the checker does not see: each is almost told by all the others. Look at
+  them as one, and carry what came of them.
 - What is carried and not named there is the same in every entry, or nothing ahead asks about it.
 - **The limit is for each chapter.** `INCOMPLETE` is one that stopped at it, and every one after it:
   they are entered in **at least** so many states, since more may lead there. So are those before it,
   if the book asks what earlier games have found.
+- **About so many words** is the chapter in the middle by length among the games played at random that
+  went through it, and the time to read it.
 - **`DEAD ENDS NOT ALL KNOWN`**: all the states of the chapter were seen, but it leads to one that is
   incomplete. What is never open or never reached in it has been reported; a way that comes to no
   ending may not have been, since that depends on what comes after.
@@ -725,11 +736,11 @@ chapter "tower": entered in 2 states, 6 states: all of them; multiplied by the s
 ### Keeping boundaries narrow
 
 The cost of a chapter grows with its entries, and those multiply: four friendships from 0 to 4, a debt
-from 0 to 9 and five keywords make 200,000 of them. Before anything else:
+from 0 to 9 and five keywords make 200,000 of them, if each stat has a threshold. Before anything else:
 
 - Carry only what a later page asks about or shows. Start from an empty list: the checker says what is
   missing.
-- Carry a yes or no, or two or three steps, rather than a number.
+- Carry a yes or no, or two or three steps, rather than a number that has thresholds.
 - Turn what happened into one keyword on the way out, by its outcome: `friend-lost`, not the four
   things that led to it.
 - Cut where the story gathers: after a scene every game goes through, with one page as the `start`.
@@ -972,6 +983,7 @@ npm run story-check -- stories/<folder>
 npm run story-check -- stories/<folder> --random-games 5000 --seed 7
 npm run story-check -- stories/<folder> --max-states 3000000
 npm run story-check -- stories/<folder> --strict --min-coverage 90
+npm run story-check -- stories/<folder> --stats
 ```
 
 With walkthroughs it also says what a reading comes to: the words of the pages and of the ways
@@ -980,14 +992,25 @@ the picture layout or from age 8 down, 130 up to 12, 200 above. It takes no acco
 spent choosing, so it is a floor. A `readingMinutes` less than half or more than twice the estimate
 is a warning.
 
+It also says how long the games it plays at random are, from the shortest to the longest, and how
+much of a game is pages read before in the same game, with the texts that come back the most: where
+that is a lot, give those pages a shorter text for the next times. Who plays at random wanders more
+than a reader does. Unless `--random-games 0` is given, 300 games are played for this even when the
+exploration is complete.
+
 It reads the files (references, texts, pictures, themes, declarations) and then plays the book,
 taking every choice and every outcome of the dice, in a first game and in those that follow. It
 prints how many states it explored and the limit.
 
-- **When the exploration is complete**: no section is out of reach, no choice is never open, and
-  from nowhere is every ending out of reach, in any sequence of actions and dice, over any number of
-  games. It says nothing about balance, length, how likely a way is, or whether the texts make
+- **When the exploration is complete**: no section is out of reach, no choice is never open, no page
+  leaves the reader with every choice locked, and from nowhere is every ending out of reach, in any
+  sequence of actions and dice, over any number of games. What the links and conditions alone make one
+  fear, as choices that could all be locked, is reported only if it does happen. It says nothing about balance, length, how likely a way is, or whether the texts make
   sense.
+- **`text-never-read`** (warning): a conditional part of a page, or the text of a locked choice, that no
+  game shows. Either its condition is wrong, or nothing brings it about. It is reported only when it
+  is proven; otherwise the report says of how many texts it is not known. Seeing a text shown in some
+  game settles it; only for the others is the book explored a second time.
 - **When it stops at the limit** (`INCOMPLETE`, `NOT ALL CHECKED`): only what it proved is
   reported. It then plays 1000 games at random (or as many as `--random-games` asks) and says how
   many sections, choices and endings they and the walkthroughs went through. **That a part was
@@ -999,6 +1022,10 @@ then fails. With `--min-coverage <percent>`, from 1 to 100, such a book is accep
 and the random games went through at least that share of its sections, of its choices and of its
 endings. A book of which nothing was played is never accepted.
 
+`--stats` adds a line for each page with the least and the most each stat can be worth there, as long
+as a rule on that page or after it asks about the stat. It helps to choose the bounds of a condition.
+Of a book not explored whole it says what was seen.
+
 ## Keeping the number of states small
 
 A state is where the reader is plus everything the rules can still ask about: stats, items,
@@ -1007,6 +1034,13 @@ that is remembered independently. What helps:
 
 - Give `max` to stats and items that can grow: an unbounded number that goes up and down, or an item
   gathered and spent without limit, can make a book impossible to explore.
+- **A stat with no threshold does not multiply the states**, so money, debts and friendships can be
+  numbers. The checker keeps, for each state, the set of values they can have there together. That
+  takes a stat that has no `triggers`, is not the attack or the health of a fight, and can have only
+  some values: it has a `max`, or nothing lowers it. Up to 8192 combinations of values are
+  followed so; of the stats that do not fit, each value makes a state, as for those with thresholds.
+- What multiplies a long book, then, is mostly its keywords, items and visits: each one that a later
+  page asks about can double the states between the two.
 - Cut a long book into [chapters](#chapters): each is explored by itself, up to the limit. Even
   without them, what only the first part of a book asks about is forgotten in a part with no way back.
 - Ask about a keyword or an item near where it is obtained; a condition at the end of the book keeps
@@ -1015,10 +1049,15 @@ that is remembered independently. What helps:
   everything that lies beyond its target alive from every section.
 - `firstVisitEver` makes the checker remember, across games, which of the sections that ask have been
   visited: every one of them can double the number of games it has to try. `firstVisit` is cheaper.
-- Prefer a few meaningful values to many small ones.
+- Prefer a few meaningful values to many small ones, in a stat with thresholds.
 
-For scale: the two books here have 31 sections and 533,739 states (a hub visited again and again,
-with a threshold leading back into it), and 41 sections and 103,378 states (mostly one way).
+The limit is 1,000,000 states, in each chapter of a book that has them. `--max-states` raises it up to
+8,000,000, which is all the checker has room for: that can take a quarter of an hour and several GB of memory.
+Where a book needs more, chapters help and a higher limit does not.
+
+For scale: a book of 31 sections has 301,390 states (a hub visited again and again, with a threshold
+leading back into it), one of 41 sections 3,543 (mostly one way), and one of 120 sections with three
+numbers 470,604, which would be 395 million counting every value of the numbers.
 
 ## Changing a book that people are reading
 

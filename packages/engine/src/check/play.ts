@@ -4,10 +4,11 @@
  * never show that nothing is wrong with it.
  */
 import { z } from 'zod';
+import { holds } from '../conditions';
 import { emptyMemory } from '../memory';
 import { toIssues } from '../parse';
 import { rollDice } from '../rng';
-import type { Story } from '../schema';
+import type { Condition, Story } from '../schema';
 import type { Action, GameMemory, GameState } from '../state';
 import { highest, lowest, riggedEngine, type RiggedEngine } from './dice';
 import { finding, type CheckFinding } from './findings';
@@ -44,13 +45,28 @@ export interface Exercised {
   /** As `section.choice`. */
   choices: Set<string>;
   endings: Set<string>;
+  /** The texts with a condition that were read, as `section.place`: see `conditionalTexts`. */
+  texts: Set<string>;
 }
 
 export const nothingExercised = (): Exercised => ({
   sections: new Set(),
   choices: new Set(),
   endings: new Set(),
+  texts: new Set(),
 });
+
+/** A text shown only in some games: a part of the body of a section, by its place in it. */
+export interface ConditionalText {
+  section: string;
+  place: number;
+  condition: Condition;
+}
+
+export const conditionalTexts = (story: Story): ConditionalText[] =>
+  Object.entries(story.sections).flatMap(([section, { body = [] }]) =>
+    body.flatMap(({ when }, place) => (when ? [{ section, place, condition: when }] : [])),
+  );
 
 function note(into: Exercised, story: Story, state: GameState, choice?: string): void {
   if (choice !== undefined) {
@@ -61,6 +77,11 @@ function note(into: Exercised, story: Story, state: GameState, choice?: string):
   if (state.status === 'ended' && section?.type === 'ending') {
     into.endings.add(section.ending);
   }
+  section?.body?.forEach(({ when }, place) => {
+    if (when && holds(story, state, when)) {
+      into.texts.add(`${state.sectionId}.${place}`);
+    }
+  });
 }
 
 /** The state after a written step, or why the step cannot be taken. */
@@ -138,14 +159,26 @@ function unknownNames(story: Story, { endings, secrets, visited, reach }: Walkth
   );
 }
 
-/** The text keys a reader reads on a page: its own and those of the ways it shows. */
-function pageKeys({ engine }: RiggedEngine, state: GameState): string[] {
+/** A page as read in a game: the keys of its texts, and those of the ways it shows. */
+export interface Page {
+  section: string;
+  texts: string[];
+  ways: string[];
+}
+
+/** The ways a page shows: none while the reader is being taken elsewhere. */
+function waysShown({ engine }: RiggedEngine, state: GameState): string[] {
   const section = engine.story.sections[state.sectionId];
-  const shown =
-    state.status === 'playing' && state.pendingSectionId === null && section?.type === 'choices'
-      ? engine.choices(state).map((choice) => choice.textKey)
-      : [];
-  return [...engine.text(state), ...shown];
+  return state.status === 'playing' &&
+    state.pendingSectionId === null &&
+    section?.type === 'choices'
+    ? engine.choices(state).map((choice) => choice.textKey)
+    : [];
+}
+
+/** The text keys a reader reads on a page: its own and those of the ways it shows. */
+function pageKeys(rigged: RiggedEngine, state: GameState): string[] {
+  return [...rigged.engine.text(state), ...waysShown(rigged, state)];
 }
 
 /** Plays one walkthrough: what went wrong, if anything did. `read` gets the keys of each page. */
@@ -231,6 +264,13 @@ export function playWalkthroughs(
   return { findings, passed: total - findings.length, total, read };
 }
 
+export interface RandomPlay {
+  /** The places with nothing to do that games came to. */
+  findings: CheckFinding[];
+  /** The pages of each game that came to an ending, in order. */
+  read: Page[][];
+}
+
 /**
  * Plays `games` games taking every action at random, each starting with what the earlier ones
  * found, as a reader who plays again. The same seed plays the same games. A game that comes to a
@@ -241,8 +281,15 @@ export function playAtRandom(
   games: number,
   seed: number,
   exercised: Exercised,
-): CheckFinding[] {
-  const { engine, reduce } = riggedEngine(story);
+): RandomPlay {
+  const rigged = riggedEngine(story);
+  const { engine, reduce } = rigged;
+  const read: Page[][] = [];
+  const pageOf = (state: GameState): Page => ({
+    section: state.sectionId,
+    texts: engine.text(state),
+    ways: waysShown(rigged, state),
+  });
   const stuck = new Map<string, CheckFinding>();
   let picks = seed >>> 0;
   const pick = <T>(list: readonly T[]): T => {
@@ -263,6 +310,7 @@ export function playAtRandom(
     let state = engine.start({ seed: (seed + game) | 0, memory });
     note(exercised, story, state);
     const taken: string[] = [];
+    const pages = [pageOf(state)];
     for (let steps = 0; steps < MAX_STEPS && state.status === 'playing'; steps += 1) {
       const open = engine.actions(state);
       if (open.length === 0) {
@@ -277,10 +325,18 @@ export function playAtRandom(
         available.type === 'answer' ? { type: 'answer', value: 'x' } : available;
       const choice = action.type === 'choose' ? `${state.sectionId}.${action.choice}` : undefined;
       taken.push(action.type === 'choose' ? action.choice : action.type);
+      const before = state.sectionId;
       state = reduce(state, action);
       note(exercised, story, state, choice);
+      // A round of a fight that goes on leaves the reader on the same page.
+      if (action.type !== 'attack' || state.sectionId !== before) {
+        pages.push(pageOf(state));
+      }
+    }
+    if (state.status === 'ended') {
+      read.push(pages);
     }
     memory = state.memory;
   }
-  return [...stuck.values()];
+  return { findings: [...stuck.values()], read };
 }

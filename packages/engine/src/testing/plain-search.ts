@@ -13,7 +13,7 @@ import { isDue, timeTriggersOf } from '../time';
 const LAST_DAY = 6;
 
 /** Every way the dice can fall, as one list of faces for each throw. */
-function everyThrow(story: Story, state: GameState, action: Action): number[][][] {
+export function everyThrow(story: Story, state: GameState, action: Action): number[][][] {
   const section = story.sections[state.sectionId];
   const totals = (dice: Dice) =>
     Array.from({ length: dice.count * (dice.sides - 1) + 1 }, (_, i) =>
@@ -30,7 +30,7 @@ function everyThrow(story: Story, state: GameState, action: Action): number[][][
 }
 
 /** The state without what no rule reads, and with the days held at the last that tells. */
-function plain(state: GameState): GameState {
+export function plain(state: GameState): GameState {
   const { calendar, memory } = state;
   return {
     ...state,
@@ -46,7 +46,7 @@ function plain(state: GameState): GameState {
 
 const sorted = (names: readonly string[] = []) => [...names].sort();
 
-const keyOf = (state: GameState) =>
+export const keyOf = (state: GameState) =>
   JSON.stringify([
     state.status,
     state.sectionId,
@@ -69,19 +69,30 @@ export interface Plain {
   open: Set<string>;
   /** Those whose moment has come somewhere they work. */
   due: Set<number>;
-  /** The sections of the states from which no ending can be reached. */
+  /** The sections of the states from which an ending can be reached, and of the others. */
+  ends: Set<string>;
   locked: Set<string>;
 }
 
-/** What the search finds, or null when there are more states than the limit. */
-export function plainSearch(story: Story, limit: number): Plain | null {
+/** What the search finds, or null when there are more states than the limit; `look` sees each. */
+export function plainSearch(
+  story: Story,
+  limit: number,
+  look?: (state: GameState) => void,
+): Plain | null {
   const { engine, reduce } = riggedEngine(story);
   const chapters = chaptersOf(story);
   const ids = new Map<string, number>();
   const states: GameState[] = [];
   const before: number[][] = [];
   const memories = new Set<string>();
-  const found: Plain = { entered: new Set(), open: new Set(), due: new Set(), locked: new Set() };
+  const found: Plain = {
+    entered: new Set(),
+    open: new Set(),
+    due: new Set(),
+    ends: new Set(),
+    locked: new Set(),
+  };
   const newGames: GameMemory[] = [emptyMemory(story.id)];
 
   const add = (reached: GameState): number => {
@@ -96,6 +107,7 @@ export function plainSearch(story: Story, limit: number): Plain | null {
     states.push(state);
     before.push([]);
     found.entered.add(state.sectionId);
+    look?.(state);
     timeTriggersOf(story).forEach((trigger, i) => {
       const works = chapters.works(trigger.to, state.sectionId);
       if (works && isDue(story, state.calendar, trigger)) {
@@ -147,6 +159,6 @@ export function plainSearch(story: Story, limit: number): Plain | null {
       }
     }
   }
-  states.forEach((state, id) => !ends[id] && found.locked.add(state.sectionId));
+  states.forEach((state, id) => (ends[id] ? found.ends : found.locked).add(state.sectionId));
   return found;
 }

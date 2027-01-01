@@ -1,23 +1,50 @@
 /** Where the reader can get to, whatever the conditions say. */
 import { chaptersOf } from '../chapters';
 import { within } from '../conditions';
-import type { Effect, Section, Story } from '../schema';
+import type { Effect, Story } from '../schema';
 import { isDue, timeTriggersOf } from '../time';
 import { finding, type CheckFinding } from './findings';
 import { exitsOf, movesTime } from './walk';
 
-/** The stats whose value can change while the reader is in a section or leaving it. */
-function statsChangedIn(story: Story, name: string, section: Section): Set<string> {
-  const effects = [...section.onEnter, ...exitsOf(name, section).flatMap((exit) => exit.effects)];
-  const changed = new Set(
-    effects.flatMap((effect) =>
-      effect.type === 'changeStat' || effect.type === 'setStat' ? [effect.stat] : [],
-    ),
-  );
-  if (section.type === 'combat' && story.combat) {
-    changed.add(story.combat.healthStat);
+/** The stats whose value may have just changed in each section: as it is entered, or in a fight. */
+function statsChanged(story: Story): ReadonlyMap<string, ReadonlySet<string>> {
+  const sections = Object.entries(story.sections);
+  const changed = new Map(sections.map(([name]) => [name, new Set<string>()]));
+  const note = (name: string, effects: readonly Effect[]) => {
+    for (const effect of effects) {
+      if (effect.type === 'changeStat' || effect.type === 'setStat') {
+        changed.get(name)?.add(effect.stat);
+      }
+    }
+  };
+  for (const [name, section] of sections) {
+    note(name, section.onEnter);
+    exitsOf(name, section).forEach((exit) => note(exit.to, exit.effects));
+    if (section.type === 'combat' && story.combat) {
+      changed.get(name)?.add(story.combat.healthStat);
+    }
   }
   return changed;
+}
+
+/**
+ * The sections where a threshold may have been waiting: the target of another that was due with it,
+ * and the section after one where it holds without taking the reader away, as its own target or the
+ * defeat of a fight.
+ */
+function waitingSections(story: Story): ReadonlySet<string> {
+  const after = (name: string) => {
+    const section = story.sections[name];
+    return section ? exitsOf(name, section).map((exit) => exit.to) : [];
+  };
+  const targets = [
+    ...Object.values(story.stats).flatMap(({ triggers }) => triggers),
+    ...timeTriggersOf(story),
+  ].map(({ to }) => to);
+  const defeats = Object.values(story.sections).flatMap((section) =>
+    section.type === 'combat' ? [section.defeat.to] : [],
+  );
+  return new Set([...targets, ...[...targets, ...defeats].flatMap(after)]);
 }
 
 /**
@@ -73,17 +100,18 @@ export function graphFindings(story: Story): CheckFinding[] {
   }
 
   const passing = timedSections(story);
+  const changed = statsChanged(story);
+  const waiting = waitingSections(story);
 
-  // Towards an ending, a threshold counts only from the sections that can bring its stat there,
-  // or from all of them when the stat starts inside its range. A chapter may begin with one that
-  // already holds, brought there by what it carries.
+  // Towards an ending, a threshold counts only where its stat may have just changed or where it may
+  // have been waiting, or from all sections when the stat starts inside its range. A chapter may
+  // begin with one that already holds, brought there by what it carries.
   const ways = new Map(
-    sections.map(([name, section]) => {
-      const changed = statsChangedIn(story, name, section);
-      const arrived = chapters.openedBy(name) !== null;
+    sections.map(([name]) => {
+      const arrived = chapters.openedBy(name) !== null || waiting.has(name);
       const taken = [
         ...triggers.filter(
-          (trigger) => changed.has(trigger.stat) || trigger.holdsAtStart || arrived,
+          (trigger) => changed.get(name)?.has(trigger.stat) || trigger.holdsAtStart || arrived,
         ),
         ...timed.filter((trigger) => passing.has(name) || trigger.holdsAtStart || arrived),
       ].filter((trigger) => chapters.works(trigger.to, name));

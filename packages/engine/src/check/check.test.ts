@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calendar, choice, choices, combatRules, d6, ending } from '../testing/story';
 import type { CheckFinding } from './findings';
-import { checkStory, findDuplicateKeys } from './index';
+import { checkStory, findDuplicateKeys, type CheckOptions } from './index';
 
 type Json = Record<string, unknown>;
 
@@ -37,8 +37,13 @@ function textsFor(document: unknown, texts: Record<string, string> = {}): Record
   return texts;
 }
 
-function check(story: unknown, locales?: Record<string, unknown>): CheckFinding[] {
-  return checkStory({ story, locales: locales ?? { it: textsFor(story), en: textsFor(story) } });
+function check(
+  story: unknown,
+  locales?: Record<string, unknown>,
+  options?: CheckOptions,
+): CheckFinding[] {
+  const texts = locales ?? { it: textsFor(story), en: textsFor(story) };
+  return checkStory({ story, locales: texts }, options);
 }
 
 const only = (findings: CheckFinding[], code: string) =>
@@ -264,9 +269,11 @@ describe('choices that may all be locked', () => {
     keywords: ['warned', 'late'],
     calendar,
   };
+  /** Nothing is played: what the conditions alone say. What playing shows is in `proven.test`. */
+  const unplayed = { maxStates: 1, randomGames: 0 };
   const gated = (...conditions: unknown[]) => {
     const list = conditions.map((when, i) => choice(`c${i}`, 'end', { when }));
-    return paths(check(offering(list, extra)), 'no-open-choice');
+    return paths(check(offering(list, extra), undefined, unplayed), 'no-open-choice');
   };
   const coins = (bounds: Json) => ({ type: 'stat', stat: 'coins', ...bounds });
   const warned = { type: 'keyword', keyword: 'warned' };
@@ -326,7 +333,8 @@ describe('choices that may all be locked', () => {
     // Always open, but only trying every combination would show it.
     list.push(choice('none', 'end', { when: not({ type: 'keyword', keyword: 'k0' }) }));
 
-    expect(only(check(offering(list, { keywords })), 'open-choice-unverified')).toEqual([
+    const findings = check(offering(list, { keywords }), undefined, unplayed);
+    expect(only(findings, 'open-choice-unverified')).toEqual([
       expect.objectContaining({ level: 'warning', location: { path: 'sections.start' } }),
     ]);
   });

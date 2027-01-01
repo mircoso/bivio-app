@@ -70,6 +70,7 @@ const LEVELS = {
   'impossible-step': 'error',
   'section-never-entered': 'error',
   'choice-never-available': 'error',
+  'text-never-read': 'warning',
   'soft-lock': 'error',
   'exploration-incomplete': 'warning',
   'invalid-walkthroughs': 'error',

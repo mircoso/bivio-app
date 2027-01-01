@@ -58,6 +58,8 @@ const MESSAGES: Record<CheckCode, (details: Details) => string> = {
     `no way of playing the book gets to the chapter "${chapter}"`,
   'section-never-entered': () => 'no way of playing the book gets here',
   'choice-never-available': () => 'no way of playing the book opens this choice',
+  'text-never-read': ({ locked }) =>
+    locked ? 'the choice is never locked: no game shows this text' : 'no game shows this text',
   'soft-lock': ({ actions, memory }) =>
     `no ending can be reached from here (${memory}: ${actions})`,
   'exploration-incomplete': ({ states, chapter, entries, moreEntries }) =>

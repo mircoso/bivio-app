@@ -75,7 +75,7 @@ export const carriedIn = (
   );
 
 /** The highest of the steps that a value reaches, or `least` when it reaches none. */
-const lowered = (value: number, steps: readonly number[] | null, least: number) =>
+export const lowered = (value: number, steps: readonly number[] | null, least: number) =>
   steps === null ? value : Math.max(least, ...steps.filter((step) => step <= value));
 
 /** What a stat that starts at `initial` is worth in a chapter that carries it by these steps. */
