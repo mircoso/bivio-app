@@ -1,11 +1,12 @@
 /**
  * The routes of the opinions, all under `/api/`: reading what has been approved, and sending what
- * will be read before it is. None of them moderates: that is done by the author, from a page with
+ * will be read before it is; and what the author's switch says of the adverts (`adverts.ts`). None of them moderates: that is done by the author, from a page with
  * routes of its own (`moderation.ts`) or on the database (`scripts/moderate.ts`).
  *
  * Every query takes its values apart from its text. Nothing sent by a reader is written to a log.
  */
 import type { Opinion, Post, Rating, Review, Submission } from '../src/opinions/contract';
+import { advertsNow } from './adverts';
 import type { Books } from './books';
 import type { Env } from './env';
 import { answer, bodyOf, fromElsewhere, isJson, parsed, refuse } from './http';
@@ -262,6 +263,10 @@ export function createApi({ now, books }: { now: () => number; books: Pick<Books
     const allow = (method: string) =>
       request.method === method ? null : refuse(405, 'method', { Allow: method });
 
+    if (url.pathname === '/api/adverts') {
+      // One row at each request, and no turns to take: whoever reads much must still hear of an "off".
+      return allow('GET') ?? answer({ adverts: await advertsNow(env) });
+    }
     if (url.pathname === '/api/ratings') {
       return (
         allow('GET') ??

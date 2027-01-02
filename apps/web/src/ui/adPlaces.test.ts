@@ -3,12 +3,13 @@ import type { GameState } from '@bivio/engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Book } from '../books/catalogue';
 import { adsense } from '../support/adsense';
+import { adSwitch } from '../support/adSwitch';
 import { adInPage, mayHave, pacing } from './adPlaces';
 
 const book = {
   id: 'grown',
   story: {
-    audience: { minAge: 16 },
+    audience: { minAge: 18 },
     sections: {
       ways: { type: 'choices' },
       check: { type: 'check' },
@@ -32,6 +33,7 @@ function at(sectionId: string) {
 beforeEach(() => {
   window.history.replaceState(null, '', '/?ads=adsense');
   vi.spyOn(adsense, 'state').mockReturnValue('ready');
+  vi.spyOn(adSwitch, 'state').mockReturnValue('on');
 });
 afterEach(() => {
   pacing.reset();
@@ -49,6 +51,11 @@ describe('a long page whose turn it is', () => {
 
   it.each(['check', 'input', 'combat', 'end'])('has none when it is of another kind: %s', (id) => {
     expect(at(id)).toBeNull();
+  });
+
+  it.each(['off', 'unknown'] as const)('has none while the author’s switch is %s', (said) => {
+    vi.spyOn(adSwitch, 'state').mockReturnValue(said);
+    expect(at('ways')).toBeNull();
   });
 
   it('has none once the network has gone, with the script already there', () => {

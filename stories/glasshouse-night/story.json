@@ -6,7 +6,7 @@
   "descriptionKey": "story.description",
   "cover": { "src": "images/cover.svg", "altKey": "cover.alt" },
   "genres": ["mystery"],
-  "audience": { "minAge": 12 },
+  "audience": { "minAge": 14 },
   "readingMinutes": 5,
   "order": 10,
   "published": "2026-12-29",

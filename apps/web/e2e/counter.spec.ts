@@ -6,7 +6,7 @@ import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { ABOUT, keptForOffline, Reading, test, TO_THE_BLOOM, ui } from './fixtures';
 
 const ENDPOINT = 'https://counter.bivio.test/count';
-const DONATE = 'https://paypal.me/MircoSolato';
+const DONATE = 'https://ko-fi.com/mircoso';
 /** A picture of one point, which a counter answers with. */
 const PICTURE = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 
@@ -32,7 +32,7 @@ async function elsewhere(context: BrowserContext, baseURL: string | undefined): 
     }
   });
   // Nothing of the tests leaves the machine.
-  await context.route('https://paypal.me/**', (route) =>
+  await context.route('https://ko-fi.com/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>pay</title>' }),
   );
   await context.route(`${ENDPOINT}*`, (route) =>

@@ -2,7 +2,7 @@
  * The adverts of Google, in a browser. What Google would send is made up here: nothing of a test
  * reaches it, and the browser could not find it if it tried (see the configuration).
  */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Request, type Route } from '@playwright/test';
 import {
   ABOUT,
   expectAccessible,
@@ -15,6 +15,7 @@ import {
 import { AD_SLOT } from '../src/support/ads';
 import { startSite } from './site';
 
+const BEHIND_WORKER = process.env.BIVIO_E2E_WORKER === '1';
 const WITH = '?ads=adsense';
 const SHORT = '#/book/short-night';
 const SCRIPT = 'https://pagead2.googlesyndication.com/**';
@@ -60,12 +61,30 @@ async function madeUp(page: Page, release: Promise<void> = Promise.resolve()) {
       body: MADE_UP,
     });
   });
+  // Behind the worker it is the switch itself that says they are on.
+  if (!BEHIND_WORKER) {
+    await switchOf(page);
+  }
   await page.context().route('https://googleads.g.doubleclick.net/**', (route) =>
     route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><html lang="en"><title>Ad</title><p>Ad</p></html>',
     }),
   );
+}
+
+type Answer = 'on' | 'off' | ((route: Route) => Promise<void>);
+
+/** In place of what the server of the app says of the switch: the test turns it, and counts. */
+async function switchOf(page: Page, says: Answer = 'on') {
+  const author = { says, asked: [] as Request[] };
+  await page.context().route('**/api/adverts', (route) => {
+    author.asked.push(route.request());
+    return typeof author.says === 'string'
+      ? route.fulfill({ json: { adverts: author.says } })
+      : author.says(route);
+  });
+  return author;
 }
 
 function askedOfGoogle(page: Page): string[] {
@@ -456,6 +475,224 @@ for (const [name, say] of [
     expect(await traces(page)).toEqual([]);
   });
 }
+
+test('a book for 17 and up has none, and nothing is asked for it', async ({ page }) => {
+  await madeUp(page);
+  const { asked } = await switchOf(page);
+  const google = askedOfGoogle(page);
+  await openBook(page, WITH, '#/book/night-ferry');
+  await expect(page.getByRole('list', { name: 'In breve' })).toContainText('Da 17 anni');
+  await page.waitForLoadState('networkidle');
+  await expect(unit(page)).toHaveCount(0);
+  expect(asked).toEqual([]);
+  expect(google).toEqual([]);
+  expect(await traces(page)).toEqual([]);
+
+  await openBook(page, WITH);
+  await expect(page.getByRole('list', { name: 'In breve' })).toContainText('Per adulti');
+  await expect(shown(page)).toHaveCount(1);
+});
+
+test.describe('the switch of the author', () => {
+  /** Another look at it, as a minute later. */
+  const aMinute = (page: Page) => page.clock.fastForward(50_000);
+  const title = (page: Page) => page.getByRole('heading', { level: 1 });
+
+  test('is asked before Google is, with nothing of the reader, and only where there are adverts', async ({
+    page,
+  }) => {
+    await madeUp(page);
+    const { asked } = await switchOf(page);
+    const google = askedOfGoogle(page);
+    await page.goto(`./${WITH}#/`);
+    await expect(page.locator('.books > li').first()).toBeVisible();
+    for (const hash of [ABOUT, '#/about']) {
+      await page.evaluate((to) => void (window.location.hash = to), hash);
+      await expect(title(page)).toBeVisible();
+      await page.waitForLoadState('networkidle');
+    }
+    expect(asked).toHaveLength(0);
+
+    await openBook(page, WITH);
+    await expect(shown(page)).toHaveCount(1);
+    expect(asked).toHaveLength(1);
+    const [only] = asked as [Request];
+    expect(only.method()).toBe('GET');
+    expect(only.postData()).toBeNull();
+    expect(new URL(only.url()).search).toBe('');
+    const headers = await only.allHeaders();
+    expect(headers.cookie).toBeUndefined();
+    expect(headers.referer).toBeUndefined();
+    expect(google.length).toBeGreaterThan(0);
+  });
+
+  const bad: [string, Answer][] = [
+    ['off', 'off'],
+    ['an error', (route) => route.fulfill({ status: 500, json: { adverts: 'on' } })],
+    ['missing', (route) => route.fulfill({ status: 404, body: 'no page' })],
+    ['a page in its place', (route) => route.fulfill({ contentType: 'text/html', body: '<p>on' })],
+    ['something else', (route) => route.fulfill({ json: { adverts: true } })],
+    ['cut off', (route) => route.abort()],
+    ['never there', () => Promise.resolve()],
+  ];
+  for (const [name, says] of bad) {
+    test(`${name}: no advert, and nothing asked of Google`, async ({ page }) => {
+      // The browser says in the console of each request that fails.
+      page.removeAllListeners('console');
+      await madeUp(page);
+      const author = await switchOf(page, says);
+      const google = askedOfGoogle(page);
+      await openBook(page, WITH);
+      const text = page.getByRole('button', { name: ui.it.start });
+      const before = await text.boundingBox();
+      await expect.poll(() => author.asked.length).toBe(1);
+      await expect(unit(page)).toHaveCount(0, { timeout: 8_000 });
+      expect(await text.boundingBox()).toEqual(before);
+      await start(page);
+      await press(page, 'Apri la porta');
+      await expect(page.getByRole('region', { name: 'Sostieni Bivio' })).toBeVisible();
+      await expect(unit(page)).toHaveCount(0, { timeout: 8_000 });
+      expect(google).toEqual([]);
+      expect(await traces(page)).toEqual([]);
+    });
+  }
+
+  for (const [name, to] of [
+    ['a book for children', ABOUT],
+    ['the library', '#/'],
+  ] as const) {
+    test(`slow to answer, it brings nothing of Google to ${name}`, async ({ page }) => {
+      await madeUp(page);
+      let answer: () => void = () => undefined;
+      const answered = new Promise<void>((resolve) => (answer = resolve));
+      const author = await switchOf(page, async (route) => {
+        await answered;
+        await route.fulfill({ json: { adverts: 'on' } });
+      });
+      const google = askedOfGoogle(page);
+      await page.goto(`./${WITH}#/about`);
+      await press(page, 'Rivedi le scelte sulla pubblicità');
+      await expect.poll(() => author.asked.length).toBe(1);
+      await page.evaluate((hash) => void (window.location.hash = hash), to);
+      await expect(
+        to === ABOUT
+          ? page.getByRole('button', { name: ui.it.start })
+          : page.locator('.books > li').first(),
+      ).toBeVisible();
+
+      const response = page.waitForResponse('**/api/adverts');
+      answer();
+      await (await response).finished();
+      // The script would be asked for at once: this is time enough, and more, to see it.
+      await page.waitForTimeout(500);
+      expect(google).toEqual([]);
+      expect(await traces(page)).toEqual([]);
+      await expect(page.locator('html')).not.toHaveAttribute('data-asked-again', 'yes');
+    });
+  }
+
+  test('puts out an advert that is being seen, and the text does not move', async ({ page }) => {
+    await page.clock.install();
+    await madeUp(page);
+    const author = await switchOf(page);
+    await openBook(page, WITH);
+    await expect(shown(page)).toHaveCount(1);
+    await start(page);
+    await toTheHour(page, 3);
+    await expect(shown(page)).toHaveCount(1);
+    const places = () =>
+      page
+        .locator('article p:not(.ad-label), .choices button')
+        .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().y + window.scrollY));
+    const before = await places();
+
+    author.says = 'off';
+    await aMinute(page);
+    await expect(page.locator('ins.adsbygoogle')).toHaveCount(0);
+    await expect(page.locator('iframe')).toHaveCount(0);
+    expect(await places()).toEqual(before);
+
+    // Its script cannot be taken out: the rule is the same, a page loaded anew on leaving.
+    await page.evaluate(() => void (window.location.hash = '#/'));
+    await expect(page.locator('.books > li').first()).toBeVisible();
+    await expect.poll(() => traces(page).catch(() => 'on its way')).toEqual([]);
+    const google = askedOfGoogle(page);
+    await page.evaluate((to) => void (window.location.hash = to), SHORT);
+    await expect(title(page)).toHaveText('La notte breve');
+    await expect.poll(() => author.asked.length).toBe(3);
+    await expect(unit(page)).toHaveCount(0);
+    expect(google).toEqual([]);
+
+    // On again, with nothing but the next book that is opened.
+    author.says = 'on';
+    await page.reload();
+    await expect(shown(page)).toHaveCount(1);
+  });
+
+  test('puts out the one on the page of a book, and nothing moves', async ({ page }) => {
+    await page.clock.install();
+    await madeUp(page);
+    const author = await switchOf(page);
+    await openBook(page, WITH);
+    await expect(shown(page)).toHaveCount(1);
+    const button = page.getByRole('button', { name: ui.it.start });
+    const before = await button.boundingBox();
+    author.says = 'off';
+    await aMinute(page);
+    await expect(unit(page)).toHaveCount(0);
+    expect(await button.boundingBox()).toEqual(before);
+  });
+
+  test('is never answered by what the app keeps on the device', async ({ page }) => {
+    await madeUp(page);
+    const author = await switchOf(page);
+    await openBook(page, WITH);
+    await keptForOffline(page);
+    await page.reload();
+    await expect(shown(page)).toHaveCount(1);
+    expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    author.says = 'off';
+    await page.reload();
+    await expect.poll(() => author.asked.length).toBe(3);
+    await expect(unit(page)).toHaveCount(0);
+    const keeps = await page.evaluate(async () => {
+      const names = await caches.keys();
+      const kept = await Promise.all(
+        names.map(async (name) => (await (await caches.open(name)).keys()).map(({ url }) => url)),
+      );
+      return kept.flat().filter((url) => url.includes('api/'));
+    });
+    expect(keeps).toEqual([]);
+
+    // With no network the installed app reads on, with no place for an advert and nothing asked.
+    author.says = 'on';
+    page.removeAllListeners('console');
+    await page.context().setOffline(true);
+    await page.reload();
+    await expect(page.getByRole('button', { name: ui.it.start })).toBeVisible();
+    await expect(unit(page)).toHaveCount(0);
+    expect(author.asked).toHaveLength(3);
+  });
+
+  test('is the one of the server', async ({ page }) => {
+    test.skip(!BEHIND_WORKER, 'There is no server to ask');
+    const site = await startSite('/');
+    try {
+      await madeUp(page);
+      for (const state of ['on', 'off', 'on'] as const) {
+        await site.adverts(state);
+        await page.goto(`${site.address}${WITH}${SHORT}`);
+        await page.reload();
+        await expect(page.getByRole('button', { name: ui.it.start })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await expect(shown(page)).toHaveCount(state === 'on' ? 1 : 0);
+        await expect(unit(page)).toHaveCount(state === 'on' ? 1 : 0);
+      }
+    } finally {
+      await site.close();
+    }
+  });
+});
 
 test('an advert cannot be followed at once, nor as the notice over it goes', async ({ page }) => {
   await madeUp(page);

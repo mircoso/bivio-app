@@ -278,6 +278,23 @@ describe('the adverts in the production build', () => {
   });
 });
 
+describe('the privacy page in the production build', () => {
+  const read = (file: string) => readFileSync(join(output, file), 'utf8');
+
+  it('is there in both languages, with the opinions, and kept with the app', () => {
+    for (const [file, language] of [
+      ['privacy.html', 'it'],
+      ['privacy-en.html', 'en'],
+    ] as const) {
+      expect(read(file)).toContain(`<html lang="${language}">`);
+      expect(read(file)).toContain('mailto:mircoso@mircoso.com');
+      expect(read(file)).not.toContain('<script');
+      expect(read('sw.js')).toContain(`"url":"${file}"`);
+    }
+    expect(read('privacy.html')).toContain('database Cloudflare');
+  });
+});
+
 describe('the moderation page in the production build', () => {
   const page = () => readFileSync(join(output, 'moderation.html'), 'utf8');
   const kept = () =>

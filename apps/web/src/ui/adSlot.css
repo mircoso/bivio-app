@@ -156,7 +156,7 @@
  * what led to the page, would land on it. So it is after the notice of a new version has gone, which
  * lies over the foot of the page.
  */
-.ad-unit-room {
+.ad-unit:not([data-hushed]) .ad-unit-room {
   animation: out-of-reach 1s;
 }
 

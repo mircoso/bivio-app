@@ -5,7 +5,7 @@
   "titleKey": "title",
   "descriptionKey": "description",
   "audience": {
-    "minAge": 16
+    "minAge": 18
   },
   "start": "door",
   "stats": {},

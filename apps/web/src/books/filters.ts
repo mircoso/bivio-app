@@ -3,6 +3,7 @@
  * Which genres and ages are offered comes from the books there are.
  */
 import { GENRES, type Genre } from '@bivio/engine';
+import { ADULT } from './audience';
 import type { Listing } from './listing';
 
 export interface Filter {
@@ -13,7 +14,7 @@ export interface Filter {
 
 export const NO_FILTER: Filter = { genre: null, age: null };
 
-/** A band of ages of readers, both ends included; the last one has no upper end. */
+/** A band of ages of readers, both ends included; the last one, for adults, has no upper end. */
 export interface Band {
   from: number;
   to: number | null;
@@ -25,7 +26,8 @@ const BANDS: readonly Band[] = [
   { from: 6, to: 8 },
   { from: 9, to: 11 },
   { from: 12, to: 13 },
-  { from: 14, to: null },
+  { from: 14, to: ADULT - 1 },
+  { from: ADULT, to: null },
 ];
 
 /** A book is in the band its recommended age falls in. */

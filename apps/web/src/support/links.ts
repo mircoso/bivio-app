@@ -1,6 +1,6 @@
 /** Where the app sends a reader who chooses to leave it. */
 
-export const DONATE_URL = 'https://paypal.me/MircoSolato';
+export const DONATE_URL = 'https://ko-fi.com/mircoso';
 export const SOURCE_URL = 'https://github.com/mircoso/bivio-app';
 /** The project's public address, for what cannot be asked in public. */
 export const CONTACT_EMAIL = 'mircoso@mircoso.com';

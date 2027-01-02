@@ -1,11 +1,12 @@
 /** Google's adverts: where they may be, and that nothing is asked of Google anywhere else. */
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalogue, type Book } from '../books/catalogue';
 import { memoryStore, type SaveStore } from '../saves/store';
 import { ADS } from '../support/ads';
 import { adsense } from '../support/adsense';
+import { adSwitch } from '../support/adSwitch';
 import { createDonation } from '../support/donation';
 import { takeWord } from '../support/goingOn';
 import { catalogueOf, modules } from '../testing/book';
@@ -74,8 +75,20 @@ let added: HTMLScriptElement[];
 const arrive = () => act(() => added[0]?.onload?.(new Event('load')));
 const refuse = () => act(() => added[0]?.onerror?.(new Event('error')));
 let pushed: number;
+/** What the server of the app says of the switch: on, unless a test turns it. */
+const switched = vi.fn<() => Promise<Response>>();
+const turn = (adverts: string) =>
+  switched.mockImplementation(async () => Response.json({ adverts }));
 
-beforeEach(() => {
+beforeEach(async () => {
+  turn('on');
+  vi.stubGlobal('fetch', (input: RequestInfo | URL) =>
+    String(input).endsWith('/api/adverts') ? switched() : Promise.reject(new Error('No network')),
+  );
+  adSwitch.reset();
+  // Known already, as after the page of another book: the wait for it has tests of its own.
+  await adSwitch.now();
+  switched.mockClear();
   address('?ads=adsense', '#/book/grown');
   added = [];
   pushed = 0;
@@ -85,14 +98,18 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  // First: what is still drawn would ask again.
+  cleanup();
   adsense.reset();
+  adSwitch.reset();
+  vi.unstubAllGlobals();
   pacing.reset();
   delete window.adsbygoogle;
   delete window.googlefc;
   address('');
 });
 
-function app(of: Made = { minAge: 16 }, waiting = false, store: SaveStore = memoryStore()) {
+function app(of: Made = { minAge: 18 }, waiting = false, store: SaveStore = memoryStore()) {
   const catalogue = catalogueOf(book(of));
   render(
     <App
@@ -143,7 +160,7 @@ describe('with no number of a unit, as the app is published', () => {
 });
 
 describe('on the page of a book', () => {
-  it('there is one, last, for a book for 16 and up', async () => {
+  it('there is one, last, for a book for adults', async () => {
     app();
     await start();
     const place = unit() as HTMLElement;
@@ -198,10 +215,11 @@ describe('on the page of a book', () => {
   });
 
   it.each<[string, Made, boolean]>([
-    ['for 15 and up', { minAge: 15 }, false],
+    ['for 14 and up', { minAge: 14 }, false],
+    ['for 17 and up', { minAge: 17 }, false],
     ['that declares no age', {}, false],
-    ['of pictures, whatever its age', { minAge: 16, layout: 'picture' }, false],
-    ['that waits to be published', { minAge: 16 }, true],
+    ['of pictures, whatever its age', { minAge: 18, layout: 'picture' }, false],
+    ['that waits to be published', { minAge: 18 }, true],
   ])('there is none for a book %s, nor in it', async (_label, made, waiting) => {
     const user = app(made, waiting);
     await start();
@@ -277,28 +295,218 @@ describe('on the page of a book', () => {
   });
 });
 
-describe('the age of its readers', () => {
-  it.each([
-    [16, '2'],
-    [17, '2'],
-    [18, undefined],
-  ])('is told to Google with each advert of a book for %i and up', async (minAge, said) => {
-    const user = app({ minAge });
-    await start();
-    arrive();
-    const told = () => unit()?.querySelector('ins')?.dataset.tagForAgeTreatment;
-    expect(unit()).not.toBeNull();
-    expect(told()).toBe(said);
+describe('the switch of the author', () => {
+  /** A minute later, or more, the page is looked at again. */
+  const later = async () => {
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+  };
+  const toPage = async (user: ReturnType<typeof userEvent.setup>, last: number) => {
     await user.click(await start());
-    for (let page = 1; page < 4; page += 1) {
+    for (let page = 1; page < last; page += 1) {
       await go(user);
     }
-    expect(unit()?.dataset.place).toBe('page');
-    expect(told()).toBe(said);
-    await go(user, 'Fine');
+  };
+
+  it('is asked before Google is: until it answers there is the room alone', async () => {
+    adSwitch.reset();
+    let answer: (said: Response) => void = () => undefined;
+    switched.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    app();
+    await start();
+    expect(unit()?.dataset.hushed).toBe('true');
+    expect(switched).toHaveBeenCalledTimes(1);
+    expect(added).toEqual([]);
+
+    await act(async () => answer(Response.json({ adverts: 'on' })));
+    await vi.waitFor(() => expect(added).toHaveLength(1));
+    expect(unit()?.dataset.hushed).toBeUndefined();
+    arrive();
+    expect(pushed).toBe(1);
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    ['off', async () => Response.json({ adverts: 'off' })],
+    ['not there', async () => new Response('', { status: 404 })],
+    ['not to be had', async () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('when it is %s, the place goes and nothing is asked of Google', async (_name, answer) => {
+    adSwitch.reset();
+    switched.mockImplementation(answer);
+    const user = app();
+    await start();
+    await vi.waitFor(() => expect(unit()).toBeNull());
+    expect(await readAll(user)).toEqual([]);
     await screen.findByRole('region', { name: 'Sostieni Bivio' });
-    expect(unit()?.dataset.place).toBe('ending');
-    expect(told()).toBe(said);
+    expect(unit()).toBeNull();
+    expect(added).toEqual([]);
+    // As if there had never been one: the ending is not set beside an empty place.
+    expect(document.querySelector('.ad-beside')).toBeNull();
+    // Nor again at each page.
+    expect(switched).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when it answers only once the reader has gone elsewhere', () => {
+    const goTo = (hash: string) =>
+      act(() => {
+        window.location.hash = hash;
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+    const library = () => vi.waitFor(() => expect(document.querySelector('.books')).not.toBeNull());
+    const elsewhere = [
+      ['a book for children', '#/book/grown', () => start()],
+      ['the library', '#/', () => library()],
+    ] as const;
+    let answer: (said: Response) => void;
+    beforeEach(() => {
+      adSwitch.reset();
+      switched.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    });
+    const on = () => act(async () => answer(Response.json({ adverts: 'on' })));
+
+    it.each(elsewhere)(
+      'the choices asked for in the page about the app bring no script to %s',
+      async (_name, to, there) => {
+        address('?ads=adsense', '#/about');
+        const user = app({ minAge: 8 });
+        await user.click(await screen.findByRole('button', { name: /Rivedi le scelte/ }));
+        expect(switched).toHaveBeenCalledTimes(1);
+        goTo(to);
+        await there();
+
+        await on();
+        expect(adSwitch.state()).toBe('on');
+        expect(added).toEqual([]);
+        expect(window.googlefc).toBeUndefined();
+      },
+    );
+
+    it('nor to the same page, when it has been left and come back to', async () => {
+      address('?ads=adsense', '#/about');
+      const user = app({ minAge: 8 });
+      await user.click(await screen.findByRole('button', { name: /Rivedi le scelte/ }));
+      goTo('#/');
+      goTo('#/about');
+      await screen.findByRole('button', { name: /Rivedi le scelte/ });
+      await on();
+      expect(added).toEqual([]);
+    });
+
+    it('nor does the place of an advert, to the library', async () => {
+      app();
+      await start();
+      expect(switched).toHaveBeenCalledTimes(1);
+      goTo('#/');
+      await library();
+      await on();
+      expect(adSwitch.state()).toBe('on');
+      expect(added).toEqual([]);
+    });
+  });
+
+  it('is waited for by an advert whose script is there already', async () => {
+    const user = app();
+    await start();
+    arrive();
+    expect(pushed).toBe(1);
+    await toPage(user, 1);
+    adSwitch.reset();
+    let answer: (said: Response) => void = () => undefined;
+    switched.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await go(user, 'Fine');
+    await vi.waitFor(() => expect(unit()?.dataset.place).toBe('ending'));
+    expect(unit()?.dataset.hushed).toBe('true');
+    expect(pushed).toBe(1);
+    await act(async () => answer(Response.json({ adverts: 'on' })));
+    await vi.waitFor(() => expect(pushed).toBe(2));
+  });
+
+  it.each<[string, Made, string]>([
+    ['in a book for 17 and up', { minAge: 17 }, '#/book/grown'],
+    ['in a book of pictures', { minAge: 18, layout: 'picture' }, '#/book/grown'],
+    ['in the library', { minAge: 18 }, '#/'],
+    ['in the page about the app', { minAge: 18 }, '#/about'],
+  ])('is not asked %s', async (_name, made, hash) => {
+    adSwitch.reset();
+    address('?ads=adsense', hash);
+    app(made);
+    await screen.findAllByRole('heading', { level: 1 });
+    await act(async () => {});
+    expect(switched).not.toHaveBeenCalled();
+  });
+
+  it('is not asked where the browser asks not to be tracked, nor with no network', async () => {
+    adSwitch.reset();
+    const signal = vi.spyOn(navigator, 'doNotTrack', 'get').mockReturnValue('1');
+    app();
+    await start();
+    document.body.replaceChildren();
+    signal.mockReturnValue(null);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    app();
+    await start();
+    expect(switched).not.toHaveBeenCalled();
+  });
+
+  it('takes away an advert that is there, and brings none back to that screen', async () => {
+    const user = app();
+    await start();
+    arrive();
+    turn('off');
+    await later();
+    await vi.waitFor(() => expect(unit()).toBeNull());
+    turn('on');
+    switched.mockClear();
+    await later();
+    expect(unit()).toBeNull();
+    // A place that has gone asks no more.
+    expect(switched).not.toHaveBeenCalled();
+    // The next has one again.
+    await user.click(await start());
+    await go(user, 'Fine');
+    await vi.waitFor(() => expect(unit()?.dataset.place).toBe('ending'));
+  });
+
+  it('empties the room in a page that is read, and the text stays where it is', async () => {
+    const user = app();
+    await start();
+    arrive();
+    await toPage(user, 4);
+    expect(unit()?.querySelector('ins')).not.toBeNull();
+    turn('off');
+    await later();
+    await vi.waitFor(() => expect(unit()?.dataset.hushed).toBe('true'));
+    // What may be doing harm is not only hidden.
+    expect(unit()?.querySelector('ins')).toBeNull();
+    for (let page = 4; page < PAGES; page += 1) {
+      await go(user);
+      expect(unit()).toBeNull();
+    }
+  });
+
+  it('is asked while a book is read, so that the next page has none, and then one again', async () => {
+    const user = app();
+    await start();
+    arrive();
+    await toPage(user, 2);
+    turn('off');
+    await later();
+    await go(user);
+    await go(user);
+    expect(unit()).toBeNull();
+    turn('on');
+    await later();
+    await go(user);
+    expect(unit()?.dataset.place).toBe('page');
+  });
+});
+
+describe('the age of its readers', () => {
+  // All of them are adults: there is nothing to ask Google on behalf of anybody younger.
+  it('is not told to Google', async () => {
+    app();
+    await start();
+    expect(unit()?.querySelector('ins')?.dataset.tagForAgeTreatment).toBeUndefined();
   });
 });
 
@@ -359,7 +567,7 @@ describe('leaving a book that has brought the script', () => {
   });
 
   it('does nothing when the script was never asked for, or was refused', async () => {
-    app({ minAge: 15 });
+    app({ minAge: 17 });
     await start();
     goTo('#/about');
     await screen.findByRole('heading', { level: 1, name: 'Informazioni su Bivio' });
@@ -378,7 +586,7 @@ describe('leaving a book that has brought the script', () => {
     let written = () => {};
     const inner = memoryStore();
     const slow = { ...inner, write: vi.fn(inner.write) };
-    const user = app({ minAge: 16 }, false, slow);
+    const user = app({ minAge: 18 }, false, slow);
     await start();
     slow.write.mockImplementation(async (...change) => {
       await new Promise<void>((resolve) => (written = resolve));
@@ -396,7 +604,7 @@ describe('leaving a book that has brought the script', () => {
   it('waits three seconds at most for a write that never ends', async () => {
     const inner = memoryStore();
     const slow = { ...inner, write: vi.fn(inner.write) };
-    const user = app({ minAge: 16 }, false, slow);
+    const user = app({ minAge: 18 }, false, slow);
     await start();
     slow.write.mockImplementation(() => new Promise(() => undefined));
     await user.click(await start());
@@ -567,7 +775,7 @@ describe('in the pages that are read', () => {
   });
 
   it('waits for a long page, with no picture', async () => {
-    expect(await readAll(await ready({ minAge: 16, short: [4, 5], pictured: [6] }))).toEqual([7]);
+    expect(await readAll(await ready({ minAge: 18, short: [4, 5], pictured: [6] }))).toEqual([7]);
   });
 
   it('there is none as long as the script is not there, which a page never asks for', async () => {
@@ -655,7 +863,11 @@ describe('the page about the app, with the adverts of Google', () => {
     await about();
     const text = screen.getByRole('main').textContent;
     expect(text).toContain('Google AdSense');
+    // The button is named where it is spoken of, as the same words are read on a page without one.
+    expect(text).toContain('o se premi «Rivedi le scelte sulla pubblicità».');
     expect(text).toContain('cookie');
+    expect(text).toContain('Nei libri per adulti');
+    expect(text).not.toMatch(/1[4-7] anni/);
     expect(screen.getByRole('link', { name: 'Come Google usa i dati' }).getAttribute('href')).toBe(
       'https://policies.google.com/technologies/partner-sites',
     );
@@ -668,6 +880,16 @@ describe('the page about the app, with the adverts of Google', () => {
     const review_ = vi.spyOn(adsense, 'review').mockResolvedValue(true);
     await user.click(screen.getByRole('button', review));
     expect(review_).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/non si è aperto/i)).toBeNull();
+  });
+
+  it('opens nothing while the author has the adverts off, and says so', async () => {
+    adSwitch.reset();
+    turn('off');
+    const user = await about();
+    await user.click(screen.getByRole('button', review));
+    await screen.findByText(/annunci sono sospesi/i);
+    expect(added).toEqual([]);
     expect(screen.queryByText(/non si è aperto/i)).toBeNull();
   });
 

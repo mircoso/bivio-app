@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { version } from '../../package.json';
-import { uiLanguages } from '../i18n';
+import { FALLBACK_LANGUAGE, uiLanguages } from '../i18n';
 import { adProvider } from '../support/adRules';
 import { OUTSIDE, SOURCE_URL } from '../support/links';
+import { privacyPath } from '../support/privacyPath';
 import { AdPrivacy } from './AdPrivacy';
 import { useArrival } from './arrival';
 import { DonateLink } from './Donate';
@@ -49,7 +50,7 @@ export function About({
   language,
   onLanguage,
 }: Omit<LanguageProps, 'languages'> & { arrived: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const title = useArrival(arrived);
   const loaded = useTexts();
   const texts = loaded === 'failed' ? null : loaded;
@@ -81,6 +82,11 @@ export function About({
 
         <Visits />
         {__WITH_ADS__ && adProvider() === 'adsense' && <AdPrivacy />}
+        <p>
+          <a href={`./${privacyPath(i18n.resolvedLanguage ?? FALLBACK_LANGUAGE)}`}>
+            {t('privacy.link')}
+          </a>
+        </p>
 
         <h2>{t('about.sourceTitle')}</h2>
         <p>

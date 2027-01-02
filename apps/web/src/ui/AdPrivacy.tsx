@@ -1,30 +1,43 @@
 /** What Google's adverts collect, said in the page about the app, and the way to choose again. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { asksNotToBeTracked } from '../support/adRules';
+import { GOOGLE_SETTINGS, HOW_GOOGLE_USES_DATA } from '../support/adLinks';
 import { adsense } from '../support/adsense';
+import { adSwitch } from '../support/adSwitch';
 import { OUTSIDE } from '../support/links';
 import { useAdTexts } from './useAdTexts';
-
-const HOW_GOOGLE_USES_DATA = 'https://policies.google.com/technologies/partner-sites';
-const GOOGLE_SETTINGS = 'https://myadcenter.google.com/';
 
 export function AdPrivacy() {
   const t = useAdTexts();
   const [asking, setAsking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'notOpened' | 'paused' | null>(null);
+
+  const screen = useRef<AbortController>(null);
+  useEffect(() => {
+    const here = new AbortController();
+    screen.current = here;
+    return () => here.abort();
+  }, []);
 
   const review = async () => {
-    setFailed(false);
+    const left = screen.current?.signal;
+    if (!left) {
+      return;
+    }
+    setFailed(null);
     setAsking(true);
-    const opened = await adsense.review();
+    // With no network there is nobody to ask, and the message cannot be had either. While the answer
+    // is waited for the reader may go anywhere.
+    const paused = navigator.onLine && !(await adSwitch.now());
+    const opened = !paused && (await adsense.review(left));
     setAsking(false);
-    setFailed(!opened);
+    setFailed(paused ? 'paused' : opened ? null : 'notOpened');
   };
 
   return (
     <>
       <h2>{t('privacy.title')}</h2>
-      <p>{t('privacy.where')}</p>
+      <p>{t('privacy.where', { review: t('privacy.review') })}</p>
       <p>{t('privacy.what')}</p>
       {asksNotToBeTracked() ? (
         <p>{t('privacy.refused')}</p>
@@ -38,7 +51,7 @@ export function AdPrivacy() {
             </button>
           </p>
           <p role="status" className="aside">
-            {failed && t('privacy.notOpened')}
+            {failed && t(`privacy.${failed}`)}
           </p>
         </>
       )}

@@ -1,7 +1,7 @@
 /**
  * What search engines are told. The app draws itself in the browser, so the build writes what they
  * need as static files: a head for the home page, one page for each published book and language,
- * `sitemap.xml` and `robots.txt`.
+ * the privacy page (`privacy.ts`), `sitemap.xml` and `robots.txt`.
  *
  * The page of a book is the app's own `index.html` with another head, beside it: every relative
  * address keeps working. Opened, it is the app at that book.
@@ -9,7 +9,9 @@
 import type { Plugin } from 'vite';
 import type { BookCard } from '../src/books/library.ts';
 import { bookPageTitle } from '../src/books/page-title.ts';
+import { privacyPath } from '../src/support/privacyPath.ts';
 import { bookReader, makeLibrary } from './library.ts';
+import { privacyEntries, privacyHtml, type PrivacyOptions, type PrivacyTexts } from './privacy.ts';
 
 export interface SeoBook {
   id: string;
@@ -54,6 +56,11 @@ const WORDS: Record<string, typeof EN> = {
   en: EN,
 };
 const words = (language: string) => WORDS[language.split('-')[0] as string] ?? EN;
+/** The privacy page is in the languages of the interface: a book in another one gets the English. */
+const privacyLink = (language: string) => {
+  const own = language.split('-')[0] as string;
+  return `      <p><a href="./${privacyPath(own in WORDS ? own : 'en')}">Privacy</a></p>`;
+};
 /** Search engines show no more of a description. */
 const LONGEST = 300;
 
@@ -213,6 +220,7 @@ export function homeHtml(
       '      <ul>',
       ...links,
       '      </ul>',
+      privacyLink('it'),
     ].join('\n'),
   });
 }
@@ -256,6 +264,7 @@ export function bookHtml(template: string, host: string | undefined, page: BookP
       ...(description ? [`      <p>${escaped(description)}</p>`] : []),
       `      <p>${needs}</p>`,
       `      <p><a href="./">${all}</a></p>`,
+      privacyLink(language),
     ].join('\n'),
   });
   // The app takes the book from after the `#`: the path, which is what is indexed, stays.
@@ -263,7 +272,11 @@ export function bookHtml(template: string, host: string | undefined, page: BookP
   return swapped(head, '</head>', `  <script>\n      ${open}\n    </script>\n  </head>`);
 }
 
-export function sitemap(host: string, books: readonly SeoBook[]): string {
+export function sitemap(
+  host: string,
+  books: readonly SeoBook[],
+  others: readonly { path: string; alternates: string[][] }[] = [],
+): string {
   const url = (path: string, links: string[][] = []) =>
     [
       '  <url>',
@@ -279,6 +292,7 @@ export function sitemap(host: string, books: readonly SeoBook[]): string {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     url(''),
     ...bookPages(books).map(({ book, path }) => url(path, alternates(host, book))),
+    ...others.map((page) => url(page.path, page.alternates)),
     '</urlset>',
     '',
   ].join('\n');
@@ -298,7 +312,11 @@ export function robots(host: string | undefined): string {
  * `folders` hold the published books, and those alone: drafts and books that wait are never told of.
  * `host` is the official one; without it the pages name no address.
  */
-export function seoPlugin(folders: readonly string[], host: string | undefined): Plugin {
+export function seoPlugin(
+  folders: readonly string[],
+  host: string | undefined,
+  privacy?: { texts: PrivacyTexts } & Pick<PrivacyOptions, 'withGoogle' | 'withOpinions'>,
+): Plugin {
   return {
     name: 'bivio-seo',
     apply: 'build',
@@ -318,9 +336,23 @@ export function seoPlugin(folders: readonly string[], host: string | undefined):
         for (const page of bookPages(books)) {
           emit(page.file, bookHtml(template, host, page));
         }
+        const languages = Object.keys(privacy?.texts ?? {});
+        if (privacy) {
+          // The page looks like the app: it takes the style sheets of the app.
+          const styles = template.match(/<link rel="stylesheet"[^>]*>/g)?.join('\n    ');
+          if (!styles) {
+            throw new Error('The built index.html has no style sheet for the privacy page');
+          }
+          for (const language of languages) {
+            emit(
+              `${privacyPath(language)}.html`,
+              privacyHtml(privacy.texts, language, { ...privacy, host, styles }),
+            );
+          }
+        }
         emit('robots.txt', robots(host));
         if (host) {
-          emit('sitemap.xml', sitemap(host, books));
+          emit('sitemap.xml', sitemap(host, books, privacyEntries(host, languages)));
         }
       },
     },

@@ -9,6 +9,8 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostingOf } from '../scripts/hosting';
+import { turnSql } from '../worker/adverts';
+import type { Env } from '../worker/env';
 
 export const BUILD = fileURLToPath(new URL('../dist-e2e', import.meta.url));
 
@@ -50,6 +52,8 @@ export interface Site {
   bare: (names: boolean) => void;
   /** Has the browser tell no page where the reader comes from, as some hostings ask. */
   silent: () => void;
+  /** Turns the author's switch of the adverts in the database of the worker. */
+  adverts: (state: 'on' | 'off') => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -195,6 +199,11 @@ export async function startSite(base = '/bivio/', folder = BUILD): Promise<Site>
   return {
     origin,
     address: `${origin}${base}`,
+    adverts: async (state) => {
+      const worker = await workerOf(root);
+      const { DB } = (await worker.getWorker().getEnv()) as unknown as Pick<Env, 'DB'>;
+      await DB.prepare(turnSql(state)).run();
+    },
     publish: (next) => {
       root = next;
     },

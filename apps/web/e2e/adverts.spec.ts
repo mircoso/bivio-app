@@ -27,8 +27,8 @@ const WITHOUT = '?ads=none';
 const RUN_WITH_ADS = process.env.BIVIO_ADS === 'house';
 const BEHIND_WORKER = process.env.BIVIO_E2E_WORKER === '1';
 const GOOGLE_BUILD = ADS.provider === 'adsense' || process.env.BIVIO_ADS === 'adsense';
-/** The library with its books for grown readers alone: there is no advert even there. */
-const GROWN = '#/?age=14';
+/** The library with its books for adults alone: there is no advert even there. */
+const GROWN = '#/?age=18';
 
 const slot = (page: Page) => page.locator('.ad-slot');
 const advert = (page: Page) => page.locator('.ad-slot').getByRole('region');
@@ -55,7 +55,7 @@ async function expectFits(page: Page, size: string, where: string) {
   expect(overflow, `sideways scrolling: ${where}`).toBeLessThanOrEqual(0);
 }
 
-/** To the ending of the short book, for readers of 16 and up. */
+/** To the ending of the short book, which is for adults. */
 async function toTheShortEnding(
   page: Page,
   address: string,
@@ -246,7 +246,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test.describe('adverts and children', () => {
   test.use({ locale: 'it-IT' });
 
-  test('none after a book for under 16, nor in the library', async ({ page }) => {
+  test('none after a book that is not for adults, nor in the library', async ({ page }) => {
     await page.goto(`./${WITH}&seed=5${ABOUT}`);
     await page.getByRole('button', { name: ui.it.start }).click();
     await new Reading(page, 'it', 5).play(TO_THE_BLOOM);
@@ -257,7 +257,7 @@ test.describe('adverts and children', () => {
     await expect(page.locator('.books > li').first()).toBeVisible();
     await expect(slot(page)).toHaveCount(0);
     const age = page.getByRole('combobox', { name: 'Età di chi legge' });
-    for (const from of ['14', '12']) {
+    for (const from of ['18', '14', '3']) {
       await age.selectOption(from);
       await expect(page.locator('.books > li').first()).toBeVisible();
       await expect(slot(page)).toHaveCount(0);

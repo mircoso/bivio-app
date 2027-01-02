@@ -5,6 +5,7 @@ import { createPacing } from '../support/adPacing';
 import { adProvider, asksNotToBeTracked, middleOf, slotAllowed } from '../support/adRules';
 import { ADS } from '../support/ads';
 import { adsense } from '../support/adsense';
+import { adSwitch } from '../support/adSwitch';
 
 export type Place = 'book' | 'page' | 'ending';
 
@@ -42,7 +43,8 @@ export function adInPage(
     return section?.type === 'choices' &&
       !section.image &&
       navigator.onLine &&
-      adsense.state() === 'ready'
+      adsense.state() === 'ready' &&
+      adSwitch.state() === 'on'
       ? middleOf(paragraphs, ADS.page.minWords)
       : null;
   });

@@ -191,14 +191,14 @@ All of these are optional: a book without them is shown as books always were.
   as a filter. A new genre is one entry in
   [`genres.ts`](../packages/engine/src/genres.ts) and its name, under `genre.<id>`, in every file of
   `apps/web/src/locales`.
-- `audience.minAge`, from 3 to 18: shown as "Ages 6+". The library filters by bands of readers (3
-  to 5, 6 to 8, 9 to 11, 12 and 13, 14 and up), offering those that hold a book; a book is in the
+- `audience.minAge`, from 3 to 18: shown as "Ages 6+", and 18 as "For adults". The library filters by bands of readers (3
+  to 5, 6 to 8, 9 to 11, 12 and 13, 14 to 17, adults), offering those that hold a book; a book is in the
   band its age falls in. Advice to whoever chooses, never a lock. A book for readers under 10 is
   never followed by the invitation to donate, and its readers are not asked to write an opinion.
   Declare it in every book: without it the book is taken for one for adults, and `story-check`
   says so with a warning. Where the adverts are switched on (see "Adverts" in the
-  [README](../README.md#adverts)), 16 or more also puts them in the book: raising the age is switching
-  them on there.
+  [README](../README.md#adverts)), 18 also puts them in the book: raising the age to it is
+  switching them on there.
 - `readingMinutes`, from 1 to 6000: one reading from the start to an ending, shown as "About 30
   minutes", or in hours from 90 minutes on. `story-check` estimates it from the walkthroughs (see
   below).

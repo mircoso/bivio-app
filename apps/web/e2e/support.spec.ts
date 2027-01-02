@@ -14,7 +14,7 @@ import {
 } from './fixtures';
 import { BUILD, startSite } from './site';
 
-const DONATE = 'https://paypal.me/MircoSolato';
+const DONATE = 'https://ko-fi.com/mircoso';
 
 /** Every address asked for that is not of the app. */
 function elsewhere(page: Page, origin: () => string): string[] {

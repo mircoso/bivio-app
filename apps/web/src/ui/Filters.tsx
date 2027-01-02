@@ -77,7 +77,7 @@ export function Filters({ filter, genres, ages, shown, onFilter, first, children
             <option value={ALL}>{t('filter.allAges')}</option>
             {ages.map(({ from, to }) => (
               <option key={from} value={from}>
-                {to === null ? t('filter.ageFrom', { from }) : t('filter.ageRange', { from, to })}
+                {to === null ? t('filter.adults') : t('filter.ageRange', { from, to })}
               </option>
             ))}
           </select>

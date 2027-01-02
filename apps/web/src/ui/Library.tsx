@@ -179,7 +179,7 @@ export function Library(props: LibraryProps) {
         // Another shelf, another place: what the network was is looked at again.
         key={`@ad ${filter.genre} ${filter.age} ${page}`}
         kind="library"
-        age={libraryAge(books, filter.age)}
+        age={libraryAge(books)}
         books={catalogue.books}
       />,
     );

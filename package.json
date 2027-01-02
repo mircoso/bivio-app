@@ -27,6 +27,9 @@
     "opinions:reject": "node apps/web/scripts/moderate.ts reject",
     "opinions:remove": "node apps/web/scripts/moderate.ts remove",
     "opinions:spoiler": "node apps/web/scripts/moderate.ts spoiler",
+    "ads:status": "node apps/web/scripts/adverts.ts status",
+    "ads:off": "node apps/web/scripts/adverts.ts off",
+    "ads:on": "node apps/web/scripts/adverts.ts on",
     "moderation:enroll": "node apps/web/scripts/enroll.ts",
     "deploy": "npm run deploy --workspace @bivio/web"
   },

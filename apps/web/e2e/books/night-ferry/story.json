@@ -4,6 +4,7 @@
   "baseLanguage": "it",
   "titleKey": "title",
   "descriptionKey": "description",
+  "audience": { "minAge": 17 },
   "start": "quay",
   "stats": {
     "warmth": {

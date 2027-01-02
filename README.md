@@ -44,6 +44,7 @@ Run from the repository root.
 | `npm run notices`                 | Rewrite the third-party notices     |
 | `npm run deploy`                  | Build and publish the web app       |
 | `npm run opinions:pending`        | List the opinions waiting           |
+| `npm run ads:status`              | Say whether the adverts are on      |
 
 `npm test` also runs the tests under `scripts/`, `stories/` and `drafts/`. It leaves out working copies under a
 `worktrees` folder: their tests are not those of this one.
@@ -448,7 +449,9 @@ Worker**, which would give the drafts to anybody.
 
 `npm run deploy` stops while `wrangler.jsonc` has no id of a database. The one written there is that
 of the official site: a copy published elsewhere creates its own, and changes the address in
-`routes` and `OFFICIAL_HOST`.
+`routes` and `OFFICIAL_HOST`. It also puts its own words in the [privacy page](#privacy), which
+speaks of the official site: `privacy.scope`, `privacy.who` and `privacy.host` in `apps/web/src/locales`, and
+`CONTACT_EMAIL` in `apps/web/src/support/links.ts`.
 
 ### Putting the opinions online the first time
 
@@ -559,6 +562,9 @@ description of the home page, one page for each book of `stories/` and language 
 `/libro-<id>-<language>`), `sitemap.xml` and `robots.txt`. Opened, the page of a book is the app at
 that book. Books that wait, or published from the moderation page alone, have none.
 
+The build also writes the [privacy page](#privacy) (`apps/web/build/privacy.ts`), in `sitemap.xml` too
+and linked from what the other pages show without JavaScript.
+
 The address of the site is `OFFICIAL_HOST` in `apps/web/wrangler.jsonc`: without it the pages name no
 address and there is no sitemap. The addresses on `workers.dev` answer with `X-Robots-Tag: noindex`.
 
@@ -620,8 +626,8 @@ The app is published with none: `AD_SLOT` in `apps/web/src/support/ads.ts` is em
 carries nothing of advertising, asks nothing of Google and has the same headers as ever. There are
 two kinds: those of Google AdSense, which a number switches on, and those of the house.
 
-**Who may see them.** Only readers of a book that says it is for 16 and up, and that is not a picture
-book. A book that declares no age is for everybody, so it has none. Nor has the library, the opinions,
+**Who may see them.** Only readers of a book that says it is for adults (`audience.minAge` 18), and that
+is not a picture book, so that no advert concerns a minor. A book that declares no age is for everybody, so it has none. Nor has the library, the opinions,
 the maps, the saves or the page about the app. **With no network** a screen has no place for an
 advert; one already shown keeps the room, empty. **With Do Not Track or Global Privacy Control** in the
 browser there are none of Google, which is not even contacted.
@@ -651,10 +657,6 @@ the device, a screen says so and waits for it to come back.
 **Nobody is to follow one by mistake.** Each is at least 150 pixels from anything that is pressed, does
 not move when the invitation above it is closed, and cannot be followed in its first second.
 
-**Under 18.** In a book for 16 or 17 and up each advert is asked for with
-[`data-tag-for-age-treatment="2"`](https://support.google.com/adsense/answer/3248194), for which Google serves
-[no personalised adverts nor remarketing](https://support.google.com/adsense/answer/9007197).
-
 **To switch them on**, in this order:
 
 1. In AdSense, have the site approved (the domain, not the subdomain), with `ads.txt` at the root of
@@ -662,7 +664,9 @@ not move when the invitation above it is closed, and cannot be followed in its f
 2. In _Privacy & messaging_, publish the message for the European regulations for the site. It comes
    with the same script, and must be there before the first advert.
 3. Leave automatic adverts off for the address of the app, and the option to optimise existing adverts.
-4. Make one _display_ unit and write its number in `AD_SLOT`, digits alone. Build and publish.
+4. Apply the migrations of the database (`npx wrangler d1 migrations apply bivio --remote`, from
+   `apps/web`): `npm run ads:status -- --remote` must say that the adverts are on.
+5. Make one _display_ unit and write its number in `AD_SLOT`, digits alone. Build and publish.
 
 That number does the rest: the pages of the app get a `Content-Security-Policy`
 ([`build/ads.ts`](apps/web/build/ads.ts)) and the page about the app says what Google collects, with a
@@ -671,6 +675,24 @@ none to relax: this one lets in what an advert needs, which for AdSense is any a
 and refuses the rest. The page carries a mark of the policy, so a change of it alone reaches, as a new
 version, whoever has the app already. Taking the number out switches everything off again, as soon as
 each reader has the new version.
+
+**To switch them off at once**, for everybody and with nothing to publish, there is a switch in the D1
+database, which an app built with a number asks for (`GET /api/adverts`) before it asks anything of
+Google:
+
+```sh
+npm run ads:status -- --remote   # whether they are on
+npm run ads:off    -- --remote   # off, in about a minute
+npm run ads:on     -- --remote   # on again
+```
+
+They use the author's own Cloudflare login, as [those of the opinions](#the-commands) do, and work on the
+local database without `--remote`; no address of the server changes it. The migration that makes the
+table leaves it on. The app asks only where there would be an advert, sends nothing of the reader, and
+asks again every 45 seconds while one may be seen. Without a plain yes within five seconds there are no
+adverts and no script of Google: so it is with no table yet, or past the daily limits of the plan. An
+advert on the screen goes at the next answer; one in the middle of a page leaves its room, so that the
+text stays where it is. No answer is kept by the browser or the service worker.
 
 They are shown only at the addresses in `ADS.adsense.hosts`: a copy published elsewhere has none,
 unless it puts its own there, with a publisher of its own in `AD_CLIENT`.
@@ -683,15 +705,15 @@ build. One is shown at an ending, under the invitation to donate, taking turns f
 next with nothing kept of the reader, among:
 
 - the other books of the library, with their own titles and covers, while `ADS.books` is true:
-  never the one just finished, nor one for readers older than those there;
+  never the one just finished;
 - the entries of `ADS.house`, each with a title and a text (keys of `ads.<language>.json`, beside
   the configuration, one file for each language of the interface), an optional picture that comes
-  with the app, an optional `audience.minAge` and an `href`: the donation address (in the library
+  with the app, and an `href`: the donation address (in the library
   only, and never for who has asked not to be invited again) or a sponsor's address over `https`,
   which opens apart, with `rel="noopener noreferrer sponsored"`.
 
 The place they have in the library is switched off (`ADS.slots.library`); switched on, it shows one
-only while every book listed is for 16 and up.
+only while every book listed is for adults.
 
 `advertHooks` in the configuration does nothing: the [counter of visits](#privacy) is told nothing of
 the adverts, so following the donation advert is not counted as a use of the link to donate.
@@ -705,7 +727,9 @@ is in the environment.
 
 In the development server, and in builds made with `--mode e2e`, `?ads=house`, `?ads=adsense` or
 `?ads=none` in the address choose the adverts; a normal build ignores it. There Google is asked for
-adverts of trial. To check that everything passes with them switched on as well, run it through
+adverts of trial. The development server has no switch to answer, so those of Google do not come there:
+build with `--mode e2e` and [run the Worker](#trying-it-on-your-machine). To check that everything
+passes with them switched on as well, run it through
 `node apps/web/build/house-state.ts "<command>"`, for example `"npm test"` or `"npm run e2e"`, with
 `adsense` after the command for those of Google. It writes nothing: it sets `BIVIO_ADS`, which the
 builds for development and tests read and a published build ignores. The end-to-end tests make up what
@@ -769,6 +793,12 @@ choice settles it.
 
 ## Privacy
 
+What follows is said to readers at `/privacy` (Italian) and `/privacy-en`: static pages, read with no
+JavaScript and kept with the app for reading offline, linked from the About page. The build makes
+them from the texts of the app (`src/locales`, and `src/support/ads.<language>.json` once the adverts
+of Google are on), so change what they say there. The part about adverts is there only in a build
+that has them, the part about opinions only where they can be written.
+
 Saved games, what you found, the name a book asks for and your preferences stay in your browser:
 they are never sent anywhere. The app sets no cookies: only the [moderation page](#the-page), which is
 the author's, sets two, one of which only lets them read the
@@ -798,7 +828,7 @@ Nothing is counted:
 - with no network: what is not sent is lost, never queued.
 
 If the adverts of Google are switched on, which they are not as published, Google and its partners may
-use cookies and collect data from who opens a book for 16 and up, with consent asked first where the
+use cookies and collect data from who opens a book for adults, with consent asked first where the
 law requires it: the page about the app then says so (see [Adverts](#adverts)).
 
 The code of the counter is in [`apps/web/src/counter`](apps/web/src/counter), and is loaded only when there is
@@ -818,7 +848,7 @@ an ending the app may show a small invitation, once a day at most, that can be s
 Nothing is asked for while a book is being read, and nothing is requested from the payment site until
 the link is opened. If you enjoy it, you can offer the author a coffee:
 
-**[Donate with PayPal → paypal.me/MircoSolato](https://paypal.me/MircoSolato)**
+**[Donate on Ko-fi → ko-fi.com/mircoso](https://ko-fi.com/mircoso)**
 
 ## License
 

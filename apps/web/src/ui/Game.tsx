@@ -10,7 +10,7 @@ import { dayWords } from '../game/day';
 import { mapOf } from '../game/map';
 import { Actions } from './Actions';
 import { adInPage } from './adPlaces';
-import { AdInText } from './AdUnit';
+import { AdInText, AdWatch } from './AdUnit';
 import { ChapterEnd, ChapterEndWays } from './ChapterEnd';
 import { ChartPanel } from './ChartPanel';
 import { MapPanel } from './MapPanel';
@@ -241,6 +241,8 @@ export function Game(props: GameProps) {
 
       {!inPictures && !pause && sheet}
 
+      {__WITH_ADS__ && props.adverts && <AdWatch book={book} />}
+
       <div className="story">
         {inPictures && scene}
         {/* For a child the page comes first: what has changed is said after it. */}
@@ -261,7 +263,7 @@ export function Game(props: GameProps) {
             {opening && <h2 className="chapter">{words(opening.titleKey, values)}</h2>}
             {paragraphs.map((paragraph, index) => (
               <Fragment key={index}>
-                {__WITH_ADS__ && index === adBefore && <AdInText book={book} />}
+                {__WITH_ADS__ && index === adBefore && <AdInText />}
                 <p>
                   {splitSounds(paragraph, story.sounds).map((piece, at) =>
                     piece.size ? (

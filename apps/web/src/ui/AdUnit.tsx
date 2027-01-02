@@ -14,9 +14,10 @@ import {
   type RefObject,
 } from 'react';
 import type { Book } from '../books/catalogue';
-import { ageTreatment, trying } from '../support/adRules';
+import { trying } from '../support/adRules';
 import { ADS } from '../support/ads';
 import { adsense } from '../support/adsense';
+import { adSwitch } from '../support/adSwitch';
 import { mayHave, type Place } from './adPlaces';
 import { useAdTexts } from './useAdTexts';
 import { useNetwork } from './useNetwork';
@@ -38,11 +39,12 @@ const SIZES = {
 
 const isHidden = (element: Element) => getComputedStyle(element).display === 'none';
 
-function AdUnit({ kind: place, book }: { kind: Place; book: Book }) {
+function AdUnit({ kind: place }: { kind: Place }) {
   const t = useAdTexts();
   const labelId = useId();
   const { lost } = useNetwork();
   const script = useSyncExternalStore(adsense.subscribe, adsense.state);
+  const allowed = useSyncExternalStore(adSwitch.subscribe, adSwitch.state);
   const [shape] = useState<keyof typeof SIZES>(() =>
     place === 'page' || window.matchMedia(WIDE).matches ? 'rectangle' : 'banner',
   );
@@ -52,14 +54,23 @@ function AdUnit({ kind: place, book }: { kind: Place; book: Book }) {
   /** Nothing has come for it, nor will. */
   const [empty, setEmpty] = useState(false);
   const [gone, setGone] = useState(false);
+  /** The author has switched the adverts off: none comes back to this screen. */
+  const [stopped, setStopped] = useState(false);
+  if (allowed === 'off' && !stopped) {
+    setStopped(true);
+    setEmpty(true);
+  }
   const reading = place === 'page';
+  const over = gone || (!reading && (empty || script === 'failed'));
+
+  useEffect(() => (over ? undefined : adSwitch.watch()), [over]);
 
   // A page that is read has a place only when the script is there already: see `adPlaces.ts`.
   useEffect(() => {
-    if (!reading) {
+    if (!reading && allowed === 'on') {
       adsense.load();
     }
-  }, [reading]);
+  }, [reading, allowed]);
 
   useEffect(() => {
     const element = unit.current;
@@ -88,7 +99,7 @@ function AdUnit({ kind: place, book }: { kind: Place; book: Book }) {
   }, []);
 
   useEffect(() => {
-    if (script !== 'ready' || asked.current || !unit.current) {
+    if (script !== 'ready' || allowed !== 'on' || asked.current || !unit.current) {
       return;
     }
     asked.current = true;
@@ -102,7 +113,7 @@ function AdUnit({ kind: place, book }: { kind: Place; book: Book }) {
       console.warn('The advert cannot be had', error);
       adsense.block();
     }
-  }, [script]);
+  }, [script, allowed]);
 
   // Under the eyes of who reads, the room stays: it is given back once it is further down.
   useEffect(() => {
@@ -118,7 +129,7 @@ function AdUnit({ kind: place, book }: { kind: Place; book: Book }) {
     return () => sight.disconnect();
   }, [empty, reading]);
 
-  if (gone || (!reading && (empty || script === 'failed'))) {
+  if (over) {
     return null;
   }
   return (
@@ -127,25 +138,27 @@ function AdUnit({ kind: place, book }: { kind: Place; book: Book }) {
       className="ad-unit for-grown-ups"
       data-place={place}
       data-shape={shape}
-      data-hushed={lost || empty || undefined}
+      data-hushed={lost || empty || allowed !== 'on' || undefined}
       aria-labelledby={labelId}
     >
       <p className="ad-label" id={labelId}>
         {t('label')}
       </p>
       <div className="ad-unit-room">
-        <ins
-          ref={unit}
-          className="adsbygoogle"
-          style={{ display: 'inline-block', ...SIZES[shape] }}
-          data-ad-client={ADS.adsense.client}
-          // The builds for trying have no number to show until there is a real one.
-          data-ad-slot={ADS.adsense.slot || '0'}
-          // Or on a phone it might still spread over the width of the screen.
-          data-full-width-responsive="false"
-          data-tag-for-age-treatment={ageTreatment(book.story.audience?.minAge ?? null)}
-          data-adtest={trying() ? 'on' : undefined}
-        />
+        {/* One that is switched off may be doing harm: it is not only hidden. */}
+        {!stopped && (
+          <ins
+            ref={unit}
+            className="adsbygoogle"
+            style={{ display: 'inline-block', ...SIZES[shape] }}
+            data-ad-client={ADS.adsense.client}
+            // The builds for trying have no number to show until there is a real one.
+            data-ad-slot={ADS.adsense.slot || '0'}
+            // Or on a phone it might still spread over the width of the screen.
+            data-full-width-responsive="false"
+            data-adtest={trying() ? 'on' : undefined}
+          />
+        )}
       </div>
     </section>
   );
@@ -195,19 +208,34 @@ export interface AdBesideProps {
  */
 export function AdBeside({ kind, book, children }: AdBesideProps) {
   const [wanted] = useState(
-    () => mayHave(book, kind) && navigator.onLine && adsense.state() !== 'failed',
+    () =>
+      mayHave(book, kind) &&
+      navigator.onLine &&
+      adsense.state() !== 'failed' &&
+      adSwitch.state() !== 'off',
   );
   const held = useRef<HTMLDivElement>(null);
   useHeldRoom(held);
   return wanted ? (
     <div className="ad-beside">
       <div ref={held}>{children}</div>
-      <AdUnit kind={kind} book={book} />
+      <AdUnit kind={kind} />
     </div>
   ) : (
     children
   );
 }
 
+/**
+ * Keeps the author's switch known while a book with adverts is read: whether a page has one is decided
+ * as it is drawn, with no time to ask.
+ */
+export function AdWatch({ book }: { book: Book }) {
+  const script = useSyncExternalStore(adsense.subscribe, adsense.state);
+  const wanted = script === 'ready' && mayHave(book, 'page');
+  useEffect(() => (wanted ? adSwitch.watch() : undefined), [wanted]);
+  return null;
+}
+
 /** In the middle of a page that is read, where `adInPage` says. */
-export const AdInText = ({ book }: { book: Book }) => <AdUnit kind="page" book={book} />;
+export const AdInText = () => <AdUnit kind="page" />;

@@ -6,10 +6,12 @@ import { appIcons } from './build/icons.ts';
 import { bookFolders, KEPT_OFFLINE, libraryPlugin } from './build/library.ts';
 import { buildManifest, readInterfaceTexts } from './build/manifest.ts';
 import { AD_POLICY, adPolicyPlugin, adsOffPlugin, checkedUnit } from './build/ads.ts';
+import { readPrivacyTexts } from './build/privacy.ts';
 import { seoPlugin } from './build/seo.ts';
 import { hostingOf } from './scripts/hosting.ts';
 import { appHead, notFoundPage, updatingPage } from './build/pages.ts';
 import { APART } from './src/books/shared.ts';
+import { opinionsEnabled } from './src/opinions/client.ts';
 import { ADS } from './src/support/ads.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -64,7 +66,11 @@ export default defineConfig(({ mode }) => {
       notFoundPage(texts),
       updatingPage(),
       // Only the published books: never the drafts, nor those of the tests.
-      seoPlugin(invented ? [] : [here('../../stories')], hostingOf(here('.')).vars?.OFFICIAL_HOST),
+      seoPlugin(invented ? [] : [here('../../stories')], hostingOf(here('.')).vars?.OFFICIAL_HOST, {
+        texts: readPrivacyTexts(here('./src/locales'), here('./src/support')),
+        withGoogle,
+        withOpinions: opinionsEnabled(mode, process.env.VITE_OPINIONS),
+      }),
       VitePWA({
         manifest,
         // A new version waits until the reader asks for it: see `src/pwa/updates.ts`.

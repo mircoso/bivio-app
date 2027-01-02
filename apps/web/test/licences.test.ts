@@ -46,7 +46,8 @@ describe('the licence of the code', () => {
   it('is explained in the README, with how to support the project', () => {
     const readme = text('README.md');
     expect(readme).toMatch(/^## Support the project$/m);
-    expect(readme).toContain('https://paypal.me/MircoSolato');
+    expect(readme).toContain('https://ko-fi.com/mircoso');
+    expect(readme).not.toContain('paypal.me');
     expect(readme).toMatch(/^## License$/m);
     expect(readme).toContain('CONTENT-LICENSE.md');
   });

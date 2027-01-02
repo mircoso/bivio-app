@@ -1,6 +1,7 @@
 /** What a book says of itself, for whoever is choosing it. */
 import { useTranslation } from 'react-i18next';
 import type { About } from '../books/about';
+import { ADULT } from '../books/audience';
 
 /** From this many minutes a reading is told in hours. */
 const HOURS_FROM = 90;
@@ -16,7 +17,11 @@ export function BookFacts({ about }: { about: About }) {
       {genres.map((genre) => (
         <li key={genre}>{t(`genre.${genre}`)}</li>
       ))}
-      {audience && <li>{t('book.age', { age: audience.minAge })}</li>}
+      {audience && (
+        <li>
+          {audience.minAge >= ADULT ? t('book.adults') : t('book.age', { age: audience.minAge })}
+        </li>
+      )}
       {readingMinutes !== undefined && (
         <li>
           {readingMinutes < HOURS_FROM

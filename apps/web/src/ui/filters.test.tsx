@@ -111,7 +111,7 @@ describe('the filters of the library', () => {
       'Tutte le età',
       'Da 6 a 8 anni',
       'Da 12 a 13 anni',
-      'Da 14 anni in su',
+      'Da 14 a 17 anni',
     ]);
   });
 
@@ -136,7 +136,7 @@ describe('the filters of the library', () => {
     expect(count().textContent).toBe('2 libri');
     expect(window.location.hash).toBe('#/?genre=mystery');
 
-    await user.selectOptions(age(), 'Da 14 anni in su');
+    await user.selectOptions(age(), 'Da 14 a 17 anni');
     expect(titles()).toEqual(['viaggio']);
     expect(count().textContent).toBe('1 libro');
     expect(window.location.hash).toBe('#/?genre=mystery&age=14');
@@ -223,12 +223,45 @@ describe('the filters of the library', () => {
     expect((genre() as HTMLSelectElement).value).toBe('');
   });
 
-  it('are in English for an English reader', async () => {
-    library(three(), ['en-GB']);
-    await screen.findByRole('combobox', { name: 'Genre' });
-
-    expect(options(screen.getByRole('combobox', { name: 'Reader age' }))).toContain(
-      'Ages 14 and up',
+  /** One for 14 and up, one for 17 and two for adults. */
+  const older = () =>
+    catalogue(
+      ['quattordici', { audience: { minAge: 14 } }],
+      ['diciassette', { audience: { minAge: 17 } }],
+      ['adulti', { audience: { minAge: 18 } }],
+      ['grandi', { audience: { minAge: 18 } }],
     );
+
+  it('keep the books for adults apart from those for 14 to 17', async () => {
+    const { user } = library(older());
+    await screen.findByRole('heading', { name: 'adulti' });
+    expect(options(age())).toEqual(['Tutte le età', 'Da 14 a 17 anni', 'Adulti']);
+
+    await user.selectOptions(age(), 'Adulti');
+    expect(titles().sort()).toEqual(['adulti', 'grandi']);
+    expect(window.location.hash).toBe('#/?age=18');
+    await user.selectOptions(age(), 'Da 14 a 17 anni');
+    expect(titles().sort()).toEqual(['diciassette', 'quattordici']);
+  });
+
+  it('say of each book the age it is for, or that it is for adults', async () => {
+    library(older());
+    await screen.findByRole('heading', { name: 'adulti' });
+    expect(entry('quattordici').textContent).toContain('Da 14 anni');
+    expect(entry('diciassette').textContent).toContain('Da 17 anni');
+    expect(entry('adulti').textContent).toContain('Per adulti');
+    expect(entry('adulti').textContent).not.toContain('18');
+  });
+
+  it('are in English for an English reader', async () => {
+    library(older(), ['en-GB']);
+    await screen.findByRole('combobox', { name: 'Reader age' });
+
+    expect(options(screen.getByRole('combobox', { name: 'Reader age' }))).toEqual([
+      'All ages',
+      'Ages 14 to 17',
+      'Adults',
+    ]);
+    expect(screen.getAllByText('For adults')).toHaveLength(2);
   });
 });

@@ -1,13 +1,8 @@
 /** Whether an advert may be somewhere, and which. */
 import { ADS, type AdProvider, type AdsConfiguration, type AdSlotName, type HouseAd } from './ads';
+import { ADULT } from '../books/audience';
 import { createPreference } from '../counter/preference';
 import { DONATE_URL, OUTSIDE } from './links';
-
-/** Under this age there is no advertising. */
-const GROWN = 16;
-
-/** From this age on a reader is no longer a teenager to Google. */
-const OF_AGE = 18;
 
 const PROVIDERS: readonly AdProvider[] = ['none', 'house', 'adsense'];
 
@@ -31,19 +26,10 @@ export function adProvider(): AdProvider {
 }
 
 /**
- * The age of a context is that of its youngest reader, as far as it is known: null is everybody,
- * children included.
+ * There is advertising for adults alone. The age of a context is that of its youngest reader, as far
+ * as it is known: null is everybody, children included.
  */
-export const slotAllowed = (age: number | null): boolean => age !== null && age >= GROWN;
-
-/**
- * The value of `data-tag-for-age-treatment` for an advert in a book for readers of this age: 2 is
- * for teenagers, and has neither personalised adverts nor remarketing. None from 18 on. See
- * https://support.google.com/adsense/answer/3248194 for where it goes, and
- * https://support.google.com/adsense/answer/9007197 for what it does.
- */
-export const ageTreatment = (age: number | null): '2' | undefined =>
-  age !== null && age >= OF_AGE ? undefined : '2';
+export const slotAllowed = (age: number | null): boolean => age !== null && age >= ADULT;
 
 /** The browser asks not to be tracked, by the same signs the counter of visits heeds. */
 export const asksNotToBeTracked = () => createPreference(window, null).browserRefuses();
@@ -81,19 +67,13 @@ export interface AdvertisedBook {
   story: { audience?: { minAge: number } | undefined };
 }
 
-/**
- * The age of the library: none unless every book listed says it is for grown readers. Then it is
- * the one the reader has filtered by, or that of the youngest book listed.
- */
-export function libraryAge(
-  listed: readonly AdvertisedBook[],
-  filtered: number | null,
-): number | null {
+/** The age of the library: none unless every book listed says it is for adults. */
+export function libraryAge(listed: readonly AdvertisedBook[]): number | null {
   const ages = listed.map((book) => book.story.audience?.minAge ?? 0);
   if (ages.length === 0 || !ages.every(slotAllowed)) {
     return null;
   }
-  return filtered ?? Math.min(...ages);
+  return Math.min(...ages);
 }
 
 export interface AdContext<B extends AdvertisedBook = AdvertisedBook> {
@@ -115,11 +95,8 @@ const ofTheApp = (address: string) => !/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(addres
 
 function configured<B extends AdvertisedBook>(
   ad: HouseAd,
-  { slot, age, refused }: AdContext<B>,
+  { slot, refused }: AdContext<B>,
 ): Chosen<B> | null {
-  if ((ad.audience?.minAge ?? 0) > (age ?? 0)) {
-    return null;
-  }
   if (ad.image !== undefined && !ofTheApp(ad.image)) {
     return null;
   }
@@ -130,11 +107,9 @@ function configured<B extends AdvertisedBook>(
   return ad.href.startsWith('https://') ? { kind: 'sponsor', id: ad.id, ad } : null;
 }
 
-/** A book that declares no age is for everybody: it may be named anywhere. */
-const ofBooks = <B extends AdvertisedBook>({ age, finished, books }: AdContext<B>): Chosen<B>[] =>
-  books
-    .filter(({ id, story }) => id !== finished && (story.audience?.minAge ?? 0) <= (age ?? 0))
-    .map((book) => ({ kind: 'book', id: book.id, book }));
+/** Any of them: whoever is there is an adult. */
+const ofBooks = <B extends AdvertisedBook>({ finished, books }: AdContext<B>): Chosen<B>[] =>
+  books.filter(({ id }) => id !== finished).map((book) => ({ kind: 'book', id: book.id, book }));
 
 /** Takes turns by the number of the visit: nothing is kept of the reader to choose. */
 export function chooseAd<B extends AdvertisedBook>(

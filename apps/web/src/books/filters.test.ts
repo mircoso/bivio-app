@@ -26,21 +26,36 @@ describe('what the library can be filtered by', () => {
     expect(ageBands(books)).toEqual([
       { from: 6, to: 8 },
       { from: 12, to: 13 },
-      { from: 14, to: null },
+      { from: 14, to: 17 },
     ]);
   });
 
-  it('puts a book in the band its age falls in, never a band of one year', () => {
-    const near = [book('a', [], 5), book('b', [], 6), book('c', [], 7), book('d', [], 18)];
+  it('puts a book in the band its age falls in, and those for adults in one of their own', () => {
+    const near = [
+      book('a', [], 5),
+      book('b', [], 6),
+      book('c', [], 7),
+      book('teens', [], 14),
+      book('older', [], 17),
+      book('adults', [], 18),
+    ];
 
     expect(ageBands(near)).toEqual([
       { from: 3, to: 5 },
       { from: 6, to: 8 },
-      { from: 14, to: null },
+      { from: 14, to: 17 },
+      { from: 18, to: null },
     ]);
     expect(ids(matching(near, { genre: null, age: 6 }))).toEqual(['b', 'c']);
     expect(ids(matching(near, { genre: null, age: 3 }))).toEqual(['a']);
-    expect(ids(matching(near, { genre: null, age: 14 }))).toEqual(['d']);
+    expect(ids(matching(near, { genre: null, age: 14 }))).toEqual(['teens', 'older']);
+    expect(ids(matching(near, { genre: null, age: 18 }))).toEqual(['adults']);
+  });
+
+  it('has a band for every age a book may declare', () => {
+    for (let age = 3; age <= 18; age += 1) {
+      expect(ageBands([book('a', [], age)]), String(age)).toHaveLength(1);
+    }
   });
 
   it('offers no filter that could not change what is shown', () => {

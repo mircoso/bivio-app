@@ -92,6 +92,11 @@ describe('the pages of the books', () => {
     expect(html).toMatch(/<div id="root"><\/div>\s*<noscript>[\s\S]*<h1>Il/);
   });
 
+  it('lead without JavaScript to the privacy page of their language', () => {
+    expect(page('libro-one.html')).toContain('<a href="./privacy">');
+    expect(page('libro-two-en.html')).toContain('<a href="./privacy-en">');
+  });
+
   it('name each other where the book has two languages, and show an icon for a vector cover', () => {
     const html = page('libro-two-en.html');
 

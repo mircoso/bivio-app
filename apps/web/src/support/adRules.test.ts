@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { ADS, type HouseAd } from './ads';
 import { adTexts } from './adTexts';
 import {
-  ageTreatment,
   chooseAd,
   libraryAge,
   linkAttributes,
@@ -18,11 +17,6 @@ const book = (id: string, minAge?: number) => ({
   id,
   story: minAge === undefined ? {} : { audience: { minAge } },
 });
-describe('what Google is told of the age', () => {
-  it('is that they are teenagers under 18, and nothing from there on', () => {
-    expect([16, 17, 18, null].map(ageTreatment)).toEqual(['2', '2', undefined, '2']);
-  });
-});
 
 const donation: HouseAd = { id: 'give', titleKey: 't', textKey: 'x', href: DONATE_URL };
 const sponsor: HouseAd = {
@@ -32,9 +26,9 @@ const sponsor: HouseAd = {
   href: 'https://sponsor.example/page',
 };
 
-const books = [book('fable', 6), book('saga', 16), book('crime', 18), book('anyone')];
-const library: AdContext = { slot: 'library', age: 16, books, refused: false };
-const ending: AdContext = { slot: 'ending', age: 16, finished: 'saga', books, refused: false };
+const books = [book('fable', 6), book('saga', 18), book('crime', 18), book('anyone')];
+const library: AdContext = { slot: 'library', age: 18, books, refused: false };
+const ending: AdContext = { slot: 'ending', age: 18, finished: 'saga', books, refused: false };
 
 const only = (...house: HouseAd[]) => ({ books: false, house });
 const ofBooks = { books: true, house: [] };
@@ -43,26 +37,24 @@ const chosen = (ads: { books: boolean; house: HouseAd[] }, context: AdContext) =
 ];
 
 describe('where an advert may be', () => {
-  it('is only where the youngest reader of the context is 16 or older', () => {
-    expect([16, 17, 18].map(slotAllowed)).toEqual([true, true, true]);
+  it('is only where everybody is an adult', () => {
+    expect(slotAllowed(18)).toBe(true);
     // No age said is everybody, children included.
-    for (const age of [null, 3, 10, 12, 14, 15]) {
+    for (const age of [null, 3, 10, 12, 14, 16, 17]) {
       expect(slotAllowed(age), String(age)).toBe(false);
     }
   });
 
-  it('is in the library only when every book listed says it is for 16 and up', () => {
-    expect(libraryAge([book('saga', 16), book('crime', 18)], null)).toBe(16);
-    expect(libraryAge([book('crime', 18)], null)).toBe(18);
-    expect(libraryAge([book('crime', 18)], 14)).toBe(14);
-    expect(libraryAge([book('saga', 16), book('fable', 6)], null)).toBeNull();
-    expect(libraryAge([book('saga', 16), book('teens', 14)], null)).toBeNull();
-    expect(libraryAge([book('saga', 16), book('anyone')], null)).toBeNull();
-    expect(libraryAge([], 16)).toBeNull();
+  it('is in the library only when every book listed says it is for adults', () => {
+    expect(libraryAge([book('saga', 18), book('crime', 18)])).toBe(18);
+    expect(libraryAge([book('saga', 18), book('fable', 6)])).toBeNull();
+    expect(libraryAge([book('saga', 18), book('teens', 17)])).toBeNull();
+    expect(libraryAge([book('saga', 18), book('anyone')])).toBeNull();
+    expect(libraryAge([])).toBeNull();
   });
 
-  it('has nothing chosen for it in a context for children', () => {
-    expect(chooseAd(only(sponsor), { ...ending, age: 14 }, 0)).toBeNull();
+  it('has nothing chosen for it where somebody may not be an adult', () => {
+    expect(chooseAd(only(sponsor), { ...ending, age: 17 }, 0)).toBeNull();
     expect(chooseAd(only(donation), { ...library, age: null }, 0)).toBeNull();
   });
 });
@@ -126,32 +118,10 @@ describe('which advert is shown', () => {
   });
 
   it('can be any other book of the library, never the one just finished', () => {
-    expect(chosen(ofBooks, ending).sort()).toEqual(['anyone', 'fable']);
-    expect(chooseAd({ books: true, house: [] }, { ...ending, books: [book('saga', 16)] }, 0)).toBe(
+    expect(chosen(ofBooks, ending).sort()).toEqual(['anyone', 'crime', 'fable']);
+    expect(chooseAd({ books: true, house: [] }, { ...ending, books: [book('saga', 18)] }, 0)).toBe(
       null,
     );
-  });
-
-  it.each([
-    ['after a book for 16 and up', ending],
-    ['in the library of readers of 16', library],
-    [
-      'in the library with no filter',
-      { ...library, age: libraryAge([book('saga', 16), book('crime', 18)], null) },
-    ],
-  ])('is never of a book for readers older than those there: %s', (_label, context) => {
-    expect(chosen(ofBooks, context)).not.toContain('crime');
-  });
-
-  it('may be of a book for older readers where all are that old', () => {
-    expect(chosen(ofBooks, { ...ending, age: 18 })).toContain('crime');
-  });
-
-  it('leaves out what says it is for readers older than those there', () => {
-    const grown = only({ ...sponsor, audience: { minAge: 18 } });
-    expect(chooseAd(grown, ending, 0)).toBeNull();
-    expect(chooseAd(grown, library, 0)).toBeNull();
-    expect(chooseAd(grown, { ...library, age: 18 }, 0)?.id).toBe('shop');
   });
 
   it('asks for a donation in the library only, and never of who said no', () => {

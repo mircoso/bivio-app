@@ -259,10 +259,12 @@ export const test = base.extend<{ noErrors: undefined; noRealCounts: undefined }
       page.on('console', (message) => {
         // Behind the worker the library asks for the averages once it is shown: a test that takes
         // the server away just then makes the browser say so, and the app goes on without them.
-        // So it is with what is different in the books, asked for at every start.
+        // So it is with what is different in the books, asked for at every start, and with the switch of
+        // the adverts.
         const lost =
-          /\/(api\/ratings|new-books\/(shelf|awaiting)\.json)$/.test(message.location().url) &&
-          message.text().includes('net::ERR_');
+          /\/(api\/(ratings|adverts)|new-books\/(shelf|awaiting)\.json)$/.test(
+            message.location().url,
+          ) && message.text().includes('net::ERR_');
         // Without a session the moderation answers as if it were not there, and a wrong key is
         // refused: the browser says each of them.
         const { pathname } = URL.canParse(message.location().url)

@@ -165,7 +165,7 @@ by it.
 
 ## Adverts
 
-Off as published. When they are on, they are only in books for 16 and up, never in a picture book and
+Off as published. When they are on, they are only in books for adults, never in a picture book and
 never in the library. They always say «Advertisement» and have a room of their own that is kept from
 the start, so that nothing moves when one arrives; none on a screen shown with no network.
 
@@ -178,12 +178,18 @@ most. When none can come the places go, and the text is as if they had never bee
 Those of the house are a box with a dashed edge, under the invitation at an ending: on the path but
 with no branch, as it is not a way of the story.
 
+## The privacy page
+
+A page of its own, without scripts, for readers and search engines: it takes the style sheet of the
+app and the layout of the About page (the way back and the other language above, headings and text
+in one column). It says only what the texts of the app say.
+
 ## Finding a book
 
 Under each title the library says what the book is: its genres, the age it is for and how long a
 reading takes, as small outlined words, never colour alone. Two plain lists to choose from, genre
 and age, stand above the books when they could change what is shown, with the number of books under
-them. Ages are fixed bands (3 to 5, 6 to 8, 9 to 11, 12 and 13, 14 and up), only those that hold a
+them. Ages are fixed bands (3 to 5, 6 to 8, 9 to 11, 12 and 13, 14 to 17, adults), only those that hold a
 book. When nothing matches, a panel says so and gives the way back. Where large text leaves no room
 beside a cover, what is said of the book goes under it.
 

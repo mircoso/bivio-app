@@ -62,6 +62,19 @@ describe('the page about the app', () => {
     expect(screen.getByRole('link', { name: 'Libreria' }).getAttribute('href')).toBe('#/');
   });
 
+  it('leads to the privacy page of its language', async () => {
+    window.location.hash = '#/about';
+    const { user } = app();
+
+    const link = await screen.findByRole('link', { name: 'Informativa sulla privacy' });
+    expect(link.getAttribute('href')).toBe('./privacy');
+    await user.click(screen.getByRole('combobox', { name: 'Lingua' }));
+    await user.click(screen.getByRole('option', { name: 'English' }));
+    expect(screen.getByRole('link', { name: 'Privacy notice' }).getAttribute('href')).toBe(
+      './privacy-en',
+    );
+  });
+
   it('gives version, licence, sources, what is carried of others and how to donate', async () => {
     window.location.hash = '#/about';
     app();
@@ -75,6 +88,7 @@ describe('the page about the app', () => {
     // The texts of the licences arrive on their own: the page does not wait for them.
     expect(await main.findByText(/GNU AFFERO GENERAL PUBLIC LICENSE/)).toBeTruthy();
     expectOutside(main.getByRole('link', { name: 'Sorgenti su GitHub' }), SOURCE_URL);
+    expect(DONATE_URL).toBe('https://ko-fi.com/mircoso');
     expectOutside(main.getByRole('link', { name: 'Dona' }), DONATE_URL);
     expect(notices.length).toBeGreaterThan(0);
     for (const { name, version, license, source } of notices) {

@@ -4,6 +4,7 @@
  * advert where the law asks for one.
  */
 import { ADS } from './ads';
+import { adSwitch } from './adSwitch';
 
 const SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 /** After these it is as if it could not be had. */
@@ -26,6 +27,8 @@ let state: ScriptState = 'idle';
 /** In the page since it was asked for, whatever became of it, unless it was refused. */
 let script: HTMLScriptElement | null = null;
 const listeners = new Set<() => void>();
+/** Stops the wait for the script, for `reset`. */
+let stopWaiting = () => {};
 
 function become(next: ScriptState) {
   if (state !== next) {
@@ -40,8 +43,9 @@ function whenConsentReady(run: () => void) {
   (fc.callbackQueue ??= [] as object[]).push({ CONSENT_API_READY: run });
 }
 
+/** Whoever asks for it, nothing is asked of Google without the author's switch. */
 function load() {
-  if (state !== 'idle') {
+  if (state !== 'idle' || adSwitch.state() !== 'on') {
     return;
   }
   become('loading');
@@ -54,6 +58,7 @@ function load() {
     }
   };
   const patience = window.setTimeout(() => settle('failed'), PATIENCE_MS);
+  stopWaiting = () => window.clearTimeout(patience);
   asked.async = true;
   asked.crossOrigin = 'anonymous';
   asked.src = `${SCRIPT}?client=${ADS.adsense.client}`;
@@ -82,9 +87,12 @@ export const adsense = {
   /**
    * Asks Google to show the message of consent again; false when it cannot be had. It does not
    * depend on the adverts: those may have been given up, and the message be there.
+   *
+   * `left` is for when the screen it is asked from is no longer there: the next one may be of a book
+   * for children, so from then on nothing is asked, nor shown.
    */
-  async review(): Promise<boolean> {
-    if (!navigator.onLine || (state === 'failed' && script === null)) {
+  async review(left: AbortSignal): Promise<boolean> {
+    if (left.aborted || !navigator.onLine || (state === 'failed' && script === null)) {
       return false;
     }
     load();
@@ -96,7 +104,8 @@ export const adsense = {
       }, PATIENCE_MS);
       whenConsentReady(() => {
         window.clearTimeout(patience);
-        if (late) {
+        if (late || left.aborted) {
+          resolve(false);
           return;
         }
         const there = window.googlefc?.showRevocationMessage !== undefined;
@@ -107,6 +116,7 @@ export const adsense = {
   },
   /** Back to how a visit begins: for the tests. */
   reset() {
+    stopWaiting();
     script = null;
     become('idle');
   },

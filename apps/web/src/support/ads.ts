@@ -41,8 +41,6 @@ export interface HouseAd {
   image?: string;
   /** The donation, or a sponsor over https. */
   href: string;
-  /** The age from which it may be shown. */
-  audience?: { minAge: number };
 }
 
 export interface AdsConfiguration {

@@ -21,13 +21,13 @@ function book(id: string, minAge?: number): Book {
   return made as Book;
 }
 
-/** A shelf of books for grown readers: the finished one, two others, one for older still. */
+/** A shelf of books for adults: the finished one and two others. */
 const grown = (): WholeCatalogue =>
-  catalogueOf(book('mine', 16), book('other', 16), book('third', 18));
+  catalogueOf(book('mine', 18), book('other', 18), book('third', 18));
 
 /** With a book for children beside them. */
 const mixed = (young?: number): WholeCatalogue =>
-  catalogueOf(book('mine', 16), book('young', young), book('third', 18));
+  catalogueOf(book('mine', 18), book('young', young), book('third', 18));
 
 const house = [...ADS.house];
 const only = (...ads: HouseAd[]) => {
@@ -111,6 +111,7 @@ describe('the advert of the library', () => {
   it.each([
     ['a book for children', 6],
     ['a book for 14 and up', 14],
+    ['a book for 17 and up', 17],
     ['a book that declares no age', undefined],
   ])('is not there beside %s, not even to ask for a donation', async (_label, young) => {
     app(mixed(young));
@@ -120,7 +121,7 @@ describe('the advert of the library', () => {
   });
 
   it('is not on a page of grown books when a book for children is on another', async () => {
-    const books = Array.from({ length: 12 }, (_, i) => book(`grown-${i + 10}`, 16));
+    const books = Array.from({ length: 12 }, (_, i) => book(`grown-${i + 10}`, 18));
     app(catalogueOf(...books, book('young', 6)));
     await screen.findByRole('heading', { name: 'grown-10' });
 
@@ -131,7 +132,7 @@ describe('the advert of the library', () => {
   it('is made anew at each page, so it does not come to one turned to with no network', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     const { user } = app(
-      catalogueOf(...Array.from({ length: 14 }, (_, i) => book(`b-${i + 10}`, 16))),
+      catalogueOf(...Array.from({ length: 14 }, (_, i) => book(`b-${i + 10}`, 18))),
     );
     await advert();
     online.mockReturnValue(false);
@@ -146,14 +147,14 @@ describe('the advert of the library', () => {
     online.mockRestore();
   });
 
-  it('is not there for who asks for books for 14 and up: they may be 14', async () => {
-    const { user } = app(mixed(6));
+  it('is not there for who asks for books from 14 to 17', async () => {
+    const { user } = app(mixed(15));
     await listed();
 
     await user.selectOptions(age(), '14');
-    await listed();
+    await screen.findByRole('heading', { name: 'young' });
 
-    expect(screen.queryByRole('heading', { name: 'young' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'mine' })).toBeNull();
     expect(slot()).toBeNull();
   });
 
@@ -221,7 +222,7 @@ describe('the advert of the library', () => {
 });
 
 describe('the advert of an ending', () => {
-  it('is under the invitation, of another book that is not for older readers', async () => {
+  it('is under the invitation, of another book', async () => {
     address('?ads=house', '#/book/mine');
     const { user } = app();
     await finish(user);
@@ -229,19 +230,20 @@ describe('the advert of an ending', () => {
     const region = await advert();
     const invite = screen.getByRole('region', { name: 'Sostieni Bivio' });
     expect(invite.compareDocumentPosition(region)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // Not the one just finished, nor the one for 18 and up.
+    // Not the one just finished.
     const link = region.querySelector('a') as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('#/book/other');
-    expect(link.textContent).toBe('other');
+    expect(link.getAttribute('href')).toMatch(/^#\/book\/(other|third)$/);
+    expect(link.textContent).toMatch(/^(other|third)$/);
     expect(link.querySelector('[lang]')?.getAttribute('lang')).toBe('it');
   });
 
   it.each([
     ['for 14 and up', 14],
+    ['for 17 and up', 17],
     ['that declares no age', undefined],
   ])('is not there after a book %s', async (_label, minAge) => {
     address('?ads=house', '#/book/mine');
-    const { user } = app(catalogueOf(book('mine', minAge), book('other', 16)));
+    const { user } = app(catalogueOf(book('mine', minAge), book('other', 18)));
     await finish(user);
 
     await screen.findByRole('region', { name: 'Sostieni Bivio' });
@@ -324,10 +326,10 @@ describe('a book that waits, on the shelf of its administrator', () => {
   it.each([
     [
       'is not offered by an advert',
-      waiting('other', catalogueOf(book('mine', 16), book('other', 16))),
+      waiting('other', catalogueOf(book('mine', 18), book('other', 18))),
       0,
     ],
-    ['would be, were it published', catalogueOf(book('mine', 16), book('other', 16)), 1],
+    ['would be, were it published', catalogueOf(book('mine', 18), book('other', 18)), 1],
   ])('%s', async (_case, catalogue, adverts) => {
     // Only the books of the shelf can be advertised.
     ADS.house.splice(0);
