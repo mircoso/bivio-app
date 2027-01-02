@@ -7,10 +7,12 @@ on:
 permissions:
   contents: read
 
+# While the app is being built the tests run on the author's machine before each push, so that
+# publishing is quick. The whole set is in full-checks.yml, started by hand.
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,8 +24,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
-      - run: npm run coverage
       # A book with too many states to explore them all is accepted when the walkthroughs and the
       # random games go through every part of it.
       - run: npm run story-check -- stories --strict --min-coverage 100
@@ -31,7 +31,3 @@ jobs:
       - run: npm run story-check -- drafts --strict --min-coverage 100
         if: hashFiles('drafts/*/story.json') != ''
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
-      # The same behind the worker, as published, with the opinions and a local database.
-      - run: npm run e2e:worker

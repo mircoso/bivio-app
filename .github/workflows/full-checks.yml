@@ -1,0 +1,37 @@
+name: Full checks
+
+# Every test, as it ran on each push until January 2027. Started by hand from the Actions page.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run coverage
+      # A book with too many states to explore them all is accepted when the walkthroughs and the
+      # random games go through every part of it.
+      - run: npm run story-check -- stories --strict --min-coverage 100
+      # Books still being written, where there is one.
+      - run: npm run story-check -- drafts --strict --min-coverage 100
+        if: hashFiles('drafts/*/story.json') != ''
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      # The same behind the worker, as published, with the opinions and a local database.
+      - run: npm run e2e:worker
