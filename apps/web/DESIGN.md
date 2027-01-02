@@ -165,12 +165,18 @@ by it.
 
 ## Adverts
 
-Off as published. When the house adverts are on, one stands after the first book of the library, if
-every book listed is for 14 and up, and one under the invitation at an ending of such a book, never
-where a book is read. Each is a box with a dashed edge,
-on the path but with no branch: it is not a way of the story. It always says «Advertisement», moves
-nothing when it arrives (its room is kept, taller where the column holds few letters), and has no
-motion of its own. None for readers under 14, and none on a screen shown with no network.
+Off as published. When they are on, they are only in books for 16 and up, never in a picture book and
+never in the library. They always say «Advertisement» and have a room of their own that is kept from
+the start, so that nothing moves when one arrives; none on a screen shown with no network.
+
+Those of Google stand between two thin lines, with nothing else inside: a band at the foot of a
+book's page and of its ending on a phone, a rectangle in the column of the sheet on a wide screen. A
+long page may have a rectangle in the middle, between two paragraphs, with a third of the text before
+it and a third after: never beside a way, so that nobody follows one by mistake. One page in four at
+most. When none can come the places go, and the text is as if they had never been there.
+
+Those of the house are a box with a dashed edge, under the invitation at an ending: on the path but
+with no branch, as it is not a way of the story.
 
 ## Finding a book
 

@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { appIcons } from './build/icons.ts';
 import { bookFolders, KEPT_OFFLINE, libraryPlugin } from './build/library.ts';
 import { buildManifest, readInterfaceTexts } from './build/manifest.ts';
-import { adsOffPlugin } from './build/ads.ts';
+import { AD_POLICY, adPolicyPlugin, adsOffPlugin, checkedUnit } from './build/ads.ts';
 import { seoPlugin } from './build/seo.ts';
 import { hostingOf } from './scripts/hosting.ts';
 import { appHead, notFoundPage, updatingPage } from './build/pages.ts';
@@ -33,7 +33,14 @@ export default defineConfig(({ mode }) => {
   const forTrying = mode === 'development' || mode === 'e2e';
   const withAds = ADS.provider !== 'none' || forTrying;
   // `build/house-state.ts` sets the variable: a published build never reads it.
-  const adsOfRun = forTrying && process.env.BIVIO_ADS === 'house' ? 'house' : null;
+  const askedFor = ['house', 'adsense'].find((provider) => provider === process.env.BIVIO_ADS);
+  const adsOfRun = (forTrying && askedFor) || null;
+  if (ADS.provider === 'adsense') {
+    checkedUnit(ADS.adsense.slot);
+  }
+  // The tests of new versions give a build another policy: a published one never reads the variable.
+  const policy = (forTrying && process.env.BIVIO_AD_POLICY) || AD_POLICY;
+  const withGoogle = ADS.provider === 'adsense' || adsOfRun === 'adsense';
   return {
     define: {
       __WITH_ADS__: JSON.stringify(withAds),
@@ -50,6 +57,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       ...(withAds ? [] : [adsOffPlugin()]),
+      ...(withGoogle ? [adPolicyPlugin(here('./public/_headers'), policy)] : []),
       libraryPlugin(books, { apart }),
       appIcons(),
       appHead(manifest.name ?? ''),

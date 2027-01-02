@@ -1,13 +1,14 @@
 /**
- * Stands before `npm run deploy`: adverts switched on are published only when whoever publishes
- * says so, with `BIVIO_PUBLISH_ADS=yes`.
+ * Stands before `npm run deploy`: adverts of the house switched on are published only when whoever
+ * publishes says so, with `BIVIO_PUBLISH_ADS=yes`. Those of Google need the number of a unit, which
+ * nobody writes by mistake: that is said once, where they are configured.
  */
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ADS, type AdProvider } from '../src/support/ads.ts';
 
 export function refusal(provider: AdProvider, env: NodeJS.ProcessEnv): string | null {
-  if (provider === 'none' || env.BIVIO_PUBLISH_ADS === 'yes') {
+  if (provider !== 'house' || env.BIVIO_PUBLISH_ADS === 'yes') {
     return null;
   }
   return `Not published: the adverts are switched on (provider "${provider}" in src/support/ads.ts). If that is meant, publish with BIVIO_PUBLISH_ADS=yes in the environment.`;

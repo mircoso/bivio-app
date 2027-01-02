@@ -616,15 +616,71 @@ set it uses Playwright's Chromium (`npx playwright install --with-deps chromium`
 
 ## Adverts
 
-The app is published with none: `ADS.provider` in `apps/web/src/support/ads.ts` is `none`, and
-such a build carries nothing of advertising. The only other provider is `house`: the app's own
-adverts, with no other party, no cookie and nothing asked of another site until a link is followed.
+The app is published with none: `AD_SLOT` in `apps/web/src/support/ads.ts` is empty, and such a build
+carries nothing of advertising, asks nothing of Google and has the same headers as ever. There are
+two kinds: those of Google AdSense, which a number switches on, and those of the house.
 
-**To switch them on**, set `ADS.provider` to `house` and build. In the development server, and in
-builds made with `--mode e2e`, `?ads=house` in the address does the same; a normal build ignores it.
+**Who may see them.** Only readers of a book that says it is for 16 and up, and that is not a picture
+book. A book that declares no age is for everybody, so it has none. Nor has the library, the opinions,
+the maps, the saves or the page about the app. **With no network** a screen has no place for an
+advert; one already shown keeps the room, empty. **With Do Not Track or Global Privacy Control** in the
+browser there are none of Google, which is not even contacted.
 
-**What is shown** is one advert at a time, taking turns from one visit to the next with nothing
-kept of the reader, among:
+### Google AdSense
+
+**Where:**
+
+- on the page of a book, and at an ending under the invitation to donate: a band of 320 by 100 at the
+  foot on a phone, a rectangle of 300 by 250 beside the text on a wide screen;
+- in the middle of a long page that is read, between two paragraphs: a rectangle, only if the page has
+  more than `ADS.page.minWords` words (250), a page of choices with no picture, and at most one page
+  in `ADS.page.every` (4). At least a third of the words stand between it and the choices.
+
+Each has its size from the start, so nothing moves when an advert arrives. Automatic adverts are not
+used. Google's script is asked for when the page of such a book, or its ending, is drawn: never by a
+page that is read, so that its message of consent does not come up over one. If it is refused, blocked
+or does not answer, the places go and the text takes back their room. What is found to be empty in the
+middle of a page keeps its room while it is on the screen.
+
+**Only in that book.** A script that has run cannot be taken out of a page, so leaving a book that
+brought it, for the library or for another book, loads the page anew once the game is written. The
+others are never read in the same page as it. It is still the same visit: it is not counted again, and
+what was chosen stays even where the browser keeps nothing. With no network, and the app not yet kept on
+the device, a screen says so and waits for it to come back.
+
+**Nobody is to follow one by mistake.** Each is at least 150 pixels from anything that is pressed, does
+not move when the invitation above it is closed, and cannot be followed in its first second.
+
+**Under 18.** In a book for 16 or 17 and up each advert is asked for with
+[`data-tag-for-age-treatment="2"`](https://support.google.com/adsense/answer/3248194), for which Google serves
+[no personalised adverts nor remarketing](https://support.google.com/adsense/answer/9007197).
+
+**To switch them on**, in this order:
+
+1. In AdSense, have the site approved (the domain, not the subdomain), with `ads.txt` at the root of
+   the domain. The app publishes no `ads.txt`: on a subdomain nobody reads it.
+2. In _Privacy & messaging_, publish the message for the European regulations for the site. It comes
+   with the same script, and must be there before the first advert.
+3. Leave automatic adverts off for the address of the app, and the option to optimise existing adverts.
+4. Make one _display_ unit and write its number in `AD_SLOT`, digits alone. Build and publish.
+
+That number does the rest: the pages of the app get a `Content-Security-Policy`
+([`build/ads.ts`](apps/web/build/ads.ts)) and the page about the app says what Google collects, with a
+button that opens the message of consent again. Without adverts the app declares no policy, so there is
+none to relax: this one lets in what an advert needs, which for AdSense is any address over `https`,
+and refuses the rest. The page carries a mark of the policy, so a change of it alone reaches, as a new
+version, whoever has the app already. Taking the number out switches everything off again, as soon as
+each reader has the new version.
+
+They are shown only at the addresses in `ADS.adsense.hosts`: a copy published elsewhere has none,
+unless it puts its own there, with a publisher of its own in `AD_CLIENT`.
+
+### Adverts of the house
+
+The other provider is `house`: the app's own adverts, with no other party, no cookie and nothing asked
+of another site until a link is followed. **To switch them on**, set `ADS.provider` to `house` and
+build. One is shown at an ending, under the invitation to donate, taking turns from one visit to the
+next with nothing kept of the reader, among:
 
 - the other books of the library, with their own titles and covers, while `ADS.books` is true:
   never the one just finished, nor one for readers older than those there;
@@ -634,32 +690,26 @@ kept of the reader, among:
   only, and never for who has asked not to be invited again) or a sponsor's address over `https`,
   which opens apart, with `rel="noopener noreferrer sponsored"`.
 
-**Where**: in the library, after the first book; at an ending, under the invitation to donate. Never
-while a book is read, nor in maps, saves, dialogs or the page about the app.
+The place they have in the library is switched off (`ADS.slots.library`); switched on, it shows one
+only while every book listed is for 16 and up.
 
-**Children**: an ending has an advert only after a book that says it is for 14 and up; the library
-only while every book it lists says so. A book that declares no age is for everybody. **With no
-network** a screen has no place for an advert; one already shown keeps the room, empty.
-
-With adverts on, the two texts that say Bivio has no advertising are replaced (`without` in the
-texts of the adverts). There is no advert on the pages of the opinions. `advertHooks` in the
-configuration does nothing: the [counter of visits](#privacy) is told nothing of the adverts, so
-following the donation advert is not counted as a use of the link to donate.
+`advertHooks` in the configuration does nothing: the [counter of visits](#privacy) is told nothing of
+the adverts, so following the donation advert is not counted as a use of the link to donate.
 
 Two guards keep them from being switched on by mistake. `npm test` fails while the committed
-provider is not `none` (`apps/web/test/committed.test.ts`): deciding to switch on means changing the
-value expected there too. And `npm run deploy` refuses to publish unless `BIVIO_PUBLISH_ADS=yes` is
-in the environment.
+provider is `house` (`apps/web/test/committed.test.ts`): deciding to switch on means changing the
+value expected there too. And `npm run deploy` refuses to publish them unless `BIVIO_PUBLISH_ADS=yes`
+is in the environment.
 
-To check that everything passes with the adverts switched on as well, run it through
-`node apps/web/build/house-state.ts "<command>"`, for example `"npm test"` or `"npm run e2e"`. It
-writes nothing: it sets `BIVIO_ADS=house`, which the builds for development and tests read and a
-published build ignores.
+### Trying them
 
-An advertising service of another party is not supported: it needs a choice of consent before any
-request, a content security policy naming its addresses (the app declares none today), `ads.txt`,
-an updated privacy notice and a domain of its own. Its identifiers must never be in the sources,
-which are public: they belong to the settings of who publishes.
+In the development server, and in builds made with `--mode e2e`, `?ads=house`, `?ads=adsense` or
+`?ads=none` in the address choose the adverts; a normal build ignores it. There Google is asked for
+adverts of trial. To check that everything passes with them switched on as well, run it through
+`node apps/web/build/house-state.ts "<command>"`, for example `"npm test"` or `"npm run e2e"`, with
+`adsense` after the command for those of Google. It writes nothing: it sets `BIVIO_ADS`, which the
+builds for development and tests read and a published build ignores. The end-to-end tests make up what
+Google would answer, and their browser cannot reach it.
 
 ## Checking a book
 
@@ -747,7 +797,11 @@ Nothing is counted:
   does not let it be kept, the page says so, and it lasts until the page is closed or reloaded);
 - with no network: what is not sent is lost, never queued.
 
-The code is in [`apps/web/src/counter`](apps/web/src/counter), and is loaded only when there is
+If the adverts of Google are switched on, which they are not as published, Google and its partners may
+use cookies and collect data from who opens a book for 16 and up, with consent asked first where the
+law requires it: the page about the app then says so (see [Adverts](#adverts)).
+
+The code of the counter is in [`apps/web/src/counter`](apps/web/src/counter), and is loaded only when there is
 something to count.
 
 **Where it counts.** The address of the counter is the constant `COUNTER_ENDPOINT` in
@@ -759,7 +813,7 @@ end-to-end tests cannot reach GoatCounter.
 
 ## Support the project
 
-Bivio is free, with no advertising as published (see [Adverts](#adverts)) and no cookies. The library has a discreet link to donate, and at
+Bivio is free, and its books for children and teens carry no adverts (see [Adverts](#adverts)). The library has a discreet link to donate, and at
 an ending the app may show a small invitation, once a day at most, that can be switched off for good.
 Nothing is asked for while a book is being read, and nothing is requested from the payment site until
 the link is opened. If you enjoy it, you can offer the author a coffee:

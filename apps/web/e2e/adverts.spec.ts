@@ -3,6 +3,7 @@
  * house on when the address asks for them.
  */
 import { expect, type Page } from '@playwright/test';
+import { AD_POLICY } from '../build/ads';
 import { ADS } from '../src/support/ads';
 import {
   ABOUT,
@@ -24,7 +25,9 @@ const WITH = '?ads=house';
 const WITHOUT = '?ads=none';
 /** `build/house-state.ts` switches them on for the whole run, with nothing in the address. */
 const RUN_WITH_ADS = process.env.BIVIO_ADS === 'house';
-/** A library of books for 14 and up only: nowhere else in it is there an advert. */
+const BEHIND_WORKER = process.env.BIVIO_E2E_WORKER === '1';
+const GOOGLE_BUILD = ADS.provider === 'adsense' || process.env.BIVIO_ADS === 'adsense';
+/** The library with its books for grown readers alone: there is no advert even there. */
 const GROWN = '#/?age=14';
 
 const slot = (page: Page) => page.locator('.ad-slot');
@@ -52,13 +55,18 @@ async function expectFits(page: Page, size: string, where: string) {
   expect(overflow, `sideways scrolling: ${where}`).toBeLessThanOrEqual(0);
 }
 
-/** To the ending of the short book, for readers of 14 and up. */
-async function toTheShortEnding(page: Page, address: string, language: 'it' | 'en' = 'it') {
+/** To the ending of the short book, for readers of 16 and up. */
+async function toTheShortEnding(
+  page: Page,
+  address: string,
+  language: 'it' | 'en' = 'it',
+  site = './',
+) {
   const words = {
     it: { page: 'La porta è chiusa', open: 'Apri la porta', invite: 'Sostieni Bivio' },
     en: { page: 'The door is shut', open: 'Open the door', invite: 'Support Bivio' },
   }[language];
-  await page.goto(`./${address}${SHORT}`);
+  await page.goto(`${site}${address}${SHORT}`);
   // A game of an earlier visit is taken up again; after an ending the reader is asked how.
   const start = page.getByRole('button', { name: ui[language].start });
   await start.click();
@@ -85,7 +93,11 @@ test.describe('as published, with the adverts off', () => {
 
   test('there is no element of one and nothing is asked for it', async ({ page, baseURL }) => {
     const asked = requested(page);
-    await page.goto(`./${address}${GROWN}`);
+    const opened = await page.goto(`./${address}${GROWN}`);
+    // A build with those of Google has their policy, even where none is shown. Only behind the worker
+    // are the headers of the hosting given.
+    const policy = opened?.headers()['content-security-policy'];
+    expect(policy).toBe(BEHIND_WORKER && GOOGLE_BUILD ? AD_POLICY : undefined);
     await expect(page.locator('.books > li').first()).toBeVisible();
     await expect(slot(page)).toHaveCount(0);
     await toTheShortEnding(page, address);
@@ -105,7 +117,8 @@ test.describe('a run with the adverts switched on', () => {
   test.use({ locale: 'it-IT' });
 
   test('shows one with nothing in the address', async ({ page }) => {
-    await page.goto(`./${GROWN}`);
+    test.skip(process.env.BIVIO_ADS === 'adsense', "Google's are on");
+    await toTheShortEnding(page, '');
     await expect(advert(page)).toBeVisible();
   });
 });
@@ -116,12 +129,11 @@ test.describe('with no service worker to ask for every file', () => {
   test('the code of the advert is asked for only when one is shown', async ({ page }) => {
     const asked = requested(page);
     const code = () => asked.filter((url) => url.includes('/assets/HouseAd-'));
-    await page.goto(`./${WITHOUT}${GROWN}`);
-    await expect(page.locator('.books > li').first()).toBeVisible();
+    await toTheShortEnding(page, WITHOUT);
     await page.waitForLoadState('networkidle');
     expect(code()).toEqual([]);
 
-    await page.goto(`./${WITH}${GROWN}`);
+    await toTheShortEnding(page, WITH);
     await expect(advert(page)).toBeVisible();
     expect(code()).toHaveLength(1);
   });
@@ -140,13 +152,13 @@ test.describe('with no service worker to ask for every file', () => {
       if (!arrives) {
         page.removeAllListeners('console');
       }
-      await page.goto(`./${WITH}${GROWN}`);
+      await toTheShortEnding(page, WITH);
       await expect(slot(page)).toHaveCount(1);
-      // Covers and fonts are in: what is left to arrive is the advert.
+      // The fonts are in: what is left to arrive is the advert.
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const places = () =>
         page.evaluate(() =>
-          [...document.querySelectorAll('.books > li, footer.colophon')].map((element) => {
+          [...document.querySelectorAll('.game, .support, .ad-slot')].map((element) => {
             const { top, height } = element.getBoundingClientRect();
             return `${Math.round(top + window.scrollY)} ${Math.round(height)}`;
           }),
@@ -177,7 +189,7 @@ test.describe('with no service worker to ask for every file', () => {
         test.use({ locale, viewport: { width, height: 700 } });
 
         test('each advert fits in the room kept for it', async ({ page }) => {
-          // Every one of them in turn, by the hour the visit began: the books and the donation.
+          // Every one of them in turn, by the hour the visit began: the books.
           const titles = new Set<string>();
           for (let turn = 0; turn < 10; turn += 1) {
             await page.addInitScript((hour) => {
@@ -186,12 +198,9 @@ test.describe('with no service worker to ask for every file', () => {
                 get: () => hour * 1000,
               });
             }, turn);
-            await page.goto(`./${WITH}&turn=${turn}${GROWN}`);
-            await expectFits(page, size, `library, turn ${turn}`);
-            titles.add(await advert(page).getByRole('link').innerText());
-
             await toTheShortEnding(page, `${WITH}&turn=${turn}`, language);
             await expectFits(page, size, `ending, turn ${turn}`);
+            titles.add(await advert(page).getByRole('link').innerText());
           }
           expect(titles.size).toBeGreaterThan(3);
         });
@@ -209,24 +218,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       contextOptions: { reducedMotion: 'reduce' },
     });
 
-    test('one in the library, one at a grown-up ending, both accessible', async ({
+    test('one at a grown-up ending, accessible, and none in the library', async ({
       page,
       baseURL,
     }) => {
       const asked = requested(page);
       await page.goto(`./${WITH}${GROWN}`);
-      await expect(advert(page)).toBeVisible();
-      await expect(slot(page)).toHaveCount(1);
-      await expect(page.locator('.books > li').nth(1)).toHaveClass(/ad-slot/);
-      await expect(advert(page).getByText('Pubblicità', { exact: true })).toBeVisible();
-      await expectAccessible(page, 'library with an advert');
-      await tabTo(page, advert(page).getByRole('link', { name: /^Pubblicità: / }));
+      await expect(page.locator('.books > li').first()).toBeVisible();
+      await expect(slot(page)).toHaveCount(0);
 
       await toTheShortEnding(page, WITH);
       await expect(advert(page)).toBeVisible();
       await expect(slot(page)).toHaveCount(1);
       await expectAccessible(page, 'ending with an advert');
-      await tabTo(page, advert(page).getByRole('link'));
+      await expect(advert(page).getByText('Pubblicità', { exact: true })).toBeVisible();
+      await tabTo(page, advert(page).getByRole('link', { name: /^Pubblicità: / }));
       const { origin } = new URL(baseURL as string);
       expect(asked.filter((url) => !url.startsWith(`${origin}/`))).toEqual([]);
 
@@ -240,7 +246,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test.describe('adverts and children', () => {
   test.use({ locale: 'it-IT' });
 
-  test('none after a book for under 14, nor beside one in the library', async ({ page }) => {
+  test('none after a book for under 16, nor in the library', async ({ page }) => {
     await page.goto(`./${WITH}&seed=5${ABOUT}`);
     await page.getByRole('button', { name: ui.it.start }).click();
     await new Reading(page, 'it', 5).play(TO_THE_BLOOM);
@@ -251,12 +257,11 @@ test.describe('adverts and children', () => {
     await expect(page.locator('.books > li').first()).toBeVisible();
     await expect(slot(page)).toHaveCount(0);
     const age = page.getByRole('combobox', { name: 'Età di chi legge' });
-    await age.selectOption('14');
-    await expect(advert(page)).toBeVisible();
-    await age.selectOption('12');
-    await expect(slot(page)).toHaveCount(0);
-    await age.selectOption('14');
-    await expect(advert(page)).toBeVisible();
+    for (const from of ['14', '12']) {
+      await age.selectOption(from);
+      await expect(page.locator('.books > li').first()).toBeVisible();
+      await expect(slot(page)).toHaveCount(0);
+    }
   });
 });
 
@@ -268,15 +273,16 @@ test.describe('adverts with no network', () => {
     page,
   }) => {
     const site = await startSite();
-    await page.goto(`${site.address}${WITH}${GROWN}`);
+    await page.goto(`${site.address}${WITH}${SHORT}`);
     await keptForOffline(page);
+    await toTheShortEnding(page, WITH, 'it', site.address);
     await expect(advert(page)).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.evaluate(() => window.scrollTo(0, 100));
     const places = () =>
       page.evaluate(() => ({
         scrolled: window.scrollY,
-        entries: [...document.querySelectorAll('.books > li, footer.colophon')].map((element) => {
+        entries: [...document.querySelectorAll('.game, .support, .ad-slot')].map((element) => {
           const { top, height } = element.getBoundingClientRect();
           return `${Math.round(top)} ${Math.round(height)}`;
         }),
@@ -289,8 +295,7 @@ test.describe('adverts with no network', () => {
     await expect(advert(page)).toBeHidden();
     expect(await places()).toEqual(before);
 
-    await page.reload();
-    await expect(page.locator('.books > li').first()).toBeVisible();
+    await toTheShortEnding(page, WITH, 'it', site.address);
     await expect(slot(page)).toHaveCount(0);
   });
 });

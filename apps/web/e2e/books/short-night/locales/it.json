@@ -4,5 +4,13 @@
   "ending.out": "Fuori",
   "door.text": "La porta è chiusa e la notte è quasi finita.",
   "door.open": "Apri la porta",
+  "door.wait": "Aspetta ancora",
+  "hour-1.text": "È l’una, e non viene sonno.",
+  "hour-2.text": "Sono le due.",
+  "hour-3.text": "Sono le tre: la più lunga.",
+  "hour-4.text": "Sono le quattro.",
+  "hour-5.text": "Sono le cinque, e il buio comincia a cedere.",
+  "hour.text": "La stanza è piccola e ha una sola finestra, che dà sul cortile. Di notte il vetro rimanda la faccia di chi guarda, e per vedere fuori bisogna appoggiare la fronte e fare ombra con le mani.\nIl cortile è quello di sempre: quattro bidoni in fila, una bicicletta legata a un palo, il portone di fronte con la lampadina che qualcuno promette di cambiare da mesi. Ogni tanto la lampadina si decide, resta accesa qualche minuto e poi ci ripensa.\nAl piano di sopra cammina qualcuno. I passi vanno dalla cucina alla camera e tornano indietro, sempre gli stessi, come se chi cammina avesse dimenticato che cosa cercava e sperasse di ritrovarlo per strada.\nSul tavolo ci sono una tazza, un quaderno chiuso e un orologio che va avanti di sei minuti. Nessuno lo ha mai rimesso a posto: in questa casa si fa il conto ogni volta, e ogni volta sembra di averne guadagnati un po’.\nIl termosifone scricchiola quando si raffredda. Comincia dal fondo, un colpo secco e poi altri più piccoli, finché il rumore arriva in cima e si ferma. Dopo, la stanza sembra più grande e anche un poco più fredda.\nPassa un’automobile, una sola. La luce dei fari entra dalla finestra, sale sul muro, gira intorno al quadro storto e se ne va dall’altra parte, senza avere trovato niente che le interessasse.\nPoi torna il silenzio, quello fitto delle ore in cui dormono tutti. Se si sta fermi si sente il frigorifero, e sotto il frigorifero qualcosa di ancora più basso, che forse è la città e forse è soltanto il sangue nelle orecchie.",
+  "hour.on": "Aspetta l’ora dopo",
   "out.text": "Sei fuori: sta facendo giorno."
 }

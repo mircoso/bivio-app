@@ -13,6 +13,7 @@ import type { SaveStore } from '../saves/store';
 import type { Donation } from '../support/donation';
 import { trackWrites, type TrackedStore } from '../saves/track';
 import { About } from './About';
+import { ABOUT, AdsApart } from './AdsApart';
 import { CounterContext } from './counting';
 import { Library } from './Library';
 import { OpinionsContext } from './opinions-context';
@@ -38,6 +39,8 @@ export interface AppProps {
   counter?: Counter;
   /** What readers think of the books; without it, a copy of the app has none. */
   opinions?: Opinions;
+  /** This page was loaded by the app in place of another: the reader was already in it. */
+  arrived?: boolean;
 }
 
 const NO_UPDATES = createUpdates({
@@ -111,6 +114,7 @@ export function App({
   donation = NO_DONATION,
   counter = NO_COUNTER,
   opinions,
+  arrived = false,
 }: AppProps) {
   // Before the address is first looked at.
   useState(restoreFilter);
@@ -136,7 +140,7 @@ export function App({
   const opinionsOf = route.view === 'opinions' ? `${route.bookId}#opinions` : route.bookId;
   const screen = route.about ? '#about' : opinionsOf;
   const [firstScreen] = useState(screen);
-  const [moved, setMoved] = useState(false);
+  const [moved, setMoved] = useState(arrived);
   if (!moved && screen !== firstScreen) {
     setMoved(true);
   }
@@ -187,40 +191,59 @@ export function App({
     );
   }
 
+  /** What holds while the same book is open. */
+  const home = route.about ? ABOUT : route.bookId;
+  const shown = (
+    <>
+      {route.about && <About arrived={moved} language={language} onLanguage={chooseLanguage} />}
+      {store &&
+        !route.about &&
+        (route.bookId === null ? (
+          <Library
+            arrived={moved}
+            catalogue={catalogue}
+            install={install}
+            store={store.store}
+            language={language}
+            languages={offered}
+            onLanguage={chooseLanguage}
+          />
+        ) : (
+          <Reader
+            key={route.bookId}
+            arrived={moved}
+            catalogue={catalogue}
+            settled={settled}
+            bookId={route.bookId}
+            view={route.view}
+            onReload={reload}
+            onUnavailable={() => void updates.check()}
+            store={store.store}
+            newSeed={newSeed}
+            language={language}
+            onLanguage={chooseLanguage}
+            donation={donation}
+          />
+        ))}
+    </>
+  );
+
   return (
     <I18nextProvider i18n={i18n}>
       <CounterContext value={counter}>
         <OpinionsContext value={opinions ?? null}>
-          {route.about && <About arrived={moved} language={language} onLanguage={chooseLanguage} />}
-          {store &&
-            !route.about &&
-            (route.bookId === null ? (
-              <Library
-                arrived={moved}
-                catalogue={catalogue}
-                install={install}
-                store={store.store}
-                language={language}
-                languages={offered}
-                onLanguage={chooseLanguage}
-              />
-            ) : (
-              <Reader
-                key={route.bookId}
-                arrived={moved}
-                catalogue={catalogue}
-                settled={settled}
-                bookId={route.bookId}
-                view={route.view}
-                onReload={reload}
-                onUnavailable={() => void updates.check()}
-                store={store.store}
-                newSeed={newSeed}
-                language={language}
-                onLanguage={chooseLanguage}
-                donation={donation}
-              />
-            ))}
+          {__WITH_ADS__ ? (
+            <AdsApart
+              screen={home}
+              settled={store?.settled}
+              language={language}
+              donation={donation}
+            >
+              {shown}
+            </AdsApart>
+          ) : (
+            shown
+          )}
           {/* After the screen: whenever it appears, nothing above it moves. */}
           <NewVersionNotice
             available={version === 'available'}

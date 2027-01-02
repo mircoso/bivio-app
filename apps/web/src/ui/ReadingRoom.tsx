@@ -19,6 +19,7 @@ import { Forget, Found } from './Found';
 import { Game } from './Game';
 import { Introduction } from './Introduction';
 import { AdSlot } from './AdSlot';
+import { AdBeside, type AdBesideProps } from './AdUnit';
 import { RestartQuestion, type Restart } from './RestartQuestion';
 import { bookLink, navigate, readLink, type BookView } from './route';
 import { SavesPanel } from './SavesPanel';
@@ -107,6 +108,11 @@ function OutdatedPanel({ onLoad }: { onLoad: () => void }) {
       </button>
     </div>
   );
+}
+
+/** In a build with no adverts, and for a book that waits, it is what it holds and nothing else. */
+function WithAdvert({ waiting, children, ...rest }: AdBesideProps & { waiting: boolean }) {
+  return __WITH_ADS__ && !waiting ? <AdBeside {...rest}>{children}</AdBeside> : children;
 }
 
 export function ReadingRoom({
@@ -238,8 +244,25 @@ export function ReadingRoom({
   /** In a picture book what undoes a reading is for grown-ups. */
   const inPictures = book.story.layout === 'picture';
   const forget = async () => (await controller.forgetDiscoveries()) === 'done';
+  /** The reader has just played their way here, rather than come back to a game that was over. */
+  const justEnded = snapshot.step !== null && snapshot.state?.status === 'ended';
   // A game that cannot be read can still be replaced by a save.
   const savesOffered = ready || (snapshot.problem?.kind === 'game' && !snapshot.outdated);
+
+  const invitation = (
+    <>
+      <OpinionsLink bookId={book.id} />
+      {/* Only when the reader has just played their way to an ending, never on the way to it. */}
+      {justEnded && <DonateInvite donation={donation} />}
+    </>
+  );
+  const afterEnding = justEnded ? (
+    <WithAdvert kind="ending" book={book} waiting={waiting}>
+      {invitation}
+    </WithAdvert>
+  ) : (
+    invitation
+  );
 
   return (
     <>
@@ -260,32 +283,36 @@ export function ReadingRoom({
         />
       )}
       {ready && !reading && (
-        <Introduction
-          book={book}
-          text={text}
-          state={snapshot.state}
-          onStart={start}
-          restart={restart}
-          onResume={() => void resume()}
-          onSaves={inPictures && snapshot.slots.length > 0 ? openSaves : undefined}
-          guarded={inPictures && memory.visited.length > 0 && <Forget onForget={forget} />}
-        >
-          {!inPictures && snapshot.slots.length > 0 && <p>{savesButton}</p>}
-          {waiting ? (
-            <p className="aside">{t('reader.waitingOpinions')}</p>
-          ) : (
-            <OpinionsLink bookId={book.id} forParents={forChildren(book.story.audience)} />
-          )}
-          {memory.visited.length > 0 && (
-            <Found
-              discoveries={discoveriesOf(book, memory, text)}
-              text={text}
-              onForget={inPictures ? undefined : forget}
-            />
-          )}
-          {/* Last, so that nothing moves when it is known. */}
-          {keeping !== null && <p className="aside">{t(keeping ? 'book.kept' : 'book.notKept')}</p>}
-        </Introduction>
+        <WithAdvert kind="book" book={book} waiting={waiting}>
+          <Introduction
+            book={book}
+            text={text}
+            state={snapshot.state}
+            onStart={start}
+            restart={restart}
+            onResume={() => void resume()}
+            onSaves={inPictures && snapshot.slots.length > 0 ? openSaves : undefined}
+            guarded={inPictures && memory.visited.length > 0 && <Forget onForget={forget} />}
+          >
+            {!inPictures && snapshot.slots.length > 0 && <p>{savesButton}</p>}
+            {waiting ? (
+              <p className="aside">{t('reader.waitingOpinions')}</p>
+            ) : (
+              <OpinionsLink bookId={book.id} forParents={forChildren(book.story.audience)} />
+            )}
+            {memory.visited.length > 0 && (
+              <Found
+                discoveries={discoveriesOf(book, memory, text)}
+                text={text}
+                onForget={inPictures ? undefined : forget}
+              />
+            )}
+            {/* Last, so that nothing moves when it is known. */}
+            {keeping !== null && (
+              <p className="aside">{t(keeping ? 'book.kept' : 'book.notKept')}</p>
+            )}
+          </Introduction>
+        </WithAdvert>
       )}
       {snapshot.problem?.kind === 'game' && snapshot.slots.length > 0 && <p>{savesButton}</p>}
       {reading && snapshot.state && !snapshot.outdated && (
@@ -309,34 +336,24 @@ export function ReadingRoom({
           onSaves={openSaves}
           onGoOn={() => controller.goOn()}
           onStop={() => navigate(bookLink(book.id))}
+          adverts={!waiting}
         />
       )}
       {reading &&
         !waiting &&
         !snapshot.outdated &&
         snapshot.state?.status === 'ended' &&
-        !forChildren(book.story.audience) && <OpinionsLink bookId={book.id} />}
-      {/* Only when the reader has just played their way to an ending, never on the way to it. */}
-      {reading &&
-        !waiting &&
-        !snapshot.outdated &&
-        snapshot.step &&
-        snapshot.state?.status === 'ended' &&
-        !forChildren(book.story.audience) && <DonateInvite donation={donation} />}
+        !forChildren(book.story.audience) &&
+        afterEnding}
       {/* Under the invitation, on the same occasion. */}
-      {__WITH_ADS__ &&
-        reading &&
-        !waiting &&
-        !snapshot.outdated &&
-        snapshot.step &&
-        snapshot.state?.status === 'ended' && (
-          <AdSlot
-            kind="ending"
-            age={book.story.audience?.minAge ?? null}
-            finished={book.id}
-            books={shelf}
-          />
-        )}
+      {__WITH_ADS__ && reading && !waiting && !snapshot.outdated && !inPictures && justEnded && (
+        <AdSlot
+          kind="ending"
+          age={book.story.audience?.minAge ?? null}
+          finished={book.id}
+          books={shelf}
+        />
+      )}
       {savesView === view && savesOffered && (
         <SavesPanel
           book={book}

@@ -1,5 +1,5 @@
 /** The adverts of the house: off unless switched on, and then only where they may be. */
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalogue, type Book, type WholeCatalogue } from '../books/catalogue';
@@ -23,11 +23,11 @@ function book(id: string, minAge?: number): Book {
 
 /** A shelf of books for grown readers: the finished one, two others, one for older still. */
 const grown = (): WholeCatalogue =>
-  catalogueOf(book('mine', 14), book('other', 14), book('third', 16));
+  catalogueOf(book('mine', 16), book('other', 16), book('third', 18));
 
 /** With a book for children beside them. */
 const mixed = (young?: number): WholeCatalogue =>
-  catalogueOf(book('mine', 14), book('young', young), book('third', 16));
+  catalogueOf(book('mine', 16), book('young', young), book('third', 18));
 
 const house = [...ADS.house];
 const only = (...ads: HouseAd[]) => {
@@ -38,8 +38,13 @@ const only = (...ads: HouseAd[]) => {
 const address = (search: string, hash = '') =>
   window.history.replaceState(null, '', `/${search}${hash}`);
 
-beforeEach(() => address('?ads=house'));
+beforeEach(() => {
+  address('?ads=house');
+  // Not as committed: adverts are in books alone.
+  ADS.slots.library.enabled = true;
+});
 afterEach(() => {
+  ADS.slots.library.enabled = false;
   only(...house);
   ADS.books = true;
   address('');
@@ -105,6 +110,7 @@ describe('the advert of the library', () => {
 
   it.each([
     ['a book for children', 6],
+    ['a book for 14 and up', 14],
     ['a book that declares no age', undefined],
   ])('is not there beside %s, not even to ask for a donation', async (_label, young) => {
     app(mixed(young));
@@ -114,7 +120,7 @@ describe('the advert of the library', () => {
   });
 
   it('is not on a page of grown books when a book for children is on another', async () => {
-    const books = Array.from({ length: 12 }, (_, i) => book(`grown-${i + 10}`, 14));
+    const books = Array.from({ length: 12 }, (_, i) => book(`grown-${i + 10}`, 16));
     app(catalogueOf(...books, book('young', 6)));
     await screen.findByRole('heading', { name: 'grown-10' });
 
@@ -125,7 +131,7 @@ describe('the advert of the library', () => {
   it('is made anew at each page, so it does not come to one turned to with no network', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     const { user } = app(
-      catalogueOf(...Array.from({ length: 14 }, (_, i) => book(`b-${i + 10}`, 14))),
+      catalogueOf(...Array.from({ length: 14 }, (_, i) => book(`b-${i + 10}`, 16))),
     );
     await advert();
     online.mockReturnValue(false);
@@ -140,14 +146,22 @@ describe('the advert of the library', () => {
     online.mockRestore();
   });
 
-  it('comes when the reader asks for books for 14 and up, and goes again', async () => {
+  it('is not there for who asks for books for 14 and up: they may be 14', async () => {
     const { user } = app(mixed(6));
     await listed();
 
     await user.selectOptions(age(), '14');
-    await advert();
+    await listed();
 
-    await user.selectOptions(age(), '6');
+    expect(screen.queryByRole('heading', { name: 'young' })).toBeNull();
+    expect(slot()).toBeNull();
+  });
+
+  it('is not there as committed', async () => {
+    ADS.slots.library.enabled = false;
+    app();
+    await listed();
+
     expect(slot()).toBeNull();
   });
 
@@ -183,7 +197,7 @@ describe('the advert of the library', () => {
     expect(slot()).toBeNull();
   });
 
-  it('opens a sponsor apart, tells who listens, and no longer claims there is no advertising', async () => {
+  it('opens a sponsor apart, and tells who listens', async () => {
     const shown = vi.spyOn(advertHooks, 'onAdvertShown');
     const followed = vi.spyOn(advertHooks, 'onAdvertFollowed');
     only({
@@ -197,15 +211,12 @@ describe('the advert of the library', () => {
 
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer sponsored');
-    expect(shown).toHaveBeenCalledWith({ id: 'shop', slot: 'library' });
+    // It is told once it is drawn, which may be a moment after it is there.
+    await vi.waitFor(() => expect(shown).toHaveBeenCalledWith({ id: 'shop', slot: 'library' }));
     expect(followed).not.toHaveBeenCalled();
     link.addEventListener('click', (event) => event.preventDefault());
     await user.click(link);
     expect(followed).toHaveBeenCalledWith({ id: 'shop', slot: 'library' });
-
-    act(() => void (window.location.hash = '#/about'));
-    await waitFor(() => expect(screen.getByRole('main').textContent).toContain('Bivio è gratuito'));
-    expect(screen.getByRole('main').textContent).not.toContain('senza pubblicità');
   });
 });
 
@@ -218,8 +229,7 @@ describe('the advert of an ending', () => {
     const region = await advert();
     const invite = screen.getByRole('region', { name: 'Sostieni Bivio' });
     expect(invite.compareDocumentPosition(region)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(invite.textContent).not.toContain('senza pubblicità');
-    // Not the one just finished, nor the one for 16 and up.
+    // Not the one just finished, nor the one for 18 and up.
     const link = region.querySelector('a') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('#/book/other');
     expect(link.textContent).toBe('other');
@@ -227,11 +237,11 @@ describe('the advert of an ending', () => {
   });
 
   it.each([
-    ['for 12 and up', 12],
+    ['for 14 and up', 14],
     ['that declares no age', undefined],
   ])('is not there after a book %s', async (_label, minAge) => {
     address('?ads=house', '#/book/mine');
-    const { user } = app(catalogueOf(book('mine', minAge), book('other', 14)));
+    const { user } = app(catalogueOf(book('mine', minAge), book('other', 16)));
     await finish(user);
 
     await screen.findByRole('region', { name: 'Sostieni Bivio' });
@@ -248,6 +258,19 @@ describe('the pages of the opinions', () => {
     await screen.findByText('In questa copia le opinioni non ci sono.');
 
     expect(slot()).toBeNull();
+  });
+});
+
+describe('what the app says of itself', () => {
+  it('is the same with adverts and without, and true in both', async () => {
+    for (const search of ['', '?ads=house', '?ads=adsense']) {
+      address(search, '#/about');
+      const { unmount } = app();
+      await screen.findByText(
+        'Bivio è gratuito. Nei libri per bambini e ragazzi non c’è pubblicità.',
+      );
+      unmount();
+    }
   });
 });
 
@@ -301,10 +324,10 @@ describe('a book that waits, on the shelf of its administrator', () => {
   it.each([
     [
       'is not offered by an advert',
-      waiting('other', catalogueOf(book('mine', 14), book('other', 14))),
+      waiting('other', catalogueOf(book('mine', 16), book('other', 16))),
       0,
     ],
-    ['would be, were it published', catalogueOf(book('mine', 14), book('other', 14)), 1],
+    ['would be, were it published', catalogueOf(book('mine', 16), book('other', 16)), 1],
   ])('%s', async (_case, catalogue, adverts) => {
     // Only the books of the shelf can be advertised.
     ADS.house.splice(0);

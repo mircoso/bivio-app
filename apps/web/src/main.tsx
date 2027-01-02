@@ -27,6 +27,7 @@ import { createUpdates } from './pwa/updates';
 import { createOpinions, opinionsEnabled } from './opinions/client';
 import { openIndexedDbStore } from './saves/indexeddb';
 import { createDonation } from './support/donation';
+import { takeWord } from './support/goingOn';
 import './styles.css';
 import { App } from './ui/App';
 
@@ -75,6 +76,9 @@ const openStore = async () => {
   return openIndexedDbStore(database, { onOutdated: updates.replaced });
 };
 
+// Only adverts make the app load its own page.
+const word = __WITH_ADS__ ? takeWord() : null;
+
 const standalone = isStandalone(window);
 // Listened to before anything is drawn: the browser may say early that it can install.
 const install = createInstall({
@@ -85,10 +89,16 @@ const install = createInstall({
 });
 
 const donation = createDonation({ storage: browserKeyValueStore() });
+if (word?.invited) {
+  donation.shown();
+}
 
 const settings = counterSettings(import.meta.env.MODE, window);
 const storage = browserKeyValueStore();
 const preference = createPreference(window, storage);
+if (word?.uncounted) {
+  preference.exclude(true);
+}
 const counter = deferredCounter({
   active: countsOn(settings, window.location.hostname),
   preference,
@@ -97,7 +107,9 @@ const counter = deferredCounter({
       createCounter({ ...settings, window, storage, preference }),
     ),
 });
-counter.visit(standalone);
+if (!word) {
+  counter.visit(standalone);
+}
 window.addEventListener('appinstalled', counter.installed);
 
 // The service of the opinions is on the server the app comes from, under `api/`.
@@ -152,6 +164,7 @@ if (import.meta.env.VITE_BUILD_ID) {
 
 // The page of a book in one language (`build/seo.ts`) starts in it, unless the reader has chosen.
 const { pageLang } = document.documentElement.dataset;
+const first = [word?.language, pageLang].filter((language) => language !== undefined);
 
 createRoot(container).render(
   <StrictMode>
@@ -160,12 +173,13 @@ createRoot(container).render(
       shelf={shelf}
       openStore={openStore}
       newSeed={newSeed}
-      preferredLanguages={pageLang ? [pageLang, ...navigator.languages] : navigator.languages}
+      preferredLanguages={[...first, ...navigator.languages]}
       updates={updates}
       install={install}
       donation={donation}
       counter={counter}
       {...(opinions && { opinions })}
+      {...(word && { arrived: true })}
     />
   </StrictMode>,
 );

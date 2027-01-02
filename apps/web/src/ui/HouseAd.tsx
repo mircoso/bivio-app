@@ -2,28 +2,21 @@
 import { useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bookText, type Listing } from '../books/listing';
-import { advertHooks, type AdSlotName } from '../support/ads';
+import { advertHooks } from '../support/ads';
 import { linkAttributes, type Chosen } from '../support/adRules';
-import { adTexts } from '../support/adTexts';
 import { bookLink } from './route';
-
-const NAMESPACE = 'adverts';
+import { useAdTexts } from './useAdTexts';
 
 export interface HouseAdProps {
   chosen: Chosen<Listing>;
-  slot: AdSlotName;
+  slot: 'library' | 'ending';
 }
 
 export function HouseAd({ chosen, slot }: HouseAdProps) {
   const { i18n } = useTranslation();
   const labelId = useId();
   const textId = useId();
-  if (!i18n.hasResourceBundle('en', NAMESPACE)) {
-    for (const [language, texts] of Object.entries(adTexts())) {
-      i18n.addResourceBundle(language, NAMESPACE, texts);
-    }
-  }
-  const t = i18n.getFixedT(null, NAMESPACE);
+  const t = useAdTexts();
 
   const { id, kind } = chosen;
   useEffect(() => advertHooks.onAdvertShown({ id, slot }), [id, slot]);

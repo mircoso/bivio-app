@@ -196,7 +196,9 @@ All of these are optional: a book without them is shown as books always were.
   band its age falls in. Advice to whoever chooses, never a lock. A book for readers under 10 is
   never followed by the invitation to donate, and its readers are not asked to write an opinion.
   Declare it in every book: without it the book is taken for one for adults, and `story-check`
-  says so with a warning.
+  says so with a warning. Where the adverts are switched on (see "Adverts" in the
+  [README](../README.md#adverts)), 16 or more also puts them in the book: raising the age is switching
+  them on there.
 - `readingMinutes`, from 1 to 6000: one reading from the start to an ending, shown as "About 30
   minutes", or in hours from 90 minutes on. `story-check` estimates it from the walkthroughs (see
   below).

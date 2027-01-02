@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AD_POLICY } from '../build/ads';
 import { problems, renderNotices, type Notice } from '../build/notices';
 import type { BookIndex } from '../src/books/shared';
 import { ADS } from '../src/support/ads';
@@ -251,11 +252,24 @@ describe('the adverts in the production build', () => {
     expect(code.length).toBeGreaterThan(0);
     for (const file of code) {
       const text = readFileSync(file, 'utf8');
-      for (const mark of ['ad-slot', 'ad-label', 'onAdvertShown', 'Pubblicit' + 'à:']) {
+      for (const mark of [
+        ...['ad-slot', 'ad-label', 'ad-unit', 'ad-beside', 'onAdvertShown', 'Pubblicit' + 'à:'],
+        ...['googlesyndication', 'googlefc', 'adsbygoogle', 'AdSense', 'ca-pub-'],
+      ]) {
         expect(text, `${mark} in ${file}`).not.toContain(mark);
       }
     }
     expect(all(output).filter((file) => /HouseAd/.test(file))).toEqual([]);
+  });
+
+  it.runIf(ADS.provider === 'none')('leave the headers as they are written, byte for byte', () => {
+    expect(readFileSync(join(output, '_headers'))).toEqual(
+      readFileSync(join(app, 'public/_headers')),
+    );
+  });
+
+  it.runIf(ADS.provider === 'adsense')('come with the policy that lets them in', () => {
+    expect(readFileSync(join(output, '_headers'), 'utf8')).toContain(AD_POLICY);
   });
 
   it.runIf(ADS.provider === 'house')('draw theirs from a file of its own when switched on', () => {

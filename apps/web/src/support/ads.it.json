@@ -1,14 +1,30 @@
 {
   "label": "Pubblicità",
   "name": "Pubblicità: {{title}}",
-  "book": { "text": "Un altro libro di Bivio, da leggere qui." },
-  "ad": {
-    "donate": { "title": "Offri un caffè", "text": "Aiuta a portare avanti Bivio." }
+  "book": {
+    "text": "Un altro libro di Bivio, da leggere qui."
   },
-  "without": {
-    "about": { "support": "Bivio è gratuito." },
-    "support": {
-      "invite": "Bivio è gratuito. Se il libro ti è piaciuto, un caffè aiuta a portarlo avanti."
+  "ad": {
+    "donate": {
+      "title": "Offri un caffè",
+      "text": "Aiuta a portare avanti Bivio."
     }
+  },
+  "privacy": {
+    "title": "Pubblicità",
+    "where": "Nei libri consigliati da 16 anni in su Bivio mostra annunci di Google AdSense: nella pagina del libro, in alcune delle pagine più lunghe e alla fine. Non ce ne sono negli altri libri, in libreria e nelle altre schermate. Google viene contattato solo quando apri uno di quei libri, o se premi il pulsante qui sotto. Quando passi ad altro la pagina si ricarica, così il suo programma non resta attivo.",
+    "what": "Google e i suoi partner possono usare cookie o tecnologie simili e raccogliere l’indirizzo di rete, identificatori e dati sull’uso degli annunci, anche per personalizzarli. Nei libri consigliati da 16 o 17 anni Bivio chiede a Google annunci non personalizzati, come per gli adolescenti. Bivio non passa loro il tuo nome, le tue scelte o le partite salvate.",
+    "signal": "Se il tuo browser chiede di non essere tracciato («Do Not Track» o «Global Privacy Control») non ci sono annunci e Google non viene contattato.",
+    "refused": "Il tuo browser chiede di non essere tracciato: niente annunci e nessun contatto con Google.",
+    "consent": "Dove la legge lo richiede, prima degli annunci un messaggio di Google chiede il consenso. Il messaggio arriva da Google: il contatto con i suoi server, che vedono il tuo indirizzo di rete, avviene quindi prima della scelta. Puoi cambiare idea quando vuoi: il pulsante riapre quel messaggio e, per farlo, contatta Google.",
+    "review": "Rivedi le scelte sulla pubblicità",
+    "notOpened": "Il messaggio non si è aperto: dove la legge non lo richiede non c’è; altrimenti manca la rete oppure qualcosa blocca Google. Ricarica la pagina e riprova.",
+    "google": "Come Google usa i dati",
+    "settings": "Impostazioni degli annunci di Google"
+  },
+  "away": {
+    "title": "Serve la rete",
+    "text": "Per uscire da questo libro Bivio deve ricaricare la pagina, e ora non c’è connessione. Lo farà da solo appena torna.",
+    "back": "Torna indietro"
   }
 }

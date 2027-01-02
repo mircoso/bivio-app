@@ -4,5 +4,13 @@
   "ending.out": "Outside",
   "door.text": "The door is shut and the night is almost over.",
   "door.open": "Open the door",
+  "door.wait": "Wait a while",
+  "hour-1.text": "It is one o’clock, and sleep does not come.",
+  "hour-2.text": "It is two o’clock.",
+  "hour-3.text": "It is three o’clock: the longest one.",
+  "hour-4.text": "It is four o’clock.",
+  "hour-5.text": "It is five o’clock, and the dark begins to give.",
+  "hour.text": "The room is small and has a single window, over the courtyard. At night the glass gives back the face of whoever looks, and to see out you have to lean your forehead on it and make a shade with your hands.\nThe courtyard is the same as ever: four bins in a row, a bicycle tied to a post, the door across the way with the bulb that somebody has been promising to change for months. Now and then the bulb makes up its mind, stays on for a few minutes and then thinks better of it.\nSomebody is walking on the floor above. The steps go from the kitchen to the bedroom and come back, always the same, as if whoever is walking had forgotten what they were after and hoped to find it on the way.\nOn the table there are a cup, a closed notebook and a clock that is six minutes fast. Nobody has ever put it right: in this house you do the sum every time, and every time it feels as if you had gained a little.\nThe radiator creaks as it cools. It starts at the bottom, one dry knock and then smaller ones, until the noise reaches the top and stops. Afterwards the room seems larger, and a little colder too.\nA car goes by, only one. The light of its lamps comes in at the window, climbs the wall, goes round the crooked picture and leaves on the other side, without having found anything of interest.\nThen the silence is back, the thick one of the hours when everybody sleeps. If you keep still you can hear the fridge, and under the fridge something lower still, which may be the city and may be only the blood in your ears.",
+  "hour.on": "Wait for the next hour",
   "out.text": "You are outside: day is breaking."
 }

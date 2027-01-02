@@ -4,18 +4,129 @@
   "baseLanguage": "it",
   "titleKey": "title",
   "descriptionKey": "description",
-  "audience": { "minAge": 14 },
+  "audience": {
+    "minAge": 16
+  },
   "start": "door",
   "stats": {},
   "items": {},
   "keywords": [],
-  "endings": { "out": { "titleKey": "ending.out" } },
+  "endings": {
+    "out": {
+      "titleKey": "ending.out"
+    }
+  },
   "sections": {
     "door": {
       "type": "choices",
       "textKey": "door.text",
-      "choices": [{ "id": "open", "textKey": "door.open", "to": "out" }]
+      "choices": [
+        {
+          "id": "open",
+          "textKey": "door.open",
+          "to": "out"
+        },
+        {
+          "id": "wait",
+          "textKey": "door.wait",
+          "to": "hour-1"
+        }
+      ]
     },
-    "out": { "type": "ending", "textKey": "out.text", "ending": "out" }
+    "hour-1": {
+      "type": "choices",
+      "body": [
+        {
+          "textKey": "hour-1.text"
+        },
+        {
+          "textKey": "hour.text"
+        }
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "textKey": "hour.on",
+          "to": "hour-2"
+        }
+      ]
+    },
+    "hour-2": {
+      "type": "choices",
+      "body": [
+        {
+          "textKey": "hour-2.text"
+        },
+        {
+          "textKey": "hour.text"
+        }
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "textKey": "hour.on",
+          "to": "hour-3"
+        }
+      ]
+    },
+    "hour-3": {
+      "type": "choices",
+      "body": [
+        {
+          "textKey": "hour-3.text"
+        },
+        {
+          "textKey": "hour.text"
+        }
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "textKey": "hour.on",
+          "to": "hour-4"
+        }
+      ]
+    },
+    "hour-4": {
+      "type": "choices",
+      "body": [
+        {
+          "textKey": "hour-4.text"
+        },
+        {
+          "textKey": "hour.text"
+        }
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "textKey": "hour.on",
+          "to": "hour-5"
+        }
+      ]
+    },
+    "hour-5": {
+      "type": "choices",
+      "body": [
+        {
+          "textKey": "hour-5.text"
+        },
+        {
+          "textKey": "hour.text"
+        }
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "textKey": "door.open",
+          "to": "out"
+        }
+      ]
+    },
+    "out": {
+      "type": "ending",
+      "textKey": "out.text",
+      "ending": "out"
+    }
   }
 }

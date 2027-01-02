@@ -1,14 +1,30 @@
 {
   "label": "Advertisement",
   "name": "Advertisement: {{title}}",
-  "book": { "text": "Another Bivio book, to read here." },
-  "ad": {
-    "donate": { "title": "Offer a coffee", "text": "Help keep Bivio going." }
+  "book": {
+    "text": "Another Bivio book, to read here."
   },
-  "without": {
-    "about": { "support": "Bivio is free." },
-    "support": {
-      "invite": "Bivio is free. If you enjoyed the book, a coffee helps keep it going."
+  "ad": {
+    "donate": {
+      "title": "Offer a coffee",
+      "text": "Help keep Bivio going."
     }
+  },
+  "privacy": {
+    "title": "Advertising",
+    "where": "In books for ages 16 and up Bivio shows adverts by Google AdSense: on the page of the book, in some of its longest pages and at the end. There are none in the other books, in the library or on the other screens. Google is contacted only when you open one of those books, or if you press the button below. When you go elsewhere the page is loaded anew, so that its program does not stay active.",
+    "what": "Google and its partners may use cookies or similar technologies and collect your network address, identifiers and data on how adverts are used, also to personalise them. In books for ages 16 or 17 and up Bivio asks Google for adverts that are not personalised, as for teenagers. Bivio does not pass them your name, your choices or your saved games.",
+    "signal": "If your browser asks not to be tracked (Do Not Track or Global Privacy Control) there are no adverts and Google is not contacted.",
+    "refused": "Your browser asks not to be tracked: no adverts, and no contact with Google.",
+    "consent": "Where the law requires it, a message by Google asks for your consent before any advert. The message comes from Google: its servers, which see your network address, are therefore contacted before you choose. You can change your mind at any time: the button opens that message again and, to do so, contacts Google.",
+    "review": "Review your advertising choices",
+    "notOpened": "The message did not open: where the law does not require it there is none; otherwise there is no network, or something blocks Google. Reload the page and try again.",
+    "google": "How Google uses data",
+    "settings": "Google's advert settings"
+  },
+  "away": {
+    "title": "The network is needed",
+    "text": "To leave this book Bivio has to load the page anew, and there is no connection now. It will do so by itself as soon as it is back.",
+    "back": "Go back"
   }
 }

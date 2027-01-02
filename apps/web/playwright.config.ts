@@ -45,9 +45,14 @@ export function configFor(worker: boolean) {
     use: {
       baseURL: address,
       trace: 'retain-on-failure',
-      // Nothing of a test reaches the real counter of visits, whatever the app does.
+      // Nothing of a test reaches the real counter of visits, nor Google, whatever the app does.
       launchOptions: {
-        args: ['--no-proxy-server', '--host-resolver-rules=MAP *.goatcounter.com ~NOTFOUND'],
+        args: [
+          '--no-proxy-server',
+          `--host-resolver-rules=${['goatcounter.com', 'googlesyndication.com', 'doubleclick.net']
+            .map((host) => `MAP *.${host} ~NOTFOUND`)
+            .join(', ')}`,
+        ],
       },
       // CI installs Playwright's Chromium; on a developer's machine the installed Edge is used.
       ...(process.env.CI ? {} : { channel: 'msedge' }),

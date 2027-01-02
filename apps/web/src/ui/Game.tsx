@@ -1,6 +1,6 @@
 /** A game in progress: the page, what just happened, what can be done and the character sheet. */
 import { splitSounds, textValues, type Action, type GameState } from '@bivio/engine';
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Book, BookText } from '../books/catalogue';
 import type { Snapshot } from '../game/controller';
@@ -9,6 +9,8 @@ import { chartData } from '../game/chart';
 import { dayWords } from '../game/day';
 import { mapOf } from '../game/map';
 import { Actions } from './Actions';
+import { adInPage } from './adPlaces';
+import { AdInText } from './AdUnit';
 import { ChapterEnd, ChapterEndWays } from './ChapterEnd';
 import { ChartPanel } from './ChartPanel';
 import { MapPanel } from './MapPanel';
@@ -38,6 +40,8 @@ export interface GameProps {
   /** From the pause at the end of a chapter: on with the next, or out of the book. */
   onGoOn: () => void;
   onStop: () => void;
+  /** Whether a long page may have an advert, where the book may have any. */
+  adverts?: boolean;
 }
 
 /**
@@ -121,6 +125,9 @@ export function Game(props: GameProps) {
     .text(state)
     .flatMap((key) => text(key, values).split('\n'))
     .filter(Boolean);
+  /** The paragraph an advert stands before. */
+  const adBefore =
+    __WITH_ADS__ && props.adverts && !ended ? adInPage(book, state, paragraphs) : null;
 
   const scene = (
     <Picture
@@ -253,17 +260,20 @@ export function Game(props: GameProps) {
           >
             {opening && <h2 className="chapter">{words(opening.titleKey, values)}</h2>}
             {paragraphs.map((paragraph, index) => (
-              <p key={index}>
-                {splitSounds(paragraph, story.sounds).map((piece, at) =>
-                  piece.size ? (
-                    <span key={at} className="sound" data-size={piece.size}>
-                      {piece.text}
-                    </span>
-                  ) : (
-                    piece.text
-                  ),
-                )}
-              </p>
+              <Fragment key={index}>
+                {__WITH_ADS__ && index === adBefore && <AdInText book={book} />}
+                <p>
+                  {splitSounds(paragraph, story.sounds).map((piece, at) =>
+                    piece.size ? (
+                      <span key={at} className="sound" data-size={piece.size}>
+                        {piece.text}
+                      </span>
+                    ) : (
+                      piece.text
+                    ),
+                  )}
+                </p>
+              </Fragment>
             ))}
           </article>
         )}

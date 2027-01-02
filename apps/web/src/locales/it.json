@@ -303,12 +303,12 @@
     "thirdParty": "L’app porta con sé questi, ciascuno con la propria licenza.",
     "unavailable": "I testi delle licenze non si possono leggere. Ricarica la pagina.",
     "licenseOf": "Licenza di {{name}}",
-    "support": "Bivio è gratuito e senza pubblicità."
+    "support": "Bivio è gratuito. Nei libri per bambini e ragazzi non c’è pubblicità."
   },
   "support": {
     "title": "Sostieni Bivio",
     "link": "Dona",
-    "invite": "Bivio è gratuito e senza pubblicità. Se il libro ti è piaciuto, un caffè aiuta a portarlo avanti.",
+    "invite": "Bivio è gratuito. Se il libro ti è piaciuto, un caffè aiuta a portarlo avanti.",
     "later": "Non ora",
     "never": "Non mostrare più"
   },

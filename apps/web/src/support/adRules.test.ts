@@ -2,13 +2,28 @@
 import { describe, expect, it } from 'vitest';
 import { ADS, type HouseAd } from './ads';
 import { adTexts } from './adTexts';
-import { chooseAd, libraryAge, linkAttributes, slotAllowed, type AdContext } from './adRules';
+import {
+  ageTreatment,
+  chooseAd,
+  libraryAge,
+  linkAttributes,
+  middleOf,
+  providerAt,
+  slotAllowed,
+  type AdContext,
+} from './adRules';
 import { DONATE_URL } from './links';
 
 const book = (id: string, minAge?: number) => ({
   id,
   story: minAge === undefined ? {} : { audience: { minAge } },
 });
+describe('what Google is told of the age', () => {
+  it('is that they are teenagers under 18, and nothing from there on', () => {
+    expect([16, 17, 18, null].map(ageTreatment)).toEqual(['2', '2', undefined, '2']);
+  });
+});
+
 const donation: HouseAd = { id: 'give', titleKey: 't', textKey: 'x', href: DONATE_URL };
 const sponsor: HouseAd = {
   id: 'shop',
@@ -17,9 +32,9 @@ const sponsor: HouseAd = {
   href: 'https://sponsor.example/page',
 };
 
-const books = [book('fable', 6), book('saga', 14), book('crime', 18), book('anyone')];
-const library: AdContext = { slot: 'library', age: 14, books, refused: false };
-const ending: AdContext = { slot: 'ending', age: 14, finished: 'saga', books, refused: false };
+const books = [book('fable', 6), book('saga', 16), book('crime', 18), book('anyone')];
+const library: AdContext = { slot: 'library', age: 16, books, refused: false };
+const ending: AdContext = { slot: 'ending', age: 16, finished: 'saga', books, refused: false };
 
 const only = (...house: HouseAd[]) => ({ books: false, house });
 const ofBooks = { books: true, house: [] };
@@ -28,24 +43,73 @@ const chosen = (ads: { books: boolean; house: HouseAd[] }, context: AdContext) =
 ];
 
 describe('where an advert may be', () => {
-  it('is only where the youngest reader of the context is 14 or older', () => {
-    expect([14, 16, 18].map(slotAllowed)).toEqual([true, true, true]);
+  it('is only where the youngest reader of the context is 16 or older', () => {
+    expect([16, 17, 18].map(slotAllowed)).toEqual([true, true, true]);
     // No age said is everybody, children included.
-    expect([null, 3, 10, 12, 13].map(slotAllowed)).toEqual([false, false, false, false, false]);
+    for (const age of [null, 3, 10, 12, 14, 15]) {
+      expect(slotAllowed(age), String(age)).toBe(false);
+    }
   });
 
-  it('is in the library only when every book listed says it is for 14 and up', () => {
-    expect(libraryAge([book('saga', 14), book('crime', 18)], null)).toBe(14);
+  it('is in the library only when every book listed says it is for 16 and up', () => {
+    expect(libraryAge([book('saga', 16), book('crime', 18)], null)).toBe(16);
     expect(libraryAge([book('crime', 18)], null)).toBe(18);
     expect(libraryAge([book('crime', 18)], 14)).toBe(14);
-    expect(libraryAge([book('saga', 14), book('fable', 6)], null)).toBeNull();
-    expect(libraryAge([book('saga', 14), book('anyone')], null)).toBeNull();
-    expect(libraryAge([], 14)).toBeNull();
+    expect(libraryAge([book('saga', 16), book('fable', 6)], null)).toBeNull();
+    expect(libraryAge([book('saga', 16), book('teens', 14)], null)).toBeNull();
+    expect(libraryAge([book('saga', 16), book('anyone')], null)).toBeNull();
+    expect(libraryAge([], 16)).toBeNull();
   });
 
   it('has nothing chosen for it in a context for children', () => {
-    expect(chooseAd(only(sponsor), { ...ending, age: 12 }, 0)).toBeNull();
+    expect(chooseAd(only(sponsor), { ...ending, age: 14 }, 0)).toBeNull();
     expect(chooseAd(only(donation), { ...library, age: null }, 0)).toBeNull();
+  });
+});
+
+/** Paragraphs of so many words. */
+const page = (...counts: number[]) =>
+  counts.map((count) => Array.from({ length: count }, () => 'parola').join(' '));
+
+describe('the advert in a page that is read', () => {
+  it('needs a page of more words than asked', () => {
+    expect(middleOf(page(125, 125), 250)).toBeNull();
+    expect(middleOf(page(125, 126), 250)).toBe(1);
+    expect(middleOf(page(60, 60), 100)).toBe(1);
+    expect(middleOf([], 0)).toBeNull();
+  });
+
+  it('is between the two paragraphs nearest to the middle of the words', () => {
+    expect(middleOf(page(50, 50, 50, 50, 50, 50), 250)).toBe(3);
+    expect(middleOf(page(200, 40, 40, 40, 40), 250)).toBe(1);
+  });
+
+  it('is never beside the choices, nor above the text', () => {
+    expect(middleOf(page(400), 250)).toBeNull();
+    expect(middleOf(page(350, 50), 250)).toBeNull();
+    expect(middleOf(page(50, 350), 250)).toBeNull();
+    for (const counts of [
+      [300, 90, 10],
+      [10, 90, 300],
+      [101, 99, 100],
+      [20, 400, 20],
+    ]) {
+      const at = middleOf(page(...counts), 250);
+      if (at !== null) {
+        const after = counts.slice(at).reduce((sum, count) => sum + count, 0);
+        expect(after, String(counts)).toBeGreaterThan(250 / 3);
+      }
+    }
+  });
+});
+
+describe("Google's adverts", () => {
+  it('are for the official site alone, and the others for any', () => {
+    expect(providerAt('adsense', 'bivio.mircoso.com')).toBe('adsense');
+    for (const host of ['localhost', 'bivio.mircoso-apps.workers.dev', 'books.example']) {
+      expect(providerAt('adsense', host), host).toBe('none');
+      expect(providerAt('house', host), host).toBe('house');
+    }
   });
 });
 
@@ -63,17 +127,17 @@ describe('which advert is shown', () => {
 
   it('can be any other book of the library, never the one just finished', () => {
     expect(chosen(ofBooks, ending).sort()).toEqual(['anyone', 'fable']);
-    expect(chooseAd({ books: true, house: [] }, { ...ending, books: [book('saga', 14)] }, 0)).toBe(
+    expect(chooseAd({ books: true, house: [] }, { ...ending, books: [book('saga', 16)] }, 0)).toBe(
       null,
     );
   });
 
   it.each([
-    ['after a book for 14 and up', ending],
-    ['in the library filtered from 14', library],
+    ['after a book for 16 and up', ending],
+    ['in the library of readers of 16', library],
     [
       'in the library with no filter',
-      { ...library, age: libraryAge([book('saga', 14), book('crime', 18)], null) },
+      { ...library, age: libraryAge([book('saga', 16), book('crime', 18)], null) },
     ],
   ])('is never of a book for readers older than those there: %s', (_label, context) => {
     expect(chosen(ofBooks, context)).not.toContain('crime');
@@ -129,7 +193,6 @@ const interfaceLanguages = Object.keys(import.meta.glob('../locales/*.json')).ma
 );
 
 describe('the texts of the adverts', () => {
-  // With adverts on, a language without them would go on saying there is no advertising.
   it('are in every language of the interface, with the same keys', () => {
     expect(interfaceLanguages.length).toBeGreaterThan(1);
     expect(Object.keys(adTexts()).sort()).toEqual(interfaceLanguages.sort());
@@ -138,9 +201,6 @@ describe('the texts of the adverts', () => {
         flat(adTexts().en as object).sort(),
       );
     }
-    expect(flat(adTexts().en as object)).toEqual(
-      expect.arrayContaining(['without.about.support', 'without.support.invite']),
-    );
   });
 
   it('cover every advert of the configuration', () => {

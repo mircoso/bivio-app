@@ -8,6 +8,7 @@ import { appendFile, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AD_POLICY } from '../build/ads';
 import { BUILD } from './site';
 
 /**
@@ -88,6 +89,26 @@ export default async function setup() {
   const crowded = await mkdtemp(join(tmpdir(), 'bivio-crowded-'));
   build(crowded, shelf, 'crowded', true);
   process.env.BIVIO_CROWDED_BUILD = crowded;
+  // The policy of a build with the adverts of Google is a header: only behind the worker is it given.
+  const google = await mkdtemp(join(tmpdir(), 'bivio-google-'));
+  const corrected = await mkdtemp(join(tmpdir(), 'bivio-corrected-'));
+  if (process.env.BIVIO_E2E_WORKER === '1') {
+    const asked = process.env.BIVIO_ADS;
+    process.env.BIVIO_ADS = 'adsense';
+    const same = fileURLToPath(new URL('./books', import.meta.url));
+    build(google, same, 'google');
+    // The same again, but for the policy.
+    process.env.BIVIO_AD_POLICY = `${AD_POLICY}; media-src https:`;
+    build(corrected, same, 'google');
+    delete process.env.BIVIO_AD_POLICY;
+    if (asked === undefined) {
+      delete process.env.BIVIO_ADS;
+    } else {
+      process.env.BIVIO_ADS = asked;
+    }
+    process.env.BIVIO_GOOGLE_BUILD = google;
+    process.env.BIVIO_CORRECTED_BUILD = corrected;
+  }
   const clinging = await mkdtemp(join(tmpdir(), 'bivio-clinging-'));
   await cp(BUILD, clinging, { recursive: true });
   await appendFile(join(clinging, 'sw.js'), CLINGING);
@@ -98,6 +119,8 @@ export default async function setup() {
     await rm(books, { recursive: true, force: true });
     await rm(few, { recursive: true, force: true });
     await rm(crowded, { recursive: true, force: true });
+    await rm(google, { recursive: true, force: true });
+    await rm(corrected, { recursive: true, force: true });
     await rm(shelf, { recursive: true, force: true });
   };
 }

@@ -10,7 +10,11 @@ describe('publishing', () => {
     expect(refusal('none', {})).toBeNull();
   });
 
-  it('is refused with adverts switched on, unless it is said that they are meant', () => {
+  it('goes on with the adverts of Google, which the number of their unit switches on', () => {
+    expect(refusal('adsense', {})).toBeNull();
+  });
+
+  it('is refused with the adverts of the house switched on, unless it is said that they are meant', () => {
     expect(refusal('house', {})).toContain('BIVIO_PUBLISH_ADS=yes');
     expect(refusal('house', { BIVIO_PUBLISH_ADS: '1' })).not.toBeNull();
     // The variable of the tests does not publish.

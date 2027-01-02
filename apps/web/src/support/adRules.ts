@@ -1,20 +1,33 @@
 /** Whether an advert may be somewhere, and which. */
 import { ADS, type AdProvider, type AdsConfiguration, type AdSlotName, type HouseAd } from './ads';
+import { createPreference } from '../counter/preference';
 import { DONATE_URL, OUTSIDE } from './links';
 
 /** Under this age there is no advertising. */
-const GROWN = 14;
+const GROWN = 16;
 
-/** The builds for development and tests may be asked to switch adverts on or off: `?ads=house`. */
+/** From this age on a reader is no longer a teenager to Google. */
+const OF_AGE = 18;
+
+const PROVIDERS: readonly AdProvider[] = ['none', 'house', 'adsense'];
+
+/** Google's adverts are for the official site alone. */
+export const providerAt = (provider: AdProvider, hostname: string): AdProvider =>
+  provider === 'adsense' && !ADS.adsense.hosts.includes(hostname) ? 'none' : provider;
+
+/** Development and the builds for tests: no advert in them is a real one. */
+export const trying = () => import.meta.env.DEV || import.meta.env.MODE === 'e2e';
+
+/** Those builds may be asked to switch adverts on or off: `?ads=house`, `?ads=adsense`. */
 export function adProvider(): AdProvider {
-  if (import.meta.env.DEV || import.meta.env.MODE === 'e2e') {
+  if (trying()) {
     const asked = new URLSearchParams(window.location.search).get('ads');
-    if (asked === 'house' || asked === 'none') {
-      return asked;
+    const found = PROVIDERS.find((provider) => provider === asked) ?? __ADS_OF_RUN__;
+    if (found) {
+      return found;
     }
-    return __ADS_OF_RUN__ ?? ADS.provider;
   }
-  return ADS.provider;
+  return providerAt(ADS.provider, window.location.hostname);
 }
 
 /**
@@ -22,6 +35,44 @@ export function adProvider(): AdProvider {
  * children included.
  */
 export const slotAllowed = (age: number | null): boolean => age !== null && age >= GROWN;
+
+/**
+ * The value of `data-tag-for-age-treatment` for an advert in a book for readers of this age: 2 is
+ * for teenagers, and has neither personalised adverts nor remarketing. None from 18 on. See
+ * https://support.google.com/adsense/answer/3248194 for where it goes, and
+ * https://support.google.com/adsense/answer/9007197 for what it does.
+ */
+export const ageTreatment = (age: number | null): '2' | undefined =>
+  age !== null && age >= OF_AGE ? undefined : '2';
+
+/** The browser asks not to be tracked, by the same signs the counter of visits heeds. */
+export const asksNotToBeTracked = () => createPreference(window, null).browserRefuses();
+
+const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+/**
+ * Where an advert goes in a page that is read: before the paragraph of this number, the nearest to
+ * the middle of the words. Null for a page that is not long enough, and for one whose paragraphs
+ * leave no place with a third of its words on each side: what follows keeps it away from the
+ * choices, and what comes before from the tools.
+ */
+export function middleOf(paragraphs: readonly string[], minWords: number): number | null {
+  const counts = paragraphs.map(words);
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  if (total <= minWords) {
+    return null;
+  }
+  let best: { at: number; off: number } | null = null;
+  let before = 0;
+  for (const [index, count] of counts.entries()) {
+    const off = Math.abs(total - 2 * before);
+    if (Math.min(before, total - before) * 3 >= total && (best === null || off < best.off)) {
+      best = { at: index, off };
+    }
+    before += count;
+  }
+  return best?.at ?? null;
+}
 
 export type AdKind = 'book' | 'donation' | 'sponsor';
 

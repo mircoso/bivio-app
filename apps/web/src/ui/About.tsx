@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { version } from '../../package.json';
 import { uiLanguages } from '../i18n';
+import { adProvider } from '../support/adRules';
 import { OUTSIDE, SOURCE_URL } from '../support/links';
+import { AdPrivacy } from './AdPrivacy';
 import { useArrival } from './arrival';
 import { DonateLink } from './Donate';
 import { LanguageSelect, type LanguageProps } from './LanguageSelect';
@@ -78,6 +80,7 @@ export function About({
         {texts && <LicenseText label={t('about.readLicense')} text={texts.license} />}
 
         <Visits />
+        {__WITH_ADS__ && adProvider() === 'adsense' && <AdPrivacy />}
 
         <h2>{t('about.sourceTitle')}</h2>
         <p>

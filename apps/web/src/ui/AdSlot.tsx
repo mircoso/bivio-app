@@ -1,45 +1,23 @@
 /**
- * The place of an advert: decides whether there is one and keeps its room. What is drawn in it is
+ * The place of an advert of the house: decides whether there is one and keeps its room. What is drawn in it is
  * brought apart, and only then.
  */
-import { useEffect, useState, useSyncExternalStore, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import type { Listing } from '../books/listing';
 import { browserKeyValueStore } from '../platform/storage';
-import { ADS, type AdSlotName } from '../support/ads';
+import { ADS } from '../support/ads';
 import { adProvider, chooseAd } from '../support/adRules';
 import { donationRefused } from '../support/donation';
 import type { HouseAdProps } from './HouseAd';
+import { useNetwork } from './useNetwork';
 import './adSlot.css';
-
-const subscribe = (changed: () => void) => {
-  window.addEventListener('online', changed);
-  window.addEventListener('offline', changed);
-  return () => {
-    window.removeEventListener('online', changed);
-    window.removeEventListener('offline', changed);
-  };
-};
-
-/**
- * A screen shown with no network has no place for an advert. One that loses it keeps the room, so
- * that nothing moves under the reader's eyes, and shows nothing in it until it is drawn anew.
- */
-function useNetwork() {
-  const online = useSyncExternalStore(subscribe, () => navigator.onLine);
-  const [arrived] = useState(online);
-  const [lost, setLost] = useState(false);
-  if (!online && !lost) {
-    setLost(true);
-  }
-  return { arrived, lost };
-}
 
 /** Taken once from the clock: the same for the whole of a visit, and nothing kept for it. */
 const visit = () => Math.floor(performance.timeOrigin / 1000);
 
 export interface AdSlotProps {
   /** Which of the two places. */
-  kind: AdSlotName;
+  kind: HouseAdProps['slot'];
   age: number | null;
   finished?: string;
   books: readonly Listing[];

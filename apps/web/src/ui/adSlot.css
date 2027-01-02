@@ -91,3 +91,99 @@
     display: none;
   }
 }
+
+/*
+ * Google's adverts. The room is theirs alone, in pixels as they are, and apart from anything that is
+ * pressed: nobody is to follow one by mistake.
+ */
+
+.ad-unit {
+  margin-block: 2rem 0;
+  padding-block: 0.5rem;
+  border-block: 1px solid var(--rule);
+  text-align: center;
+}
+
+.ad-unit .ad-label {
+  margin: 0 0 0.25rem;
+  color: var(--soft);
+  font-family: var(--sans);
+  font-size: var(--small);
+  line-height: 1.45;
+}
+
+.ad-unit-room {
+  block-size: 100px;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.ad-unit[data-shape='rectangle'] .ad-unit-room {
+  block-size: 250px;
+}
+
+.ad-unit[data-place='page'] {
+  margin-block: 1.5rem 2rem;
+}
+
+/* With the network gone, or nothing to show, the room alone stays. */
+.ad-unit[data-hushed] {
+  visibility: hidden;
+}
+
+/* Its margins are its own: one that comes or goes would move what follows. */
+.ad-beside > :first-child {
+  display: flow-root;
+}
+
+/* What is above an advert that is there keeps its room: see `useHeldRoom`. */
+.ad-beside:has(> .ad-unit) > :first-child {
+  min-block-size: var(--held, 0);
+}
+
+/* As far from what is pressed above it as Google advises for games. */
+.ad-beside > .ad-unit {
+  margin-block-start: 150px;
+}
+
+/*
+ * For a moment after it is drawn nobody can follow an advert: the second tap of a double one, on
+ * what led to the page, would land on it. So it is after the notice of a new version has gone, which
+ * lies over the foot of the page.
+ */
+.ad-unit-room {
+  animation: out-of-reach 1s;
+}
+
+:root:has(.update > .notice) .ad-unit-room {
+  animation: none;
+  pointer-events: none;
+}
+
+@keyframes out-of-reach {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 60rem) {
+  /* The column of the sheet: what is beside the advert keeps the width of a page that is read. */
+  .ad-beside {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) 16rem;
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  /* As wide as the advert, over the edge of the screen's column when that is narrower. */
+  .ad-beside > .ad-unit[data-shape='rectangle'] {
+    inline-size: 300px;
+    /* Away from the controls of the bar, which are above it. */
+    margin-block: 3rem 0;
+  }
+
+  .ad-beside > .ad-unit[data-shape='banner'] {
+    grid-column: 1;
+  }
+}
