@@ -163,12 +163,12 @@ describe('on the page of a book', () => {
 
   it('asks for the unit by its number, in a size that is not for Google to choose', async () => {
     const { slot } = ADS.adsense;
-    ADS.adsense.slot = '6271261119';
+    ADS.adsense.slot = '7323866214';
     try {
       app();
       await start();
       const ins = unit()?.querySelector('ins') as HTMLElement;
-      expect(ins.dataset).toMatchObject({ adSlot: '6271261119', fullWidthResponsive: 'false' });
+      expect(ins.dataset).toMatchObject({ adSlot: '7323866214', fullWidthResponsive: 'false' });
       expect(ins.dataset.adFormat).toBeUndefined();
       const { display, width, maxWidth, height } = ins.style;
       expect([display, width, maxWidth, height]).toEqual([
@@ -417,7 +417,37 @@ describe('leaving a book that has brought the script', () => {
     await start();
     goTo('#/');
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    expect(takeWord()).toEqual({ language: 'it', uncounted: false, invited: false });
+    expect(takeWord()).toEqual({
+      language: 'it',
+      uncounted: false,
+      invited: false,
+      pointed: false,
+    });
+  });
+
+  it('says in it that the invitation to donate has been made', async () => {
+    const user = app();
+    await user.click(await start());
+    await go(user, 'Fine');
+    await screen.findByRole('region', { name: 'Sostieni Bivio' });
+    goTo('#/');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(takeWord()).toMatchObject({ invited: true });
+  });
+
+  it('says in it whether the reader was pointing, or using the keys', async () => {
+    const user = app();
+    await user.pointer({ keys: '[MouseLeft]', target: (await start()).parentElement as Element });
+    goTo('#/');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(takeWord()).toMatchObject({ pointed: true });
+
+    goTo('#/book/grown');
+    await start();
+    await user.keyboard('{Tab}');
+    goTo('#/');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
+    expect(takeWord()).toMatchObject({ pointed: false });
   });
 
   it('with no network to load it from, says so and waits, with the way back', async () => {
@@ -432,6 +462,7 @@ describe('leaving a book that has brought the script', () => {
     goTo('#/');
     const title = await screen.findByRole('heading', { level: 1, name: 'Serve la rete' });
     expect(document.activeElement).toBe(title);
+    expect(document.title).toBe('Serve la rete');
     // Nothing of where the reader was going.
     expect(document.querySelector('.books')).toBeNull();
     expect(reload).not.toHaveBeenCalled();
@@ -440,6 +471,7 @@ describe('leaving a book that has brought the script', () => {
     expect(back.getAttribute('href')).toBe('#/book/grown');
     goTo('#/book/grown');
     await start();
+    expect(document.title).toMatch(/^Per grandi/);
     expect(reload).not.toHaveBeenCalled();
 
     goTo('#/');
@@ -474,6 +506,24 @@ describe('leaving a book that has brought the script', () => {
     expect(added).toHaveLength(1);
     goTo('#/');
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+  });
+
+  it('with no network, does not speak of a book to who leaves the page about the app', async () => {
+    address('?ads=adsense', '#/about');
+    const user = app();
+    await user.click(await screen.findByRole('button', { name: /Rivedi le scelte/ }));
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event('offline')));
+    goTo('#/');
+    await screen.findByRole('heading', { level: 1, name: 'Serve la rete' });
+    expect(document.title).toBe('Serve la rete');
+    expect(screen.getByText(/deve ricaricare la pagina/).textContent).not.toMatch(/libro/);
+    expect(screen.getByRole('link', { name: 'Torna indietro' }).getAttribute('href')).toBe(
+      '#/about',
+    );
+    goTo('#/about');
+    await screen.findByRole('heading', { level: 1, name: 'Informazioni su Bivio' });
+    expect(document.title).toBe('Informazioni su Bivio');
   });
 });
 

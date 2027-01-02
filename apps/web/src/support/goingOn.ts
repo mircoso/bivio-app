@@ -12,6 +12,20 @@ export interface Word {
   uncounted: boolean;
   /** The invitation to donate is not to be made again. */
   invited: boolean;
+  /** The reader was using a mouse or a finger: the focus is not drawn, as in a page that stays. */
+  pointed: boolean;
+}
+
+/** Any script of the page can write there: what is not a whole word is no word at all. */
+function isWord(left: unknown): left is Word {
+  if (typeof left !== 'object' || left === null) {
+    return false;
+  }
+  const { language, uncounted, invited, pointed } = left as Partial<Record<keyof Word, unknown>>;
+  return (
+    typeof language === 'string' &&
+    [uncounted, invited, pointed].every((answer) => typeof answer === 'boolean')
+  );
 }
 
 export const leaveWord = (word: Word) => window.history.replaceState({ [KEY]: word }, '');
@@ -23,5 +37,6 @@ export function takeWord(): Word | null {
     return null;
   }
   window.history.replaceState(null, '');
-  return state[KEY] as Word;
+  const left = state[KEY];
+  return isWord(left) ? left : null;
 }

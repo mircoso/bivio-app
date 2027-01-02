@@ -24,7 +24,7 @@
   },
   "away": {
     "title": "The network is needed",
-    "text": "To leave this book Bivio has to load the page anew, and there is no connection now. It will do so by itself as soon as it is back.",
+    "text": "To go elsewhere Bivio has to load the page anew, and there is no connection now. It will do so by itself as soon as it is back.",
     "back": "Go back"
   }
 }

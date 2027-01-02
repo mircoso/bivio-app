@@ -3,6 +3,11 @@
  * the text; where the column holds few letters, it is taller. Nothing in it moves.
  */
 
+/* A page that the app loaded anew for who was using a mouse or a finger (see AdsApart). */
+[data-pointed] h1:focus-visible {
+  outline: none;
+}
+
 .ad-slot {
   container-type: inline-size;
 }

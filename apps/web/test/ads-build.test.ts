@@ -89,8 +89,8 @@ describe('the number of the advert unit', () => {
   });
 
   it('is digits alone', () => {
-    expect(checkedUnit('6271261119')).toBe('6271261119');
-    for (const wrong of ['ca-pub-5549664777890806', ' 6271261119', '12 34', 'on']) {
+    expect(checkedUnit('7323866214')).toBe('7323866214');
+    for (const wrong of ['ca-pub-5549664777890806', ' 7323866214', '12 34', 'on']) {
       expect(() => checkedUnit(wrong), wrong).toThrow('AD_SLOT');
     }
   });

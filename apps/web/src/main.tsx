@@ -88,6 +88,10 @@ const install = createInstall({
   storage: browserKeyValueStore(),
 });
 
+if (word?.pointed) {
+  document.documentElement.dataset.pointed = '';
+}
+
 const donation = createDonation({ storage: browserKeyValueStore() });
 if (word?.invited) {
   donation.shown();

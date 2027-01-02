@@ -3,7 +3,7 @@
  * it has run, so going anywhere else loads the page anew: a book for children is never read in the
  * same page as it, nor is the library.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { browserWorkers } from '../platform/storage';
 import { adsense } from '../support/adsense';
 import type { Donation } from '../support/donation';
@@ -34,11 +34,16 @@ export interface AdsApartProps {
 function NoWayYet({ from }: { from: string | null }) {
   const t = useAdTexts();
   const title = useArrival(true);
+  const name = t('away.title');
+  // Every screen gives the window its own: the one that comes back does it again.
+  useEffect(() => {
+    document.title = name;
+  }, [name]);
   return (
     <div className="screen">
       <main>
         <h1 ref={title} tabIndex={-1}>
-          {t('away.title')}
+          {name}
         </h1>
         <p>{t('away.text')}</p>
         <p>
@@ -51,9 +56,33 @@ function NoWayYet({ from }: { from: string | null }) {
   );
 }
 
+/**
+ * Whether what the reader did last was with a mouse or a finger. The title of a page that has just
+ * been loaded would be drawn with the focus around it even so: `data-pointed`, which the page sets
+ * as it comes, keeps it from that until a key is pressed.
+ */
+function usePointing() {
+  const pointing = useRef(false);
+  useEffect(() => {
+    const pointed = () => void (pointing.current = true);
+    const typed = () => {
+      pointing.current = false;
+      delete document.documentElement.dataset.pointed;
+    };
+    window.addEventListener('pointerdown', pointed, true);
+    window.addEventListener('keydown', typed, true);
+    return () => {
+      window.removeEventListener('pointerdown', pointed, true);
+      window.removeEventListener('keydown', typed, true);
+    };
+  }, []);
+  return pointing;
+}
+
 export function AdsApart({ screen, settled, language, donation, children }: AdsApartProps) {
   const counter = useCounter();
   const online = useOnline();
+  const pointing = usePointing();
   const [shown, setShown] = useState(screen);
   // The script is only ever asked for by the screen that is shown.
   const leaving = screen !== shown && adsense.alive();
@@ -77,6 +106,7 @@ export function AdsApart({ screen, settled, language, donation, children }: AdsA
           language,
           uncounted: counter.excluded() && !counter.lasting(),
           invited: !donation.due(),
+          pointed: pointing.current,
         });
         adsense.reload();
       }
@@ -87,7 +117,7 @@ export function AdsApart({ screen, settled, language, donation, children }: AdsA
       current = false;
       window.clearTimeout(late);
     };
-  }, [ready, settled, language, donation, counter]);
+  }, [ready, settled, language, donation, counter, pointing]);
 
   if (!leaving) {
     return children;

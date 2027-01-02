@@ -300,6 +300,14 @@ test.describe('the page loaded anew', () => {
     }, COUNTER);
     return asked;
   };
+  const nothingKept = (page: Page) =>
+    page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new DOMException('The operation is insecure.', 'SecurityError');
+        },
+      });
+    });
   const goTo = (page: Page, hash: string) =>
     page.evaluate((to) => void (window.location.hash = to), hash);
   const title = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -336,13 +344,7 @@ test.describe('the page loaded anew', () => {
   });
 
   test('has what was chosen in it, where the browser keeps nothing', async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(window, 'localStorage', {
-        get: () => {
-          throw new DOMException('The operation is insecure.', 'SecurityError');
-        },
-      });
-    });
+    await nothingKept(page);
     await madeUp(page);
     const asked = await counted(page);
     await page.goto(`./${WITH}#/about`);
@@ -360,6 +362,43 @@ test.describe('the page loaded anew', () => {
     expect(asked).toEqual(['/']);
   });
 
+  test('does not ask again for a donation, where the browser keeps nothing', async ({ page }) => {
+    await nothingKept(page);
+    await madeUp(page);
+    await page.goto(`./${WITH}${SHORT}`);
+    await start(page);
+    await press(page, 'Apri la porta');
+    await press(page, 'Non mostrare più');
+    await goTo(page, '#/');
+    await clean(page);
+    await expect(title(page)).toBeFocused();
+
+    await goTo(page, SHORT);
+    await start(page);
+    await press(page, 'Apri la porta');
+    await expect(shown(page)).toHaveCount(1);
+    await expect(page.getByRole('region', { name: 'Sostieni Bivio' })).toHaveCount(0);
+  });
+
+  test('draws the focus on its title for who uses the keys, not for who points', async ({
+    page,
+  }) => {
+    await madeUp(page);
+    const drawn = () => title(page).evaluate((element) => getComputedStyle(element).outlineStyle);
+    const library = page.getByRole('link', { name: 'Libreria' }).first();
+    for (const [leave, outline] of [
+      [() => library.click(), 'none'],
+      [() => library.press('Enter'), 'solid'],
+    ] as const) {
+      await openBook(page, WITH, SHORT);
+      await expect(shown(page)).toHaveCount(1);
+      await leave();
+      await clean(page);
+      await expect(title(page)).toBeFocused();
+      await expect.poll(drawn).toBe(outline);
+    }
+  });
+
   test.describe('with the app not kept on the device', () => {
     test.use({ serviceWorkers: 'block' });
 
@@ -374,6 +413,7 @@ test.describe('the page loaded anew', () => {
       // Its code and its text are at hand: nothing but the script keeps it from being drawn.
       await goTo(page, ABOUT);
       await expect(title(page)).toHaveText('Serve la rete');
+      await expect(page).toHaveTitle('Serve la rete');
       await expect(title(page)).toBeFocused();
       await expect(page.getByRole('button', { name: ui.it.start })).toHaveCount(0);
       await expectAccessible(page, 'no way yet');

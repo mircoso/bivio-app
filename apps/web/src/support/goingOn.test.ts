@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { leaveWord, takeWord } from './goingOn';
+import { leaveWord, takeWord, type Word } from './goingOn';
 
-const word = { language: 'en', uncounted: true, invited: false };
+const word = { language: 'en', uncounted: true, invited: false, pointed: false };
 
 beforeEach(() => window.history.replaceState(null, '', '/#/book/grown'));
 
@@ -22,5 +22,20 @@ describe('the word a page leaves to the one loaded in its place', () => {
       expect(takeWord()).toBeNull();
       expect(window.history.state).toEqual(state);
     }
+  });
+
+  it.each([
+    ['a number', 5],
+    ['nothing', null],
+    ['an empty one', {}],
+    ['a language that is a number', { ...word, language: 5 }],
+    ['a language that is an object', { ...word, language: { code: 'en' } }],
+    ['a number for a yes', { ...word, invited: 1 }],
+    ['a text for a yes', { ...word, uncounted: 'x' }],
+    ['nothing for a no', { ...word, pointed: undefined }],
+  ])('that is not one is taken away, and not believed: %s', (_name, made) => {
+    leaveWord(made as Word);
+    expect(takeWord()).toBeNull();
+    expect(window.history.state).toBeNull();
   });
 });
