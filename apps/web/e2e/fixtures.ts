@@ -214,11 +214,18 @@ export const keepDiscoveries = (page: Page) =>
 /** A question hears no pointer at first: a test waits, as who reads it does, before answering. */
 export const readTheQuestion = (page: Page) => page.waitForTimeout(400);
 
-/** Presses Tab until the control has the focus, as a reader without a pointer would. */
-export async function tabTo(page: Page, control: Locator): Promise<void> {
+/**
+ * Presses Tab until the control has the focus, as a reader without a pointer would; `Shift+Tab` for
+ * one that is before, where going on would pass through a list as long as the books are many.
+ */
+export async function tabTo(
+  page: Page,
+  control: Locator,
+  key: 'Tab' | 'Shift+Tab' = 'Tab',
+): Promise<void> {
   await expect(control).toBeVisible();
   for (let presses = 0; presses < 40; presses += 1) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(key);
     if (await control.evaluate((element) => element === document.activeElement)) {
       // Where the focus is must be seen.
       await expect(control).not.toHaveCSS('outline-style', 'none');

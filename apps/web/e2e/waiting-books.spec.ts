@@ -2,6 +2,9 @@
  * The books that wait, behind the worker and in a browser: read by their administrator, published
  * from the moderation page, seen by the others and withdrawn. Each test has a server and a database
  * of its own: what is published here changes the library of nobody else.
+ *
+ * The site has the books of the tests alone, besides those that wait: one page of the library holds
+ * them all, however many real ones there are, so that a book not found is a book not listed.
  */
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import {
@@ -18,12 +21,13 @@ import { startSite, type Site } from './site';
 /** In `awaiting/`: one that passes the checks of a book, and one that does not. */
 const DRAFT = { id: 'cellar-door', title: 'La porta della cantina' };
 const ROUGH = { id: 'loose-thread', title: 'Il filo sciolto' };
-/** One of the app, in `books/`. */
+/** Two of the app, in `books/`. */
 const STORY = { id: 'short-night', title: 'La notte breve' };
+const OTHER = { title: 'Il giro del borgo' };
 
 const test = base.extend<{ site: Site; reader: Page }>({
   site: async ({ context }, use) => {
-    const site = await startSite('/');
+    const site = await startSite('/', process.env.BIVIO_FEW_BUILD);
     await use(site);
     // First who may still be asking it for something.
     await Promise.all(context.pages().map((page) => page.close()));
@@ -191,13 +195,13 @@ test('a book of the app is withdrawn for everyone, never to be seen again at the
   await expect(managed(author, STORY.title).getByRole('status')).toContainText('Ritirato');
 
   await reader.reload();
-  await expect(entry(reader, 'La notte della serra')).toBeVisible();
+  await expect(entry(reader, OTHER.title)).toBeVisible();
   await expect(entry(reader, STORY.title)).toHaveCount(0);
 
   // From now on it is known before anything is drawn: the server is not there to say it.
   site.down(true);
   await reader.reload();
-  await expect(entry(reader, 'La notte della serra')).toBeVisible();
+  await expect(entry(reader, OTHER.title)).toBeVisible();
   expect(await entry(reader, STORY.title).count()).toBe(0);
   site.down(false);
   expect((await reader.request.get(`${site.address}api/books/${STORY.id}/reviews`)).status()).toBe(

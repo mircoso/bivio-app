@@ -358,7 +358,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Enter');
       await expect(outcome(page, name)).toBeFocused();
       await expectAccessible(page, 'what became of an entry');
-      await tabTo(page, refresh(page));
+      // Back to it: forward lie all the books, however many.
+      await tabTo(page, refresh(page), 'Shift+Tab');
       await page.keyboard.press('Enter');
       await expect(page.getByRole('heading', { name: 'In attesa' })).toBeVisible();
       await expect(page.getByText(name)).toHaveCount(0);

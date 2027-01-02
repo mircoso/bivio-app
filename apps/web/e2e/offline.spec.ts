@@ -102,7 +102,7 @@ test.describe('without a connection', () => {
     await context.setOffline(true);
     await page.reload();
 
-    // The library, then the page of every book in it, however many they are.
+    // The library, then the page of every book on its first page.
     await expect(links.first()).toBeVisible();
     for (const cover of await page.getByRole('listitem').locator('img').all()) {
       await expectDrawn(cover);
