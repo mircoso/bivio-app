@@ -4,8 +4,9 @@
  *
  *   node apps/web/scripts/moderate.ts <command> [id …] [--remote]
  *
- * It works on the local database unless `--remote` is given. It runs `wrangler d1 execute`; the
- * only values put into a query are the ids, read as positive whole numbers.
+ * It works on the local test database unless `--remote` is given, and says each time which one it was.
+ * It runs `wrangler d1 execute`; the only values put into a query are the ids, read as positive whole
+ * numbers.
  */
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ import {
   type Listed,
 } from '../worker/moderation-rules.ts';
 import { nameNotes } from '../worker/names.ts';
+import { stopIfHeld, tell } from './which-database.ts';
 import { wrangler } from './wrangler.ts';
 
 const USAGE = `Usage: node apps/web/scripts/moderate.ts <command> [id ...] [--remote]
@@ -30,12 +32,13 @@ const USAGE = `Usage: node apps/web/scripts/moderate.ts <command> [id ...] [--re
                         post, its replies
   spoiler <id ...>      mark as giving the story away (--off takes the mark back)
 
-It works on the local database; --remote works on the published one (wrangler login first).`;
+It works on the local test database; --remote works on the live site (wrangler login first). With npm,
+two dashes go before what it is given: npm run opinions:remove -- 12 --remote`;
 
-type Command = 'pending' | Action;
+type Order = 'pending' | Action;
 
 export interface Asked {
-  command: Command;
+  command: Order;
   ids: number[];
   remote: boolean;
   off: boolean;
@@ -78,7 +81,7 @@ export function readArguments(args: readonly string[]): Asked | null {
     return null;
   }
   return {
-    command: command as Command,
+    command: command as Order,
     ids,
     remote: asked.remote,
     off: asked.off,
@@ -176,18 +179,32 @@ async function moderate(asked: Asked): Promise<string> {
   ].join('\n');
 }
 
+/** The options of a command: of another's, kept by npm or set in its configuration, nothing is made. */
+const optionsOf = (command: string, ids: readonly string[]) => [
+  'remote',
+  ...(command === 'spoiler' ? ['off'] : []),
+  ...(command === 'reject' && !ids.some((word) => /^\d/.test(word)) ? ['all'] : []),
+];
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const asked = readArguments(process.argv.slice(2));
+  const [command = '', ...rest] = process.argv.slice(2);
+  // First: without what npm has kept it may not be understood, or be understood for something else.
+  stopIfHeld(`opinions:${command}`, rest, optionsOf(command, rest));
+  const asked = readArguments([command, ...rest]);
   if (!asked) {
     console.error(USAGE);
     process.exit(2);
   }
-  moderate(asked).then(
-    (said) => console.log(`${asked.remote ? 'Published' : 'Local'} database.\n${said}`),
-    (error: unknown) => {
-      const { stderr, stdout, message } = error as Record<'stderr' | 'stdout' | 'message', string>;
-      console.error(stderr || stdout || message);
-      process.exit(1);
+  void tell(
+    {
+      script: `opinions:${command}`,
+      args: rest,
+      remote: asked.remote,
+      reads: command === 'pending',
+      ...(asked.ids.length > 0 && {
+        note: 'The ids of the live site are its own: the same one may be of something else there.',
+      }),
     },
+    moderate(asked),
   );
 }

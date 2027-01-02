@@ -49,8 +49,21 @@ const reviews = (book = BOOK, query = '') =>
   read<ReviewsPage>(`/api/books/${book}/reviews${query}`);
 const posts = (book = BOOK, query = '') => read<PostsPage>(`/api/books/${book}/posts${query}`);
 
-const review = { kind: 'review', stars: 4, text: 'Bello.', name: 'Ada', language: 'it' };
-const post = { kind: 'post', text: 'Chi ha trovato il segreto?', name: 'Ada', language: 'it' };
+const review = {
+  kind: 'review',
+  stars: 4,
+  text: 'Bello.',
+  name: 'Ada',
+  language: 'it',
+  adult: true,
+};
+const post = {
+  kind: 'post',
+  text: 'Chi ha trovato il segreto?',
+  name: 'Ada',
+  language: 'it',
+  adult: true,
+};
 
 interface Sent {
   book?: string;
@@ -149,6 +162,17 @@ describe('a submission', () => {
       },
     ]);
     expect(await reviews()).toEqual({ rating: null, items: [], next: null, paused: false });
+  });
+
+  // A declaration, not a check: asked of every request, whatever page or program sends it.
+  it.each([
+    ['nothing of it', undefined],
+    ['that it is not so', false],
+  ])('is refused when it says %s about being of age', async (_case, adult) => {
+    for (const body of [review, post]) {
+      await refused(await send({ ...body, adult }), 403, 'adult');
+    }
+    expect(rows()).toEqual([]);
   });
 
   it('keeps nothing of where it came from', async () => {

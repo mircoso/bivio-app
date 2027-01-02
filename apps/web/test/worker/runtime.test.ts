@@ -118,7 +118,14 @@ describe('the files, behind the worker', () => {
 
 describe('the service, in the runtime', () => {
   it('takes a review, shows it once approved, with the average', async () => {
-    const review = { kind: 'review', stars: 5, text: 'Sehr gut', name: 'Zoë', language: 'de' };
+    const review = {
+      kind: 'review',
+      stars: 5,
+      text: 'Sehr gut',
+      name: 'Zoë',
+      language: 'de',
+      adult: true,
+    };
 
     const sent = await send(review, source());
 
@@ -136,7 +143,7 @@ describe('the service, in the runtime', () => {
   });
 
   it('takes a post, and a reply once the post is approved', async () => {
-    const post = { kind: 'post', text: 'Domanda', name: 'Ada', language: 'it' };
+    const post = { kind: 'post', text: 'Domanda', name: 'Ada', language: 'it', adult: true };
     await send(post, source());
     const id = (await rows()).at(-1)?.id as number;
     const reply = { ...post, kind: 'reply', parent: id, text: 'Risposta' };
@@ -154,7 +161,7 @@ describe('the service, in the runtime', () => {
   it.each<[string, unknown, Record<string, string>, number]>([
     [
       'a text too long',
-      { kind: 'post', text: 'a'.repeat(1001), name: 'A', language: 'it' },
+      { kind: 'post', text: 'a'.repeat(1001), name: 'A', language: 'it', adult: true },
       {},
       400,
     ],
@@ -173,9 +180,9 @@ describe('the service, in the runtime', () => {
   it('keeps markup and the marks of a query as the text they are', async () => {
     const text = "<img src=x onerror=alert(1)> '); DROP TABLE opinions; --";
 
-    expect((await send({ kind: 'post', text, name: 'A', language: 'en' }, source())).status).toBe(
-      202,
-    );
+    expect(
+      (await send({ kind: 'post', text, name: 'A', language: 'en', adult: true }, source())).status,
+    ).toBe(202);
 
     expect((await rows()).at(-1)).toMatchObject({ text, status: 'pending' });
   });
@@ -184,13 +191,13 @@ describe('the service, in the runtime', () => {
     'knows no book %s',
     async (book) => {
       expect((await ask(`/api/books/${book}/reviews`)).status).toBe(404);
-      const post = { kind: 'post', text: 'x', name: 'A', language: 'it' };
+      const post = { kind: 'post', text: 'x', name: 'A', language: 'it', adult: true };
       expect((await send(post, source(), book)).status).toBe(404);
     },
   );
 
   it('takes nothing for a book for young children', async () => {
-    const post = { kind: 'post', text: 'x', name: 'A', language: 'it' };
+    const post = { kind: 'post', text: 'x', name: 'A', language: 'it', adult: true };
 
     expect((await send(post, source(), 'for-the-small')).status).toBe(403);
     expect((await ask('/api/books/for-the-small/reviews')).status).toBe(200);
@@ -200,7 +207,7 @@ describe('the service, in the runtime', () => {
     const from = source();
     const statuses = [];
     for (let index = 0; index < 8; index += 1) {
-      const post = { kind: 'post', text: `n${index}`, name: 'A', language: 'it' };
+      const post = { kind: 'post', text: `n${index}`, name: 'A', language: 'it', adult: true };
       statuses.push((await send(post, from)).status);
     }
 
@@ -211,7 +218,7 @@ describe('the service, in the runtime', () => {
     const answers = await Promise.all(
       Array.from({ length: 200 }, (_, index) =>
         send(
-          { kind: 'post', text: `insieme ${index}`, name: 'A', language: 'it' },
+          { kind: 'post', text: `insieme ${index}`, name: 'A', language: 'it', adult: true },
           { 'cf-connecting-ip': `203.0.113.${index}` },
         ),
       ),

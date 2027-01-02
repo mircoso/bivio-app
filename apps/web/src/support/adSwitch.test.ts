@@ -137,6 +137,20 @@ describe('a switch that is turned', () => {
     expect(adSwitch.state()).toBe('unknown');
   });
 
+  it('is heard of in time even where the clock of the device is put back', async () => {
+    watch();
+    await pass(0);
+    says({ adverts: 'off' });
+    vi.setSystemTime(Date.now() - 3_600_000);
+    // What was said is from a time to come: it holds no longer.
+    expect(adSwitch.state()).toBe('unknown');
+    await pass(50);
+    expect(adSwitch.state()).toBe('off');
+    expect(asked).toHaveBeenCalledTimes(2);
+    await pass(50);
+    expect(asked).toHaveBeenCalledTimes(3);
+  });
+
   it.each<[string, () => void, () => void]>([
     [
       'with no network',

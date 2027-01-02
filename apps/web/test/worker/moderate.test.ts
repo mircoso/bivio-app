@@ -25,10 +25,17 @@ const sql = (command: string) =>
       (JSON.parse(output.slice(output.indexOf('['))) as { results: unknown[] }[])[0]?.results,
   );
 
-const moderate = async (...args: string[]) => {
-  const { stdout } = await run(process.execPath, [script, ...args, '--persist-to', state]);
-  return stdout;
-};
+const started = (args: string[], env = {}) =>
+  run(process.execPath, [script, ...args, '--persist-to', state], {
+    env: {
+      ...process.env,
+      npm_config_remote: '',
+      npm_config_offline: '',
+      npm_config_all: '',
+      ...env,
+    },
+  });
+const moderate = async (...args: string[]) => (await started(args)).stdout;
 
 const all = () => sql('SELECT id, status, text, name, spoiler FROM opinions ORDER BY id');
 
@@ -131,6 +138,83 @@ describe('moderating', () => {
       stderr: expect.stringContaining('Usage:'),
     });
   }, 30_000);
+});
+
+describe('which database it was', () => {
+  const add = (id: number) =>
+    sql(
+      `INSERT INTO opinions (id, book_id, kind, text, name, language, created_at)
+       VALUES (${id}, 'glasshouse-night', 'post', 'Testo', 'Cy', 'it', '2026-12-30T10:00:00.000Z')`,
+    );
+
+  it('is said before anything else, with the command for the site after', async () => {
+    await add(51);
+    const listed = await moderate('pending');
+    expect(listed).toMatch(/^LOCAL TEST DATABASE: this is NOT the live site\.\n#51 /);
+    expect(listed).toMatch(/\nFor the live site: npm run opinions:pending -- --remote\n$/);
+
+    const approved = await moderate('approve', '51');
+    expect(approved).toMatch(
+      /^LOCAL TEST DATABASE: the live site has NOT changed\.\nApproved: #51\.\n/,
+    );
+    expect(approved).toContain('npm run opinions:approve -- 51 --remote');
+    // The same number may be of something else there.
+    expect(approved).toContain('ids of the live site are its own');
+    expect(listed).not.toContain('are its own');
+    await moderate('remove', '51');
+  }, 60_000);
+
+  it('is said of a failure too', async () => {
+    const empty = await mkdtemp(join(tmpdir(), 'bivio-moderate-none-'));
+    try {
+      await expect(
+        run(process.execPath, [script, 'remove', '1', '--persist-to', empty]),
+      ).rejects.toMatchObject({
+        code: 1,
+        stderr: expect.stringMatching(
+          /^LOCAL TEST DATABASE: the live site has NOT changed\. The command has failed\.\n[^]*no such table/,
+        ),
+      });
+    } finally {
+      await rm(empty, { recursive: true, force: true, maxRetries: 5 });
+    }
+  }, 60_000);
+
+  it.each<[string, string[], Record<string, string>, string]>([
+    ['--remote', ['remove', '52'], { npm_config_remote: 'true' }, 'remove -- 52 --remote'],
+    [
+      '--off and --remote',
+      ['spoiler', '52'],
+      { npm_config_remote: 'true', npm_config_offline: 'true' },
+      'spoiler -- 52 --off --remote',
+    ],
+    [
+      '--all and --remote',
+      ['reject'],
+      { npm_config_remote: 'true', npm_config_all: 'true' },
+      'reject -- --all --remote',
+    ],
+  ])('nothing is done when npm has kept %s for itself', async (_name, args, env, right) => {
+    const held = await started(args, env).catch((error: unknown) => error);
+    expect(held).toMatchObject({ code: 2, stdout: '' });
+    const { stderr } = held as { stderr: string };
+    expect(stderr).toMatch(/^NOTHING HAS BEEN DONE/);
+    expect(stderr).toContain('the live site has NOT changed');
+    expect(stderr).toContain(`npm run opinions:${right}\n`);
+  });
+
+  it('nor when it has kept --off alone, which would do the opposite', async () => {
+    await add(53);
+    await moderate('spoiler', '53');
+    await expect(started(['spoiler', '53'], { npm_config_offline: 'true' })).rejects.toMatchObject({
+      code: 2,
+      stderr: expect.stringContaining('npm run opinions:spoiler -- 53 --off\n'),
+    });
+    // An option that the command does not have is no reason to stop.
+    await expect(
+      started(['remove', '53'], { npm_config_offline: 'true', npm_config_all: 'true' }),
+    ).resolves.toMatchObject({ stdout: expect.stringContaining('Removed and erased: #53.') });
+  }, 60_000);
 });
 
 describe('moderating many, and what hangs from a post', () => {

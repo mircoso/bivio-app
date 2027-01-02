@@ -234,6 +234,10 @@ export function createApi({ now, books }: { now: () => number; books: Pick<Books
     if (sent.extra) {
       return received();
     }
+    // A declaration of who writes, not a check. It is not kept.
+    if (sent.adult !== true) {
+      return refuse(403, 'adult');
+    }
     if (!latinName(sent.name)) {
       return refuse(400, 'letters');
     }

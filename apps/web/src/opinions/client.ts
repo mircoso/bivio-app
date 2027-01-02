@@ -18,6 +18,7 @@ export type Sent =
   | 'name'
   | 'letters'
   | 'parent'
+  | 'adult'
   | 'offline'
   | 'failed';
 
@@ -31,6 +32,12 @@ export interface Opinions {
   posts: (book: string, before?: number) => Promise<PostsPage>;
   /** Never rejects. */
   send: (book: string, submission: Submission) => Promise<Sent>;
+  /**
+   * Whether the reader has said to be of age. Kept in memory alone, until the page is closed or
+   * loaded anew: nothing is written on the device.
+   */
+  isAdult: () => boolean;
+  declareAdult: () => void;
 }
 
 export interface OpinionsEnvironment {
@@ -49,6 +56,7 @@ const REFUSALS: readonly Sent[] = [
   'busy',
   'paused',
   'closed',
+  'adult',
   'name',
   'letters',
   'parent',
@@ -60,6 +68,7 @@ export function createOpinions({
   online = () => navigator.onLine,
 }: OpinionsEnvironment): Opinions {
   let known: Record<string, Rating> | null = null;
+  let adult = false;
   let asking: Promise<Record<string, Rating>> | null = null;
 
   const request = (path: string, init: RequestInit = {}) =>
@@ -116,6 +125,10 @@ export function createOpinions({
       return asking;
     },
     knownRatings: () => known,
+    isAdult: () => adult,
+    declareAdult: () => {
+      adult = true;
+    },
     reviews: (book, before) => list<ReviewsPage>(book, 'reviews', before),
     posts: (book, before) => list<PostsPage>(book, 'posts', before),
     async send(book, submission) {

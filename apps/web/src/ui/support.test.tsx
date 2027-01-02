@@ -62,6 +62,15 @@ describe('the page about the app', () => {
     expect(screen.getByRole('link', { name: 'Libreria' }).getAttribute('href')).toBe('#/');
   });
 
+  // Only a copy with opinions speaks of who writes them.
+  it('says nothing of who writes the opinions where there are none', async () => {
+    window.location.hash = '#/about';
+    app();
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('main').textContent).not.toContain('almeno 18 anni');
+  });
+
   it('leads to the privacy page of its language', async () => {
     window.location.hash = '#/about';
     const { user } = app();

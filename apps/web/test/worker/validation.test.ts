@@ -22,6 +22,14 @@ const taken = (value: unknown) => {
 };
 
 describe('a submission', () => {
+  it('may say that its writer is of age, as a yes or a no and nothing else', () => {
+    expect(taken({ ...post, adult: true })).toMatchObject({ adult: true });
+    expect(taken({ ...post, adult: false })).toMatchObject({ adult: false });
+    for (const adult of ['yes', 1, null]) {
+      expect(readSubmission({ ...post, adult })).toBeNull();
+    }
+  });
+
   it('is a review with its stars, a post, or a reply to one', () => {
     expect(taken(review)).toEqual(review);
     expect(taken(post)).toEqual({ ...post, spoiler: false });

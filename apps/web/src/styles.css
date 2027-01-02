@@ -1781,7 +1781,8 @@ dialog.drawer {
   overflow-wrap: anywhere;
 }
 
-.opinion-form {
+.opinion-form,
+.opinions-page .adult {
   margin-block: 0.75rem;
 }
 

@@ -11,6 +11,7 @@ import type { Opinions } from '../opinions/client';
 import type { Kind, Opinion, Submission } from '../opinions/contract';
 import { useArrival } from './arrival';
 import { Average } from './BookRating';
+import { AdultQuestion } from './AdultQuestion';
 import { OpinionForm } from './OpinionForm';
 import { useOnline, useOpinions } from './opinions-context';
 import { bookLink } from './route';
@@ -167,6 +168,9 @@ function Lists({
   );
 
   const [writing, setWriting] = useState<Writing | null>(null);
+  const [adult, setAdult] = useState(opinions.isAdult);
+  /** How many times a button to write has been pressed: each time the question is asked anew. */
+  const [presses, setPresses] = useState(0);
   const [received, setReceived] = useState(false);
   /** The button the form was opened with, to go back to when it is given up. */
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -186,6 +190,11 @@ function Lists({
     return <p className="notice">{t('opinions.offline')}</p>;
   }
 
+  const giveUp = () => {
+    setWriting(null);
+    opener.current?.focus();
+  };
+
   /** The button that opens a form, and the form under it. */
   const write = (label: string, what: Writing, name?: string) => {
     if (!writable) {
@@ -203,11 +212,24 @@ function Lists({
             opener.current = event.currentTarget;
             setReceived(false);
             setWriting(what);
+            setPresses((before) => before + 1);
           }}
         >
           {label}
         </button>
-        {open && (
+        {open && !adult && (
+          <AdultQuestion
+            // A no is not kept, not even for the same button.
+            key={presses}
+            back={bookLink(book)}
+            onYes={() => {
+              opinions.declareAdult();
+              setAdult(true);
+            }}
+            onClose={giveUp}
+          />
+        )}
+        {open && adult && (
           <OpinionForm
             {...what}
             language={i18n.language}
@@ -216,10 +238,7 @@ function Lists({
               setWriting(null);
               setReceived(true);
             }}
-            onCancel={() => {
-              setWriting(null);
-              opener.current?.focus();
-            }}
+            onCancel={giveUp}
           />
         )}
       </>

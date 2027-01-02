@@ -190,6 +190,13 @@ its endings: reviews, from one to five stars with a short text, and a discussion
 replies. There are no accounts and no e-mail addresses. The library and the page of a book show the
 average of the stars.
 
+**Only grown-ups write.** Before a form the app asks "Are you 18 or over?". A no is answered kindly,
+with the way back to the book, and is not remembered; a yes is kept in memory until the page is closed
+or loaded anew, never on the device. What is sent says so (`adult: true`), and the server takes nothing
+without it (403 `adult`); the database does not keep it. It is the reader's own word, not a check.
+Reading the opinions and the averages is open to everyone. An app not yet updated cannot send until it
+is.
+
 A book for young children (`audience.minAge` below 10, the age under which nothing is asked for money
 either) is different: no ending leads to its opinions, their page is read-only and addressed to the
 parents, and the server refuses what is sent for it. The build says which books those are, in a list
@@ -381,7 +388,9 @@ server would treat it as the first.
 #### The commands
 
 They work on the database with the author's own Cloudflare login (`npx wrangler login`, once): on the
-local one unless `--remote` is given.
+local test one unless `--remote` is given. The answer begins with the one it is about: `LIVE SITE`, or
+`LOCAL TEST DATABASE`, which leaves the site as it was. The two dashes matter: without them npm keeps
+`--remote`, `--off` and `--all` for itself, and the command stops with an error and does nothing.
 
 ```sh
 npm run opinions:pending -- --remote            # what waits, with its ids (100 at a time)
@@ -464,8 +473,8 @@ Writing starts paused (`"SUBMISSIONS_PAUSED": "yes"` in `wrangler.jsonc`) and is
 2. Write the id it prints in `wrangler.jsonc`, check that writing is paused there, commit on a branch,
    and wait for green checks in GitHub, the end-to-end tests against the Worker included.
 3. From that commit: `npx wrangler d1 migrations apply bivio --remote`, then
-   `npm run opinions:pending -- --remote` from the root must say `Nothing is waiting.` Without the
-   migrations everything under `/api/` answers 500: the books work, the opinions do not.
+   `npm run opinions:pending -- --remote` from the root must say `LIVE SITE` and `Nothing is waiting.`
+   Without the migrations everything under `/api/` answers 500: the books work, the opinions do not.
 4. Merge into `main` and wait for green checks.
 5. Note the version online (`npx wrangler deployments list`), then `npm run deploy` from `main`. The
    opinions can be read (there are none yet) and nothing can be written. The counter of visits starts
@@ -627,8 +636,9 @@ carries nothing of advertising, asks nothing of Google and has the same headers 
 two kinds: those of Google AdSense, which a number switches on, and those of the house.
 
 **Who may see them.** Only readers of a book that says it is for adults (`audience.minAge` 18), and that
-is not a picture book, so that no advert concerns a minor. A book that declares no age is for everybody, so it has none. Nor has the library, the opinions,
-the maps, the saves or the page about the app. **With no network** a screen has no place for an
+is not a picture book: adverts are only in the books meant for adults. The app does not check the age of
+who reads. A book that declares no age is for everybody, so it has none. Nor has the library, the
+opinions, the maps, the saves or the page about the app. **With no network** a screen has no place for an
 advert; one already shown keeps the room, empty. **With Do Not Track or Global Privacy Control** in the
 browser there are none of Google, which is not even contacted.
 
@@ -665,7 +675,7 @@ not move when the invitation above it is closed, and cannot be followed in its f
    with the same script, and must be there before the first advert.
 3. Leave automatic adverts off for the address of the app, and the option to optimise existing adverts.
 4. Apply the migrations of the database (`npx wrangler d1 migrations apply bivio --remote`, from
-   `apps/web`): `npm run ads:status -- --remote` must say that the adverts are on.
+   `apps/web`): `npm run ads:status -- --remote` must say `LIVE SITE`, and that the adverts are on.
 5. Make one _display_ unit and write its number in `AD_SLOT`, digits alone. Build and publish.
 
 That number does the rest: the pages of the app get a `Content-Security-Policy`
@@ -686,8 +696,8 @@ npm run ads:off    -- --remote   # off, in about a minute
 npm run ads:on     -- --remote   # on again
 ```
 
-They use the author's own Cloudflare login, as [those of the opinions](#the-commands) do, and work on the
-local database without `--remote`; no address of the server changes it. The migration that makes the
+They use the author's own Cloudflare login, and say which database they have worked on, as
+[those of the opinions](#the-commands) do: only `LIVE SITE` is the site. No address of the server changes it. The migration that makes the
 table leaves it on. The app asks only where there would be an advert, sends nothing of the reader, and
 asks again every 45 seconds while one may be seen. Without a plain yes within five seconds there are no
 adverts and no script of Google: so it is with no table yet, or past the daily limits of the plan. An

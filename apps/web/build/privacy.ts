@@ -164,6 +164,7 @@ export function privacyHtml(
 
     ...ofOpinions(
       heading(opinions.title as string),
+      paragraph(opinions.adults as string),
       own('form'),
       paragraph(opinions.notice as string),
       own('opinionsBasis'),

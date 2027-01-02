@@ -43,6 +43,8 @@ export function OpinionForm({ kind, parent, language, send, onSent, onCancel }: 
       extra: value('extra'),
       ...(kind === 'review' && { stars: Number(value('stars')) }),
       ...(parent !== undefined && { parent }),
+      // The form is there only after a yes to the question.
+      adult: true,
     };
     // The fields are required, but spaces alone would pass.
     if (!submission.text.trim() || !submission.name.trim() || submission.stars === 0) {

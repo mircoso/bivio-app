@@ -217,7 +217,9 @@ words around them.
 A page of its own, reached from the page of a book and from its endings, never in the way of the
 reading. What is kept, that it is read before it appears and that nothing personal should be written
 stand above the form, before the first word is typed. One form at a time, under the button that
-opened it; the stars are radio buttons, not a drawing. What gives the story away is closed until
+opened it; the stars are radio buttons, not a drawing. Before a form comes the question of the age,
+in its place: two answers of the same weight, the focus on the question, and to a no a few kind words
+with the way back to the book. What gives the story away is closed until
 opened. The average is an addition: its line is kept empty until it arrives, so nothing moves, and
 nothing is said of it when it cannot be had.
 

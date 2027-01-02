@@ -51,6 +51,8 @@ const common = {
     .max(35)
     .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/),
   spoiler: z.boolean().default(false),
+  // Asked for by the server (`api.ts`), which says so apart from what is wrong in the rest.
+  adult: z.boolean().optional(),
   extra: z.string().optional(),
 };
 

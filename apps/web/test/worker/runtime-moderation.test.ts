@@ -185,7 +185,14 @@ describe('the routes', () => {
     const sent = await fetch(`${withKey}/api/books/glasshouse-night/opinions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: withKey },
-      body: JSON.stringify({ kind: 'review', stars: 5, text: 'Sì', name: 'Zoë', language: 'it' }),
+      body: JSON.stringify({
+        kind: 'review',
+        stars: 5,
+        text: 'Sì',
+        name: 'Zoë',
+        language: 'it',
+        adult: true,
+      }),
     });
     expect(sent.status).toBe(202);
 

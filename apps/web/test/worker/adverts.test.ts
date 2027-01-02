@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readArguments } from '../../scripts/adverts';
+import { readArguments, report } from '../../scripts/adverts';
 import { d1 } from '../../scripts/moderate';
 import type { Env } from '../../worker/env';
 import { createWorker } from '../../worker/index';
@@ -98,11 +98,52 @@ describe('what is asked of the command', () => {
   });
 });
 
+describe('what the command answers', () => {
+  const row = { state: 'off', changed_at: '2027-01-02T10:20:30.000Z' } as const;
+  const LOCAL = /^LOCAL TEST DATABASE/;
+
+  it.each(['off', 'on'] as const)(
+    'to a local %s is that the live site is as it was, and how to turn that one',
+    (command) => {
+      const said = report({ command, remote: false }, { ...row, state: command });
+      expect(said).toMatch(LOCAL);
+      expect(said).toContain('the live site has NOT changed');
+      expect(said).toContain(`npm run ads:${command} -- --remote`);
+      // Nothing in it, read alone and in a hurry, is taken for the site.
+      expect(said).not.toContain('The adverts are');
+    },
+  );
+
+  it('to a local status is that it is not of the live site', () => {
+    for (const found of [row, undefined]) {
+      const said = report({ command: 'status', remote: false }, found);
+      expect(said).toMatch(LOCAL);
+      expect(said).toContain('NOT the live site');
+      expect(said).toContain('npm run ads:status -- --remote');
+      expect(said).not.toContain('The adverts are');
+    }
+  });
+
+  it.each(['status', 'off', 'on'] as const)('to a remote %s is of the live site', (command) => {
+    const said = report({ command, remote: true }, row);
+    expect(said).toMatch(/^LIVE SITE/);
+    expect(said).toContain('The adverts are off, since 2027-01-02 10:20 UTC.');
+    expect(said).not.toMatch(/local/i);
+    expect(report({ command, remote: true }, undefined)).toMatch(
+      /^LIVE SITE.*\nThe adverts are off/,
+    );
+  });
+});
+
 describe('the command, on a local database', () => {
   const script = fileURLToPath(new URL('../../scripts/adverts.ts', import.meta.url));
   let state: string;
+  const run = (args: string[], env = {}) =>
+    promisify(execFile)(process.execPath, [script, ...args, '--persist-to', state], {
+      env: { ...process.env, npm_config_remote: '', ...env },
+    });
   const adverts = (...args: string[]) =>
-    promisify(execFile)(process.execPath, [script, ...args, '--persist-to', state]).then(
+    run(args).then(
       ({ stdout }) => stdout,
       ({ stderr }: { stderr: string }) => stderr,
     );
@@ -113,12 +154,24 @@ describe('the command, on a local database', () => {
   afterAll(() => rm(state, { recursive: true, force: true, maxRetries: 5 }));
 
   it('says what is missing, then turns it and says how it is', async () => {
-    expect(await adverts('status')).toContain('d1 migrations apply bivio --local');
+    const missing = await adverts('status');
+    expect(missing).toMatch(/^LOCAL TEST DATABASE/);
+    expect(missing).toContain('d1 migrations apply bivio --local');
     await d1(['migrations', 'apply'], { remote: false, state });
-    expect(await adverts('status')).toMatch(/^Local database\.\nThe adverts are on, since \d{4}-/);
-    expect(await adverts('off')).toContain('The adverts are off, since ');
-    expect(await adverts('off')).toContain('The adverts are off, since ');
-    expect(await adverts('status')).toContain('The adverts are off, since ');
-    expect(await adverts('on')).toContain('The adverts are on, since ');
+    expect(await adverts('status')).toMatch(
+      /^LOCAL TEST DATABASE.*\n.*adverts are on, since \d{4}-/,
+    );
+    expect(await adverts('off')).toContain('adverts are off, since ');
+    expect(await adverts('off')).toContain('adverts are off, since ');
+    expect(await adverts('status')).toContain('adverts are off, since ');
+    expect(await adverts('on')).toContain('adverts are on, since ');
+
+    // As from `npm run ads:off --remote`, without the two dashes between.
+    const held = await run(['off'], { npm_config_remote: 'true' }).catch((error: unknown) => error);
+    expect(held).toMatchObject({ code: 2, stdout: '' });
+    const { stderr } = held as { stderr: string };
+    expect(stderr).toMatch(/^NOTHING HAS BEEN DONE/);
+    expect(stderr).toContain('npm run ads:off -- --remote');
+    expect(await adverts('status')).toContain('adverts are on, since ');
   }, 120_000);
 });

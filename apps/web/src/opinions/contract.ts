@@ -22,6 +22,11 @@ export interface Submission {
   stars?: number;
   /** The post a reply answers. */
   parent?: number;
+  /**
+   * The writer says to be eighteen or more. The server takes nothing without it, and does not keep
+   * it.
+   */
+  adult?: boolean | undefined;
   /** A field no reader sees: what fills it is not a reader. */
   extra?: string;
 }
@@ -84,6 +89,7 @@ export type ErrorCode =
   | 'busy'
   | 'paused'
   | 'closed'
+  | 'adult'
   | 'letters'
   | 'name'
   | 'failed';

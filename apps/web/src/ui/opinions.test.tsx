@@ -381,10 +381,89 @@ describe('the page of the opinions', () => {
   });
 });
 
+/** Opens a form as a grown-up does: the question comes first, once a visit. */
+async function openForm(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('button', { name }));
+  const yes = screen.queryByRole('button', { name: 'Sì' });
+  if (yes) {
+    await user.click(yes);
+  }
+}
+
+describe('before writing', () => {
+  const asked = () => screen.queryByRole('group', { name: 'Hai almeno 18 anni?' });
+
+  async function pressed(name: string, how: Service = {}) {
+    const rendered = await opened(how);
+    await rendered.user.click(await screen.findByRole('button', { name }));
+    return rendered;
+  }
+
+  it.each(['Scrivi una recensione', 'Scrivi un messaggio'])(
+    'the age is asked, with the focus on the question and no form yet (%s)',
+    async (name) => {
+      await pressed(name);
+
+      expect(document.activeElement).toBe(asked());
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(within(asked() as HTMLElement).getAllByRole('button')).toHaveLength(2);
+    },
+  );
+
+  it('the form comes with a yes, which is not asked again in this visit', async () => {
+    const { user } = await pressed('Scrivi una recensione');
+
+    await user.click(button('Sì'));
+
+    expect(asked()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: '1 stella' }));
+    await user.click(button('Scrivi un messaggio'));
+    expect(asked()).toBeNull();
+    expect(field('Testo')).toBeTruthy();
+    // Nothing of it is left on the device.
+    expect(Object.keys({ ...localStorage, ...sessionStorage }).join()).not.toMatch(/adult/i);
+  });
+
+  it('a no is answered kindly, with the way back, and nothing is sent', async () => {
+    const { user, sent } = await pressed('Scrivi un messaggio');
+
+    await user.click(button('No'));
+
+    const answer = screen.getByRole('group', { name: /Le opinioni le scrive un adulto/ });
+    expect(document.activeElement).toBe(answer);
+    expect(answer.textContent).toContain('genitore');
+    expect(within(answer).getByRole('link', { name: 'Torna al libro' }).getAttribute('href')).toBe(
+      '#/book/sample',
+    );
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await user.click(within(answer).getByRole('button', { name: 'Chiudi' }));
+    expect(document.activeElement).toBe(button('Scrivi un messaggio'));
+    expect(sent).toEqual([]);
+  });
+
+  it('a no is not remembered: a grown-up at the same device answers for themselves', async () => {
+    const { user } = await pressed('Scrivi un messaggio');
+    await user.click(button('No'));
+
+    await user.click(button('Scrivi una recensione'));
+
+    expect(asked()).toBeTruthy();
+  });
+
+  it('asks again when the same button is pressed after a no', async () => {
+    const { user } = await pressed('Scrivi un messaggio');
+    await user.click(button('No'));
+
+    await user.click(button('Scrivi un messaggio'));
+
+    expect(document.activeElement).toBe(asked());
+  });
+});
+
 describe('writing', () => {
   async function writing(name: string, how: Service = {}) {
     const rendered = await opened(how);
-    await rendered.user.click(await screen.findByRole('button', { name }));
+    await openForm(rendered.user, name);
     return rendered;
   }
 
@@ -405,7 +484,7 @@ describe('writing', () => {
       'lingua',
       'data',
       'dati personali',
-      'adulto',
+      '18 anni',
     ]) {
       expect(notice, said).toContain(said);
     }
@@ -440,6 +519,7 @@ describe('writing', () => {
         language: 'it',
         spoiler: true,
         extra: '',
+        adult: true,
       },
     ]);
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -455,7 +535,7 @@ describe('writing', () => {
     await user.click(button('Esci'));
     await user.click(screen.getByRole('link', { name: 'Opinioni dei lettori' }));
 
-    await user.click(await screen.findByRole('button', { name: 'Scrivi una recensione' }));
+    await openForm(user, 'Scrivi una recensione');
 
     expect(field('Nome da mostrare').value).toBe('');
     expect(field('Nome da mostrare').getAttribute('autocomplete')).toBe('off');
@@ -508,6 +588,7 @@ describe('writing', () => {
     [400, 'name', 'è riservato'],
     [400, 'letters', 'lettere latine'],
     [503, 'paused', 'Per ora non si possono inviare'],
+    [403, 'adult', 'almeno 18 anni'],
     [500, 'failed', 'Non è stato possibile inviare'],
   ])(
     'says why it was not taken (%i %s), and keeps what was written',
@@ -563,6 +644,18 @@ describe('writing', () => {
   });
 });
 
+describe('the page about the app', () => {
+  it('says who writes the opinions, and that it is their own word', async () => {
+    window.location.hash = '#/about';
+    app(service().opinions);
+
+    await screen.findByRole('heading', { level: 1 });
+    const text = screen.getByRole('main').textContent;
+    expect(text).toContain('dichiara di avere almeno 18 anni');
+    expect(text).toContain('non una verifica');
+  });
+});
+
 describe('in English', () => {
   it('says it all in the language of the interface', async () => {
     window.location.hash = OPINIONS;
@@ -570,6 +663,7 @@ describe('in English', () => {
     const { user } = app(made.opinions, { language: 'en' });
 
     await user.click(await screen.findByRole('button', { name: 'Write a review' }));
+    await user.click(screen.getByRole('button', { name: 'Yes' }));
 
     expect(screen.getByText(/It is read before it appears/)).toBeTruthy();
     expect(screen.getByRole('radio', { name: '2 stars' })).toBeTruthy();

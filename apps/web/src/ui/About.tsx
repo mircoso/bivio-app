@@ -10,6 +10,7 @@ import { AdPrivacy } from './AdPrivacy';
 import { useArrival } from './arrival';
 import { DonateLink } from './Donate';
 import { LanguageSelect, type LanguageProps } from './LanguageSelect';
+import { useOpinions } from './opinions-context';
 import { libraryAddress } from './shelfFilter';
 import { Visits } from './Visits';
 
@@ -52,6 +53,7 @@ export function About({
 }: Omit<LanguageProps, 'languages'> & { arrived: boolean }) {
   const { t, i18n } = useTranslation();
   const title = useArrival(arrived);
+  const opinions = useOpinions();
   const loaded = useTexts();
   const texts = loaded === 'failed' ? null : loaded;
 
@@ -79,6 +81,13 @@ export function About({
         <p>{t('about.books')}</p>
         {loaded === 'failed' && <p role="alert">{t('about.unavailable')}</p>}
         {texts && <LicenseText label={t('about.readLicense')} text={texts.license} />}
+
+        {opinions && (
+          <>
+            <h2>{t('opinions.title')}</h2>
+            <p>{t('opinions.adults')}</p>
+          </>
+        )}
 
         <Visits />
         {__WITH_ADS__ && adProvider() === 'adsense' && <AdPrivacy />}

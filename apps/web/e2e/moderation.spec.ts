@@ -22,7 +22,7 @@ const named = (name: string) =>
 async function sent(page: Page, name: string, text: string): Promise<void> {
   const response = await page.request.post(`./api/books/${BOOK}/opinions`, {
     headers: { origin: new URL(page.url()).origin },
-    data: { kind: 'post', text, name, language: 'it' },
+    data: { kind: 'post', text, name, language: 'it', adult: true },
   });
   expect(response.status()).toBe(202);
 }
@@ -71,6 +71,7 @@ test('an opinion sent from the site is read, published, and then taken down', as
   const text = '<img src=x onerror=alert(1)> <b>Bello</b> davvero';
   await page.goto(OPINIONS);
   await page.getByRole('button', { name: 'Scrivi un messaggio' }).click();
+  await page.getByRole('button', { name: 'Sì', exact: true }).click();
   await page.getByRole('textbox', { name: 'Testo' }).fill(text);
   await page.getByRole('textbox', { name: 'Nome da mostrare' }).fill(zoe);
   await page.getByRole('button', { name: 'Invia' }).click();

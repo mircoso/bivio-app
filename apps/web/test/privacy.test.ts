@@ -82,6 +82,7 @@ describe('the privacy page', () => {
       ofApp(language, 'privacy', 'complaint'),
       ofApp(language, 'privacy', 'changes'),
       ofApp(language, 'opinions', 'notice'),
+      ofApp(language, 'opinions', 'adults'),
       ofApp(language, 'opinions', 'removal'),
       ofApp(language, 'opinions', 'takeDown'),
     ]) {
@@ -118,9 +119,14 @@ describe('the privacy page', () => {
     (language) => {
       const said = ofApp(language, 'privacy', 'donate');
 
-      for (const name of ['Ko-fi', 'PayPal']) {
+      for (const name of [
+        'Ko-fi',
+        'PayPal',
+        language === 'it' ? 'indirizzo email' : 'email address',
+      ]) {
         expect(said).toContain(name);
       }
+      expect(said).not.toContain('Stripe');
       expect(page(language)).toContain(escaped(said));
     },
   );
@@ -183,6 +189,7 @@ describe('the privacy page', () => {
       expect(html).not.toContain(escaped(ofApp('it', 'privacy', key)));
     }
     expect(html).not.toContain(escaped(ofApp('it', 'opinions', 'notice')));
+    expect(html).not.toContain(escaped(ofApp('it', 'opinions', 'adults')));
   });
 
   it.each(['it', 'en'])('says nothing of adverts in %s while they are off', (language) => {

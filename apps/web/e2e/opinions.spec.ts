@@ -44,7 +44,14 @@ function approve(name: string): void {
 
 async function write(page: Page, button: string, text: string, name: string): Promise<void> {
   await page.getByRole('button', { name: button, exact: true }).click();
-  await page.getByRole('textbox', { name: 'Testo' }).fill(text);
+  // Asked once a visit: a page loaded anew asks again.
+  const question = page.getByRole('group', { name: 'Hai almeno 18 anni?' });
+  const testo = page.getByRole('textbox', { name: 'Testo' });
+  await expect(question.or(testo)).toBeVisible();
+  if (await question.isVisible()) {
+    await question.getByRole('button', { name: 'Sì', exact: true }).click();
+  }
+  await testo.fill(text);
   await page.getByRole('textbox', { name: 'Nome da mostrare' }).fill(name);
 }
 
@@ -97,6 +104,42 @@ test('a spoiler stays closed until opened, and a reply goes under its post', asy
   await expect(page.getByRole('list', { name: `Risposte a ${bo}` })).toContainText('Davvero?');
 });
 
+test('who says to be under age is answered kindly, and goes back to the book', async ({ page }) => {
+  await page.goto('./#/book/town-walk/opinions');
+  const write = page.getByRole('button', { name: 'Scrivi un messaggio', exact: true });
+  await write.click();
+  const question = page.getByRole('group', { name: 'Hai almeno 18 anni?' });
+  await expect(question).toBeFocused();
+  await expectAccessible(page, 'the question of the age');
+
+  // With the keyboard alone.
+  await tabTo(page, question.getByRole('button', { name: 'No', exact: true }));
+  await page.keyboard.press('Enter');
+
+  const answer = page.getByRole('group', { name: /Le opinioni le scrive un adulto/ });
+  await expect(answer).toBeFocused();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expectAccessible(page, 'the answer to who is under age');
+  await write.click();
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'No', exact: true }).click();
+  await answer.getByRole('link', { name: 'Torna al libro' }).click();
+  await expect(page).toHaveURL(/#\/book\/town-walk$/);
+});
+
+test('the server takes nothing from who does not say to be of age', async ({ page }) => {
+  await page.goto('./#/book/town-walk/opinions');
+
+  for (const adult of [undefined, false]) {
+    const sent = await page.request.post('./api/books/town-walk/opinions', {
+      headers: { origin: new URL(page.url()).origin },
+      data: { kind: 'post', text: 'Ciao', name: 'Ada', language: 'it', adult },
+    });
+    expect(sent.status()).toBe(403);
+    expect(await sent.json()).toEqual({ error: 'adult' });
+  }
+});
+
 test('a book for young children is only read, and the server takes nothing for it', async ({
   page,
 }) => {
@@ -108,7 +151,7 @@ test('a book for young children is only read, and the server takes nothing for i
 
   const sent = await page.request.post('./api/books/acorn-hunt/opinions', {
     headers: { origin: new URL(page.url()).origin },
-    data: { kind: 'post', text: 'Ciao', name: 'Ada', language: 'it' },
+    data: { kind: 'post', text: 'Ciao', name: 'Ada', language: 'it', adult: true },
   });
   expect(sent.status()).toBe(403);
 });
@@ -174,6 +217,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('./#/book/town-walk/opinions');
       const open = page.getByRole('button', { name: 'Scrivi una recensione' });
       await tabTo(page, open);
+      await page.keyboard.press('Enter');
+      const question = page.getByRole('group', { name: 'Hai almeno 18 anni?' });
+      await expect(question).toBeFocused();
+      await tabTo(page, question.getByRole('button', { name: 'Sì', exact: true }));
       await page.keyboard.press('Enter');
       await expect(page.getByRole('radio', { name: '1 stella' })).toBeFocused();
       await page.keyboard.press('ArrowRight');
